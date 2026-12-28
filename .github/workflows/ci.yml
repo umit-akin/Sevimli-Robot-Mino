@@ -13,6 +13,8 @@ jobs:
       - name: Install FFmpeg
         run: sudo apt-get update && sudo apt-get install -y ffmpeg
       - run: python3 tests/run_tests.py
+      - run: python3 -m pip install numpy
+      - run: python3 mechanical/v04/tests/check_v04.py
   esp32c3:
     runs-on: ubuntu-latest
     steps:
@@ -23,8 +25,10 @@ jobs:
           arduino-cli config add board_manager.additional_urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
           arduino-cli core update-index
           arduino-cli core install esp32:esp32@3.3.5
-          arduino-cli lib install 'Adafruit SSD1306@2.5.18' 'Adafruit GFX Library@2.0.1' 'Adafruit BusIO@1.17.4' 'NimBLE-Arduino@2.6.1'
+          arduino-cli lib install 'Adafruit SSD1306@2.5.18' 'Adafruit SH110X@2.1.15' 'Adafruit GFX Library@2.0.1' 'Adafruit BusIO@1.17.4' 'NimBLE-Arduino@2.6.1'
       - run: arduino-cli compile --fqbn esp32:esp32:esp32c3:CDCOnBoot=cdc,PartitionScheme=huge_app,FlashSize=4M MINO_C3
+      - run: arduino-cli compile --fqbn esp32:esp32:esp32c3:CDCOnBoot=cdc,PartitionScheme=huge_app,FlashSize=4M --build-property compiler.cpp.extra_flags="-DMINO_V04=1" MINO_C3
+      - run: arduino-cli compile --fqbn esp32:esp32:esp32c3:CDCOnBoot=cdc,PartitionScheme=huge_app,FlashSize=4M --build-property compiler.cpp.extra_flags="-DMINO_V04=1 -DMINO_NECK_ARMED=1" MINO_C3
   android:
     runs-on: ubuntu-latest
     steps:

@@ -1,0 +1,14 @@
+Yuz_OVAL_58x38_R14_TASLAK: SVG+DXF, 58 x 38 mm, tek kapali kontur, OK
+Alt_LED_24x4_R2_TASLAK: SVG+DXF, 24 x 4 mm, tek kapali kontur, OK
+Bas_arka_YAN_IZGARA_PROTOTIP.stl: 7430 ucgen, [66.7  51.24 22.4 ] mm, hacim 9416.0 mm3, acik/tekil kenar=0
+Bas_arka_prototip.stl: 5602 ucgen, [66.7  51.24 22.4 ] mm, hacim 9548.1 mm3, acik/tekil kenar=0
+Bas_on_prototip_MIKROFON.stl: 10100 ucgen, [68.19 51.98 28.  ] mm, hacim 10940.4 mm3, acik/tekil kenar=0
+Kalip_erkek_R48_5_ANA_MODEL.stl: 264 ucgen, [68. 48. 20.] mm, hacim 51124.6 mm3, acik/tekil kenar=0
+Kavis_kontrol_R51_5.stl: 224 ucgen, [62.    8.   22.38] mm, hacim 7593.1 mm3, acik/tekil kenar=0
+OLED_sag_adaptor.stl: 580 ucgen, [10.55 38.    2.  ] mm, hacim 631.6 mm3, acik/tekil kenar=0
+OLED_sol_adaptor.stl: 580 ucgen, [10.55 38.    2.  ] mm, hacim 631.6 mm3, acik/tekil kenar=0
+Pleksi_3mm_Formlu_REFERANS.stl: 772 ucgen, [56.45 38.   10.93] mm, hacim 6100.9 mm3, acik/tekil kenar=0
+Speaker_Y_kanal_20mm_PROTOTIP.stl: 964 ucgen, [60. 24. 13.] mm, hacim 3869.3 mm3, acik/tekil kenar=0
+PCB zarf 34x37.5 mm: eski konservatif ic zarf ornegi mesafesi 6.75 < 9.70 mm (nominal).
+PCB on duzlemi/pleksi ic yuzeyi nominal kenar acikligi: 7.28 mm.
+Fiziksel baski, vida delikleri, termal, optik ve boyun mekanizmasi test edilmedi.

@@ -162,6 +162,7 @@ void help(){
   Serial.println("MINO C3 | help, stats, rms, cmd LABEL, teach LABEL, cancel, forget LABEL,");
   Serial.println("owner ASCII, volume 0..100, vad 20..3000, mode calm|play, map ozel1 LABEL,");
   Serial.println("map ozel2 LABEL, name ROBOT, save, mute, unmute, reset YES");
+  Serial.println("neck status | neck center | neck jog P Y (local USB only, V04 armed)");
   Serial.println("reset YES also forgets Wi-Fi and stops BLE; reboot after reset.");
   Serial.println("LABEL: unknown merhaba gozkirp gulumse uzul sasir uyu uyan dans kalp nasilsin aferin dur ozel1 ozel2 hey");
 }
@@ -174,6 +175,18 @@ void command(char* s){
   int c=KWS::find(a),v=0;
   if(!strcmp(s,"help"))help();
   else if(!strcmp(s,"stats"))stats();
+  else if(!strcmp(s,"neck")){
+    if(!strcmp(a,"status"))Serial.printf("Differential=%d armed=%d PWM both ready=%d limits pitch=%d yaw=%d\n",Config::DIFFERENTIAL,Config::ENABLE_SERVOS,motion.ready(),Neck::PITCH_LIMIT,Neck::YAW_LIMIT);
+    else if(!strcmp(a,"center"))motion.stop();
+    else if(!strncmp(a,"jog ",4)){
+      // Local serial only, no remote jog. Limit range and reject trailing data.
+      char* b=strchr(a+4,' ');int p,y;
+      if(!b){Serial.println("neck jog P Y");return;}
+      *b++=0;while(*b==' ')b++;
+      if(teaching>=0||!parseNumber(a+4,p)||!parseNumber(b,y)||!motion.jog(p,y))Serial.println("Neck jog rejected: mode, calibration, teaching or range");
+      else {resetCapture();nextVoice=millis()+1500;Serial.println("Jog started; automatic return to center");}
+    }else Serial.println("neck status | neck center | neck jog P Y");
+  }
   else if(!strcmp(s,"rms")){rmsLog=!rmsLog;Serial.println(rmsLog?"RMS ON":"RMS OFF");}
   else if(!strcmp(s,"cmd")&&c>0)react(c);
   else if(!strcmp(s,"teach")&&c>=0){

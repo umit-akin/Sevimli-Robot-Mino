@@ -3,6 +3,7 @@
 #include "config.h"
 #include "face.h"
 #include "model.h"
+#include "neck.h"
 
 struct Profile {
   uint16_t version=1;
@@ -12,10 +13,10 @@ struct Profile {
   uint32_t interactions=0,touches=0;
   char name[21]="Owner";
 };
-enum Gesture {STILL,NOD,SHAKE,LOOK,DANCE_MOVE,TILT_MOVE};
+enum Gesture {STILL,NOD,SHAKE,LOOK,DANCE_MOVE,TILT_MOVE,NECK_JOG};
 class Motion {
   bool panOK=false, tiltOK=false;
-  int pan=90,tilt=90,panTarget=90,tiltTarget=90;
+  int pan=90,tilt=90,panTarget=90,tiltTarget=90,jogPitch=0,jogYaw=0;
   uint32_t last=0,gestureStart=0,settled=0,noiseUntil=0;
   uint32_t buzzUntil=0;
   Gesture active=STILL;
@@ -25,14 +26,34 @@ class Motion {
     const int us=Config::PULSE_MIN+(Config::PULSE_MAX-Config::PULSE_MIN)*angle/180;
     ledcWrite(pin,uint32_t(us)*((1u<<Config::PWM_BITS)-1)*Config::PWM_FREQ/1000000u);
   }
+  void apply(){
+    if(Config::DIFFERENTIAL){
+      if(!panOK||!tiltOK)return;
+      Neck::Angles a=Neck::mix(tilt-90,pan-90);
+      write(Config::PAN,Neck::servoAngle(Config::LEFT_CENTER,Config::LEFT_SIGN,a.left),false);
+      write(Config::TILT,Neck::servoAngle(Config::RIGHT_CENTER,Config::RIGHT_SIGN,a.right),false);
+    }else{
+      if(panOK)write(Config::PAN,pan,Config::PAN_REVERSE);
+      if(tiltOK)write(Config::TILT,tilt,Config::TILT_REVERSE);
+    }
+  }
  public:
+  bool ready()const{return panOK&&tiltOK;}
+  bool jog(int p,int y){
+    if(!Config::DIFFERENTIAL||!ready()||!Neck::validJog(p,y))return false;
+    jogPitch=p;jogYaw=y;gesture(NECK_JOG);return true;
+  }
   void begin(){
     pinMode(Config::HAPTIC,OUTPUT);digitalWrite(Config::HAPTIC,LOW);
     if(Config::ENABLE_SERVOS){
       panOK=ledcAttach(Config::PAN,Config::PWM_FREQ,Config::PWM_BITS);
       tiltOK=ledcAttach(Config::TILT,Config::PWM_FREQ,Config::PWM_BITS);
-      if(panOK)write(Config::PAN,90,Config::PAN_REVERSE);
-      if(tiltOK)write(Config::TILT,90,Config::TILT_REVERSE);
+      if(Config::DIFFERENTIAL&&(!panOK||!tiltOK)){
+        if(panOK){ledcWrite(Config::PAN,0);ledcDetach(Config::PAN);}
+        if(tiltOK){ledcWrite(Config::TILT,0);ledcDetach(Config::TILT);}
+        panOK=tiltOK=false;Serial.println("Differential locked: both PWM channels required");return;
+      }
+      apply();
       settled=millis()+400;noiseUntil=settled+Config::QUIET_MS;
       if(!panOK||!tiltOK)Serial.println("Servo PWM attach failed");
     }
@@ -64,15 +85,15 @@ class Motion {
       case LOOK: if(t<600)panTarget=105;else if(t<1200)panTarget=77;else if(t>1500)active=STILL;break;
       case DANCE_MOVE: if(t<1800){panTarget=(t/300%2)?104:76;tiltTarget=(t/300%2)?80:100;}else if(t>2150)active=STILL;break;
       case TILT_MOVE: if(t<900)tiltTarget=80;else if(t>1250)active=STILL;break;
+      case NECK_JOG: if(t<900){tiltTarget=90+jogPitch;panTarget=90+jogYaw;}else if(t>1250)active=STILL;break;
       case STILL:break;
     }
-    panTarget=constrain(panTarget,Config::PAN_MIN,Config::PAN_MAX);
-    tiltTarget=constrain(tiltTarget,Config::TILT_MIN,Config::TILT_MAX);
+    panTarget=constrain(panTarget,Config::DIFFERENTIAL?90-Neck::YAW_LIMIT:Config::PAN_MIN,Config::DIFFERENTIAL?90+Neck::YAW_LIMIT:Config::PAN_MAX);
+    tiltTarget=constrain(tiltTarget,Config::DIFFERENTIAL?90-Neck::PITCH_LIMIT:Config::TILT_MIN,Config::DIFFERENTIAL?90+Neck::PITCH_LIMIT:Config::TILT_MAX);
     bool moving=pan!=panTarget||tilt!=tiltTarget||active!=STILL;
     if(moving){
       pan=step(pan,panTarget);tilt=step(tilt,tiltTarget);
-      if(panOK)write(Config::PAN,pan,Config::PAN_REVERSE);
-      if(tiltOK)write(Config::TILT,tilt,Config::TILT_REVERSE);
+      apply();
       settled=n+350;noiseUntil=n+Config::QUIET_MS;
     }else if(settled&&(int32_t)(n-settled)>=0){
       if(panOK)ledcWrite(Config::PAN,0);

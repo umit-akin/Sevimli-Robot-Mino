@@ -24,7 +24,7 @@ def run(*args):
 def main():
  with tempfile.TemporaryDirectory() as temp:
   t=pathlib.Path(temp)
-  for name in ('model','pet','protocol'):
+  for name in ('model','pet','protocol','neck'):
    run('g++','-std=c++17','-O2',ROOT/'tests'/f'test_{name}.cpp','-o',t/name);run(t/name)
   for split,n in [('train',4),('test',2)]:
    for label,freq in [('unknown',370),('merhaba',1200)]:

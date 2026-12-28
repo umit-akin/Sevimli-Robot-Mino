@@ -4,6 +4,18 @@
 
 MINO; masada duran, sesinize, dokunuşlara ve telefon kumandasına tepki veren küçük, öğretilebilir bir robot. İnternet gerekmez. İsteğe bağlı telefon köprüsü hava durumu ve kısa AI tepkilerini getirir. Geliştirilebilir bir prototiptir; canlı ya da hayvan düzeyinde zekâ değildir.
 
+## Yeni: MINO v0.4 OVAL — deneysel ön sürüm
+
+![MINO v0.4 gerçek CAD ön, yan ve arka görünümü](mechanical/v04/MINO_v04_oval_CAD.jpg)
+
+Oval gövde, kavisli pleksi, SH1106 OLED seçeneği, merkez mikrofon, çift yan ızgara, alt şarj ışığı, sökülebilir baş ve deneysel diferansiyel. Üç gerçek ESP32-C3 derlemesi, host ve dijital geometri kontrolleri geçti; **fiziksel donanım henüz test edilmedi**. Yeni profil servo varsayılan kapalı.
+
+- [Yeni mekanik ve montaj](mechanical/v04/README.md)
+- [Yeni firmware/elektronik talimatı](docs/MINO_V04_OVAL.md)
+- [Yeni test raporu](tests/DOGRULAMA_V04.md)
+
+Aşağıdaki v0.3 dosyaları geriye uyumluluk için korunuyor. Yeni oval kasa için eski v0.3 STL'leri kullanma.
+
 ![MINO V0.3 özgün CAD görünümü](docs/images/mino-cad.png)
 
 **V0.3:** gerçek ESP32-C3 hedef derlemesi, Android SDK ile üretilmiş imzalı ön prototip APK, yerel sentetik Türkçe yanıtlar, güvenli varsayılan ağ ayarları, daha sağlam BLE protokolü ve baskı kuponu. Fiziksel robot ve telefon testleri henüz yapılmadı.
