@@ -177,7 +177,9 @@ void command(char* s){
   else if(!strcmp(s,"stats"))stats();
   else if(!strcmp(s,"neck")){
     if(!strcmp(a,"status"))Serial.printf("Differential=%d armed=%d PWM both ready=%d limits pitch=%d yaw=%d\n",Config::DIFFERENTIAL,Config::ENABLE_SERVOS,motion.ready(),Neck::PITCH_LIMIT,Neck::YAW_LIMIT);
-    else if(!strcmp(a,"center"))motion.stop();
+    else if(!strcmp(a,"center")){
+      if(!motion.center())Serial.println("Neck center rejected: both PWM channels must be ready");
+    }
     else if(!strncmp(a,"jog ",4)){
       // Local serial only, no remote jog. Limit range and reject trailing data.
       char* b=strchr(a+4,' ');int p,y;

@@ -1,9 +1,12 @@
 #pragma once
 #include <Arduino.h>
 #include "config.h"
-#include "face.h"
 #include "model.h"
 #include "neck.h"
+
+#if MINO_V04 && MINO_NECK_ARMED && !ARDUINO_USB_CDC_ON_BOOT
+#error Enable native USB CDC on boot before arming the v0.4 neck. GPIO20 is also UART0 RX.
+#endif
 
 struct Profile {
   uint16_t version=1;
@@ -58,7 +61,10 @@ class Motion {
       if(!panOK||!tiltOK)Serial.println("Servo PWM attach failed");
     }
   }
-  void gesture(Gesture g){active=g;gestureStart=millis();settled=0;}
+  void gesture(Gesture g){
+    if(!panOK&&!tiltOK)return;
+    active=g;gestureStart=millis();settled=0;
+  }
   void buzz(uint16_t ms){
     if(!Config::ENABLE_HAPTIC||!ms)return;
     ms=min(ms,(uint16_t)250);buzzUntil=millis()+ms;digitalWrite(Config::HAPTIC,HIGH);
@@ -66,6 +72,13 @@ class Motion {
   void stop(){
     active=STILL;panTarget=tiltTarget=90;settled=millis()+350;noiseUntil=millis()+Config::QUIET_MS;
     buzzUntil=0;digitalWrite(Config::HAPTIC,LOW);
+  }
+  bool center(){
+    if(Config::DIFFERENTIAL&&!ready())return false;
+    stop();
+    // Reissue the calibrated center if idle PWM was cut at this position.
+    if(Config::DIFFERENTIAL&&pan==90&&tilt==90)apply();
+    return true;
   }
   bool noisy()const{
     uint32_t n=millis();

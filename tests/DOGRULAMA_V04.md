@@ -1,4 +1,7 @@
-# v0.4 OVAL ayrı yazılım ve donanım kontrolü
+# v0.4 OVAL ayrı yazılım ve donanım kontrolü (önceki rapor)
+
+**v0.4.1 incelemesi ve yeni ölçümler:** [güncel rapor](DOGRULAMA_V041.md).
+
 
 ## Yazılım: gerçek C3 hedef derlemeleri
 Arduino ESP32 3.3.5, Huge APP / 4 MB:

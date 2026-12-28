@@ -4,15 +4,21 @@
 
 MINO; masada duran, sesinize, dokunuşlara ve telefon kumandasına tepki veren küçük, öğretilebilir bir robot. İnternet gerekmez. İsteğe bağlı telefon köprüsü hava durumu ve kısa AI tepkilerini getirir. Geliştirilebilir bir prototiptir; canlı ya da hayvan düzeyinde zekâ değildir.
 
-## Yeni: MINO v0.4 OVAL — deneysel ön sürüm
+## Yeni: MINO v0.4.1 OVAL — teknik resim ve servis montajı
 
-![MINO v0.4 gerçek CAD ön, yan ve arka görünümü](mechanical/v04/MINO_v04_oval_CAD.jpg)
+![v0.4.1 teknik geometri ve M2 bağlantı haritası](mechanical/v04/technical/MINO_V041_Teknik_Onizleme.jpg)
 
-Oval gövde, kavisli pleksi, SH1106 OLED seçeneği, merkez mikrofon, çift yan ızgara, alt şarj ışığı, sökülebilir baş ve deneysel diferansiyel. Üç gerçek ESP32-C3 derlemesi, host ve dijital geometri kontrolleri geçti; **fiziksel donanım henüz test edilmedi**. Yeni profil servo varsayılan kapalı.
+Önceki dış form renderı: [v0.4 oval CAD](mechanical/v04/MINO_v04_oval_CAD.jpg); güncel vida/kapak detayları teknik paftadadır.
 
+Oval form korunarak gövde iki yarıya ayrıldı; iki arka M2 ve dört alt M2 ile servis montajı, başta dört arka M2 ve iki boyun bağlantısı. Rulman cepleri, baş anahtarı, kablo yolu, LED yuvası ve iç çakışmalar düzeltilmiştir. 990 nötr-pose parça çifti, iki gövde yarısının takılma yolu ve altı arka vida ekseni sayısal kontrol; üç gerçek C3 derlemesi ve host regresyonu başarılı. **Fiziksel donanım henüz test edilmedi.** Yeni servo profili varsayılan kapalı; mekanik tutucular/dişliler doğrulanmadan etkinleştirme.
+
+- [7 pafta A3 teknik resimler / vida, geçme, bant ve kesit](mechanical/v04/technical/MINO_V041_Teknik_Resimler.pdf)
+- [Kapak vida geometrisi PNG](mechanical/v04/technical/MINO_V041_Kapak_Baglantilari.png) · [Vida/delik ve bant yakın plan PNG](mechanical/v04/technical/MINO_V041_Vida_Delik_Haritasi.png)
+- [Görselli ayrıntılı montaj PDF](mechanical/v04/technical/MINO_V041_Montaj_Kilavuzu.pdf) · [Türkçe metin](docs/MINO_V041_MONTAJ.md)
 - [Yeni mekanik ve montaj](mechanical/v04/README.md)
 - [Yeni firmware/elektronik talimatı](docs/MINO_V04_OVAL.md)
-- [Yeni test raporu](tests/DOGRULAMA_V04.md)
+- [Güncel iki model incelemesi ve test raporu](tests/DOGRULAMA_V041.md)
+- [Değişiklik listesi](CHANGELOG.md)
 
 Aşağıdaki v0.3 dosyaları geriye uyumluluk için korunuyor. Yeni oval kasa için eski v0.3 STL'leri kullanma.
 
@@ -20,7 +26,7 @@ Aşağıdaki v0.3 dosyaları geriye uyumluluk için korunuyor. Yeni oval kasa i�
 
 **V0.3:** gerçek ESP32-C3 hedef derlemesi, Android SDK ile üretilmiş imzalı ön prototip APK, yerel sentetik Türkçe yanıtlar, güvenli varsayılan ağ ayarları, daha sağlam BLE protokolü ve baskı kuponu. Fiziksel robot ve telefon testleri henüz yapılmadı.
 
-## Dosyalar
+## v0.3 geriye uyumluluk dosyaları
 
 | İhtiyaç | Dosya / klasör |
 |---|---|
@@ -37,7 +43,7 @@ Aşağıdaki v0.3 dosyaları geriye uyumluluk için korunuyor. Yeni oval kasa i�
 
 ## Bağlantılar ve güvenlik
 
-SSD1306, INMP441, MAX98357A, 4 Ω 3 W hoparlör, TTP223, iki SG90 ve isteğe bağlı titreşim motoru.
+SSD1306 (v0.3) / SH1106 (v0.4.1), INMP441, MAX98357A, 4 Ω 3 W hoparlör, TTP223, iki SG90 ve isteğe bağlı titreşim motoru.
 
 | İşlev | C3 GPIO |
 |---|---:|
@@ -45,16 +51,16 @@ SSD1306, INMP441, MAX98357A, 4 Ω 3 W hoparlör, TTP223, iki SG90 ve isteğe ba�
 | I2S BCLK / WS (ortak) | 6 / 7 |
 | Mikrofon SD / amp DIN | 3 / 10 |
 | Dokunmatik OUT | 1 |
-| Pan / tilt servo PWM | 0 / 20 |
+| v0.3 pan/tilt veya v0.4.1 sol/sağ servo PWM | 0 / 20 |
 | Titreşim MOSFET gate | 21 (varsayılan kapalı) |
 
 İlk testte kartı USB'den, servo ve amp'i harici regüle 5 V kaynaktan besle; ortak GND.
 Servo akımını kart regülatöründen geçirme. SPK+/SPK− GND'ye bağlanmaz.
 GPIO20/21 UART0'la paylaşılır: native USB CDC (18/19); motor jumper'ı boot testinde kapalı.
 LiPo yalnız mekanik rezerv; doğrulanmamış pil/şarj/boost modüllerini bağlama.
-[Ayrıntılı şema](docs/MONTAJ.md).
+[v0.4.1 ayrıntılı montaj](docs/MINO_V041_MONTAJ.md) · [eski v0.3 şema](docs/MONTAJ.md).
 
-## Montaj
+## v0.3 montaj (yeni oval kasa için kullanılmaz)
 
 Nominal 60 × 56 × 95 mm; yüz başına 1 mm serbest boşluk, iki tarafta toplam 2 mm.
 M2 vida geçiş 2,4 mm, başlangıç pilotu 1,7 mm.

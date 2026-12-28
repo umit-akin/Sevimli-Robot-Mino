@@ -26,6 +26,10 @@ def main():
   t=pathlib.Path(temp)
   for name in ('model','pet','protocol','neck'):
    run('g++','-std=c++17','-O2',ROOT/'tests'/f'test_{name}.cpp','-o',t/name);run(t/name)
+  for armed in (0,1):
+   run('g++','-std=c++17','-O2','-DMINO_V04=1',f'-DMINO_NECK_ARMED={armed}',
+       '-DARDUINO_USB_CDC_ON_BOOT=1','-I',ROOT/'tests/mocks',ROOT/'tests/test_motion.cpp','-o',t/'motion')
+   run(t/'motion')
   for split,n in [('train',4),('test',2)]:
    for label,freq in [('unknown',370),('merhaba',1200)]:
     for i in range(n):wav(t/'data'/split/label/f'{i}.wav',freq+i*3,phase=(.2 if split=='test' else 0))

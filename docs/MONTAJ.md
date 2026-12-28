@@ -1,4 +1,6 @@
-# Adım adım güvenli montaj
+# Adım adım güvenli montaj — v0.3
+
+**Yeni oval v0.4.1 için [güncel montaj](MINO_V041_MONTAJ.md)**. Bu sayfa eski pan/tilt gövdesi içindir.
 
 ![Katmanlar](images/montaj-katmanlari.png)
 

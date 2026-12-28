@@ -1,6 +1,6 @@
 Adet,Parca,Durum veya ölçü
 1,ESP32-C3 Super Mini veya eşdeğer geliştirme kartı,Fotograf benzer; pinleri doğrula
-1,SSD1306 128x64 I2C OLED,Fotografdaki modülün kontrolcüsünü doğrula
+1,SSD1306 (v0.3) veya SH1106 (v0.4.1) 128x64 I2C OLED,Fotografdaki modülün kontrolcüsünü doğrula
 1,INMP441 I2S mikrofon,İstenen parça; görselden doğrulanmadı
 1,MAX98357A I2S amplifikatör,İstenen parça; görselden doğrulanmadı (MAX98357B değil)
 1,4 ohm 3W hoparlör,Etiket veya multimetre ile doğrula
@@ -21,3 +21,10 @@ Adet,Parca,Durum veya ölçü
 1,3B baskı kabuk ve bağlantı elemanları,Ölçüye göre M2/M3 vidalar; kablo; horn
 1 set,M2 plastik uyumlu vidalar,Delik test kuponu gerek; nominal 1.7 mm kılavuz ve 2.4 mm geçiş
 1,LiPo 3.7 V 1000 mAh (opsiyonel),Fotoğrafta var; deşarj sınırı ve koruma/güç yolu doğrulanmadan kullanma
+7,3x7x3 mm yatak veya burç (v0.4.1),Mekanik tutucu ve gerçek ölçü gerekir
+7,Yaklaşık konik dişli (v0.4.1),Modül 0.8 - 16 diş - gerçek eşlenmiş dişli ve yük testi şart
+2,SG90 servo kaplin / horn (v0.4.1),Gerçek spline ölçüsü gerekir
+1,3 mm çelik mil seti (v0.4.1),Tutucu ve ara bilezik boyları ölçülür
+6,M2x8 alçak baş aday vida (v0.4.1),4 arka baş + 2 arka gövde - fiziksel ölçü
+4,M2x6 aday alt vida (v0.4.1),Alt kapak - boyu gerçek pilot ve pil rezervine göre
+1,2.8-3 mm optik PMMA ve 0.3 mm nominal bant,Geçirgenlik ve form testi

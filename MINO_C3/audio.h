@@ -23,6 +23,7 @@ class Audio {
     if((m==RX&&!Config::ENABLE_MIC)||(m==TX&&!Config::ENABLE_AMP))return false;
     i2s_chan_config_t ch=I2S_CHANNEL_DEFAULT_CONFIG(I2S_NUM_0,I2S_ROLE_MASTER);
     ch.dma_desc_num=6; ch.dma_frame_num=Config::BLOCK;
+    ch.auto_clear=m==TX;  // An underrun sends silence instead of replaying an old DMA block.
     if(i2s_new_channel(&ch,m==TX?&channel:nullptr,m==RX?&channel:nullptr)!=ESP_OK){channel=nullptr;return false;}
     i2s_std_config_t st={};
     st.clk_cfg=I2S_STD_CLK_DEFAULT_CONFIG(Config::SAMPLE_RATE);

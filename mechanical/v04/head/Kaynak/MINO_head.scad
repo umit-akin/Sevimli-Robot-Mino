@@ -46,12 +46,30 @@ module ledge(){
 module rr(w,h,r,th,z) {
  translate([0,0,z])linear_extrude(height=th)offset(r=r)square([w-2*r,h-2*r],center=true);
 }
+// Rear shell fasteners. Local X left/right, Y vertical, +Z rear.
+// Two symmetric pairs. Use the physical coupon to check pilot and head dimensions.
+module cap_axes() {
+ for(s=[-1,1],v=[-12.5,12.5])translate([s*26.7,v,0])children();
+}
+module cap_posts(z,h){
+ intersection(){
+  outer();
+  union(){
+   cap_axes()translate([0,0,z])cylinder(d=4.6,h=h);
+   for(s=[-1,1],v=[-12.5,12.5])
+    translate([s*30.2,v,z+h/2])cube([7,3.8,h],center=true);
+  }
+ }
+}
 module part_front(){
   difference(){
     intersection(){union(){
       shell();ledge();
+      cap_posts(-3.5,7.5);
       // Bottom M2 bosses for separate keyed dock shoe. Pilot through lower shell, hidden.
-      for(s=[-1,1])translate([s*10,-23,1])rotate([90,0,0])cylinder(d=5.8,h=7.5,center=true);
+      for(s=[-1,1])translate([s*10,-23,0])rotate([90,0,0])cylinder(d=5.8,h=7.5,center=true);
+      // Flat underside for the keyed shoe, tied to the front half only.
+      translate([0,-22.35,-3.8])cube([31,2.1,15],center=true);
       // Four adjustable-carrier pilot bosses; side rails connect into shell.
       for(s=[-1,1],v=[-13,13]){
         translate([s*20.5,v,-10.4])cylinder(r=2.7,h=4.0);
@@ -59,18 +77,21 @@ module part_front(){
       }
     }outer();translate([0,0,-48+seam])cube([120,120,96],center=true);}
     pocket();
-    for(s=[-1,1])translate([s*10,-23,1])rotate([90,0,0])cylinder(d=1.7,h=11,center=true);
+    cap_axes()translate([0,0,-2])cylinder(d=1.7,h=8);
+    for(s=[-1,1])translate([s*10,-23,0])rotate([90,0,0])cylinder(d=1.7,h=11,center=true);
     // Mic port, centered and facing forward, on rim above visor. Short sealed duct / port alignment to be fitted.
     translate([0,22,-22]) cylinder(d=2,h=14,center=true);
     for(s=[-1,1],v=[-13,13]) translate([s*20.5,v,-10])cylinder(d=1.7,h=5);
     // Neck cable route only, not a load-bearing neck coupling.
-    translate([0,-26,1])cube([14,14,10],center=true);
+    translate([0,-28.4,0])cube([27,10,17],center=true);
+    translate([0,-24,-8.7])rotate([90,0,0])cylinder(d=5.5,h=12,center=true);
   }
 }
 module rear_cap(){
   difference(){
     union(){
       intersection(){shell();translate([0,0,50+seam+face_gap])cube([120,120,100],center=true);}
+      cap_posts(4.25,4.0);
       // Rear shoulder connected to body, sleeve enters front with 1 mm/face clearance.
       difference(){
         oval_plate(66.7,51.4,1.6,seam+face_gap,2.6);
@@ -81,7 +102,16 @@ module rear_cap(){
         oval_plate(57.5,42.5,4.4,seam-2.6,2.6);
       }
     }
-    translate([0,-26,1])cube([14,14,10],center=true);
+    translate([0,-28.4,0])cube([27,10,17],center=true);
+    // Clear the front posts and their radial ribs for axial assembly.
+    for(s=[-1,1],v=[-12.5,12.5])
+     translate([s*29.4,v,2.8])cube([12,6.6,2.91],center=true);
+    cap_axes(){
+     translate([0,0,4])cylinder(d=2.4,h=14);
+     translate([0,0,8.25])cylinder(d=4.4,h=20);
+    }
+    // Clear the front half's boss and reinforcement within the insertion sleeve.
+    translate([0,-25,2.5])cube([33,12,5],center=true);
   }
 }
 module vent_cut(){
@@ -106,7 +136,7 @@ module carrier(s=1){
 }
 module carrier_at(s){ translate([0,0,-5.4])carrier(s);}
 // Male mold contact surface R_inner. Master pattern is not thermal service-rated.
-// Flat base, 60 x 44, center height 16. Clipping at +/-30 gives ~10.5 mm sag.
+// Flat base, 68 x 48, center height 20.
 module mold_master(){
   intersection(){
     translate([0,0,10])cube([68,48,20],center=true);
@@ -117,7 +147,7 @@ module mold_master(){
 module mold_gauge(){
   difference(){
     translate([0,0,12])cube([62,8,24],center=true);
-    // concave underside, theoretical R_outer; gauge face center z=8
+    // concave underside, theoretical R_outer; gauge face center z=12
     translate([0,0,12-Rout])rotate([90,0,0])cylinder(r=Rout,h=12,center=true,$fn=256);
   }
 }
@@ -129,8 +159,8 @@ module assembly(cut=false) {
   color("#48d6d2")translate([0,0,board_z-.05])cube([29.42,14.7,.1],center=true);
   if(cut){
     color("#e8a33d")translate([0,14,board_z+board_t+4.8])cube([16,6,9],center=true);
-    color("#e8a33d")translate([8,20.5,9])cube([14,3,12],center=true);
-    color("#5a7fac")translate([0,13.5,-17.1])cube([15,12,4],center=true); // mic envelope only, port alignment to be verified
+    color("#e8a33d")translate([0,17.5,9.1])cube([14,3,12],center=true);
+    color("#5a7fac")translate([0,13.5,-15])cube([15,12,4],center=true); // mic envelope only, port alignment to be verified
     color("#899aa4")carrier_at(1);
     color("#899aa4")carrier_at(-1);
   }

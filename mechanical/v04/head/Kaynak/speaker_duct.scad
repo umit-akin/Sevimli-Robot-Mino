@@ -6,11 +6,11 @@ $fn=64;
 // Speaker faces rear, z+; plenum volume and seal must be measured through dry fit.
 module plenum_outer(){hull(){
  translate([0,0,8])cylinder(d=speaker_od+2*FIT+2*wall,h=8);
- for(s=[-1,1])translate([s*28,0,10.7])cube([4,17,6.5],center=true);
+ for(s=[-1,1])translate([s*23,0,10.7])cube([4,17,6.5],center=true);
 }}
 module plenum_air(){hull(){
  translate([0,0,9.2])cylinder(d=speaker_od+2*FIT,h=5.6);
- for(s=[-1,1])translate([s*31,0,10.7])cube([8,14.2,3.7],center=true);
+ for(s=[-1,1])translate([s*26,0,10.7])cube([8,14.2,3.7],center=true);
 }}
 difference(){
  union(){plenum_outer();translate([0,0,8-speaker_thickness])cylinder(d=speaker_od+2*FIT+2*wall,h=speaker_thickness+1);}

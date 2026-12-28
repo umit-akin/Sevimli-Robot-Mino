@@ -13,8 +13,9 @@ jobs:
       - name: Install FFmpeg
         run: sudo apt-get update && sudo apt-get install -y ffmpeg
       - run: python3 tests/run_tests.py
-      - run: python3 -m pip install numpy
+      - run: python3 -m pip install numpy vtk
       - run: python3 mechanical/v04/tests/check_v04.py
+      - run: python3 mechanical/v04/tests/check_assembly.py
   esp32c3:
     runs-on: ubuntu-latest
     steps:
