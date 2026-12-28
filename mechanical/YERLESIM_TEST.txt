@@ -1,0 +1,4 @@
+Checks: 131, passed 131, failed 0
+Conservative sampled tilt clearance: 1.28 mm
+Nominal 60 x 56 x 95 mm; all component sizes estimated, collision testing excludes actual horn/cable/connector protrusions and detailed mounting.
+This is geometric verification of the model only, not a physical/electrical qualification.
