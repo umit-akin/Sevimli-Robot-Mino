@@ -1,0 +1,18 @@
+Parça,Ölçü,Nominal mm,Gerçek mm,Onay / not
+C3,PCB en x derinlik x yükseklik,25x21x7,,
+C3,USB-C fiş takılı çıkıntı ve kablo dönüşü,,,
+C3,Anten konum ve metalden uzaklık,,,
+MAX98357A,PCB en x derinlik x yükseklik,20x19x7,,
+MAX98357A,Terminal ve soket payı,,,
+Şarj,PCB en x derinlik x yükseklik,18x30x7,,Model ve şema gerekli
+Boost,PCB en x derinlik x yükseklik,18x35x9,,Model ve şema gerekli
+LiPo,Gerçek en x derinlik x kalınlık,42x37x8,,Kablo dahil
+Coin,Çap ve kalınlık,12x4,,Anma voltajı/akımı
+Hoparlör,Dış çap x kalınlık,20x5,,Gerçek 4Ω/3W etiketi
+JH1,Soket ölçüsü,,,
+JH2,Soket ölçüsü,,,
+Baş kablosu,Gerçek demet dış çapı,2.8,,Geometrik prob; sleeve dahil ölç
+Kablo,Hareketli servis yayı minimum bükülme yarıçapı,,,
+Kablo,Boyun tüm pozlarda serbest hareket payı,,,
+M2,Gerçek vida boyu ve boss diş payı,,,
+C3/amp,Çıplak PCB kenar genişliği ve kalınlık,,,

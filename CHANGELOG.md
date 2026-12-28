@@ -1,6 +1,7 @@
 # MINO değişiklikleri
 
 ## 0.4.1 OVAL — 28.12.2026 / deneysel prototip
+- Elektronik eklentisi: 5 STL (yeni kart rafı, 2 güç rayı, klips, kupon), M2 bağlantıları ve 4 pafta, konnektör listesi. İlk eski güç istifi kablo rotasını engelliyordu; boost Y−8, şarj Z26,9, coin X+27,5/Z6,5 rezervleri ile önden boş yol. 44+220 sayısal parça çifti, 10 raf deliği, 4 ray erişimi ve 2 gövde giriş yolu; Ø2,8 nötr geometrik prob. Gerçek 10 tel, dinamik servis halkası, kartlar, ısı/RF/pil henüz doğrulanmadı. Üretim kabuğu, boyun ve yazılım değişmedi.
 - İlk baskı eklentisi: 6 STL, SG90/yatak/kablo kuponları, manuel boyun fikstürü. Üretim köprüsünde 3 tornavida erişim çakışması teşhis edildi; sadece test köprüsünde Y=−15 ayaklarıyla giderildi. 171 nötr çift ve 24 vida erişim probu sayısal geçti. Fiziksel ölçü formu ve montaj rehberi eklendi.
 - README: güncel STL parçalarından oluşturulan üç açılı bitmiş ürün renderı ve yeniden üretilebilir Blender kaynağı.
 - Yedi A3 teknik pafta: üç görünüş, patlatılmış montaj, A–A/B–B kesitleri, OLED/pilot/bant, lazer ve kalıp, vida/delik haritası, arka kapak ve gövde vida erişimi. PDF montaj kılavuzu ve düzenlenebilir oluşturma kaynakları.

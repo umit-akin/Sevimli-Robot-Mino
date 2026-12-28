@@ -30,6 +30,10 @@ CAD renderı güncel STL geometrisinden; OLED, LED ve vida başları temsili. [B
 
 Gövde v0.3'ten genişlemiştir: sağ ve solda dik SG90, iki adet eşit oranlı 90° aktarma ve merkez diferansiyeli gizlemek için. Minimum hacim olduğu iddia edilmez.
 
+## Elektronik yerleşim ve kablolama
+
+[Yeni elektronik raf eklentisi](electronics/README.md) · [Yerleşim görseli](electronics/MINO_Elektronik_Yerlesim.png) · [Montaj PDF](electronics/MINO_Elektronik_Montaj.pdf). Eski tray yerine yeni tray, iki opsiyonel güç rayı, klips ve delme kuponu. Şarj/boost/coin rezervlerinin koordinatları bu eklentide güncellendi; tam güç/kablo/gerçek kart testi açık.
+
 ## İlk baskı
 
 [İlk baskı ve manuel test fikstürü](bench/README.md): SG90, yatak/mil, kablo mastarları; yeni test köprüsü ve raylar. Robot içine takılmaz; motorlu yük yok.

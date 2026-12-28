@@ -1,0 +1,14 @@
+Modül,X,Y,Z,EnX,DerinlikY,YükseklikZ,Not
+LiPo,0,0,6.85,42,37,8,Rezerv
+Coin,27.5,0,6.5,12,12,4,Yeni alt sağ rezerv
+C3,0,-19,17.5,25,21,7,USB arkaya
+MAX,0,9,17.5,20,19,7,Öne yakın
+Şarj,0,0,26.9,18,30,7,Yeni alt raf
+Boost,0,-8,37,18,35,9,Yeni üst raf
+MOSFET,0,23,25.5,15,10,7,Rezerv
+Kapasitör,0,-23,26,18,10,9,Rezerv
+SG90 sol,-25.5,0,28,14,26,29,
+SG90 sağ,25.5,0,28,14,26,29,
+OLED,0,8.95,98,32,4.1,35.5,SH1106
+INMP441,0,15,111.5,15,4,12,Port hizası ölçülür
+TTP223,0,-9.1,115.5,14,12,3,Tepeye yakın

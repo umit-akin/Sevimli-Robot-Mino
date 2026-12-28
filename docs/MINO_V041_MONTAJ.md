@@ -11,6 +11,8 @@
 - Baş PCB ölçülerini, OLED delik merkezlerini, hoparlör dış çap/kalınlığı, INMP441 port ofseti, TTP223 elektrot kalınlığı, SG90 kulak ve spline, USB ve şarj kartını kumpasla ölç. Kartların kablo ve konnektör payını ekle. Fotoğraf yalnız tahmini zarflar sağlar.
 - Kuponu önce aynı baskı malzemesi/ayarlarıyla bas. M2 pilot Ø1,7, geçiş Ø2,4; anahtar 12×8 cep 14×10 (1,0 mm/yan); 13,2×9,2 alternatif kontrollü fit kuponu (0,6 mm/yan). Ölçüleri 0,4 mm genleşme/baskı farkını dikkate alarak doğrula. FDM/SLA malzemesi ve kür yük dayanımını üreticiye göre seç; olağan kırılgan reçineyi çalışan dişli/mandalın güvenli malzemesi sayma. Kabuğun yüzünü destek ve zımpara ile temizle, delikleri zorlamadan çapak al.
 
+**Elektronik eklentisi:** [yeni kart rafı, konnektörler ve güç katları](../mechanical/v04/electronics/README.md). Bu eklentiyi kullanırken aşağıdaki eski tray ve charger/boost/coin koordinatları yerine eklentinin koordinatları geçerlidir; dış kabuk ve servo deck değişmez.
+
 ## 2. Alt gövde: vida ve servis birleşimi (TR-02, TR-05, TR-06, TR-07)
 - Kabuğun X ekseni sağ-sol, +Y ön, Z yukarı. Yeni ön ve arka yarım kabuğu raf ve mekanik taşıyıcılar çevresine kuru oturt. Birleşik body.stl mevcut elektronik raf ve servo taşıyıcı için servis montaj parçası değildir.
 - Kabuğun birleşim kenarındaki iki M2 erişimi: X=±35,3, Z=17, eksen Y. Arka yarıda Ø4,4 baş cebi, Ø2,4 geçiş; ön yarıda Ø1,7 pilot. Arka taraftan vidayı tak. M2×8 alçak baş yalnız aday: cep/baş ve gerçek diş boyu kumpasla kontrol edilir. Dikiş, vida diş tutunması ve yük fiziksel doğrulanmadı. 0,2 mm gridte iki yarının radial takılma yolu sayısal kontrolden geçti. Kabuğu rastgele kalıcı yapıştırma; bakım için vida tercih edilir.
