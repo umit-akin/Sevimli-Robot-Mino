@@ -30,6 +30,10 @@ CAD renderı güncel STL geometrisinden; OLED, LED ve vida başları temsili. [B
 
 Gövde v0.3'ten genişlemiştir: sağ ve solda dik SG90, iki adet eşit oranlı 90° aktarma ve merkez diferansiyeli gizlemek için. Minimum hacim olduğu iddia edilmez.
 
+## İlk baskı
+
+[İlk baskı ve manuel test fikstürü](bench/README.md): SG90, yatak/mil, kablo mastarları; yeni test köprüsü ve raylar. Robot içine takılmaz; motorlu yük yok.
+
 ## Dosyalar
 
 - [7 teknik pafta: dış görünüş, patlatılmış, kesit, vida, bant, kapak bağlantısı](technical/MINO_V041_Teknik_Resimler.pdf)

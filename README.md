@@ -16,6 +16,7 @@ MINO; masada duran, sesinize, dokunuşlara ve telefon kumandasına tepki veren k
 
 Oval form korunarak gövde iki yarıya ayrıldı; iki arka M2 ve dört alt M2 ile servis montajı, başta dört arka M2 ve iki boyun bağlantısı. Rulman cepleri, baş anahtarı, kablo yolu, LED yuvası ve iç çakışmalar düzeltilmiştir. 990 nötr-pose parça çifti, iki gövde yarısının takılma yolu ve altı arka vida ekseni sayısal kontrol; üç gerçek C3 derlemesi ve host regresyonu başarılı. **Fiziksel donanım henüz test edilmedi.** Yeni servo profili varsayılan kapalı; mekanik tutucular/dişliler doğrulanmadan etkinleştirme.
 
+- **Yeni: [İlk baskı ve manuel boyun test seti](mechanical/v04/bench/README.md)** · [Ölçülü kılavuz](mechanical/v04/bench/MINO_Ilk_Baski_Kilavuzu.pdf) · [Ölçü formu](mechanical/v04/bench/OLCU_FORMU.csv). Üretim geometrisi değişmedi.
 - [7 pafta A3 teknik resimler / vida, geçme, bant ve kesit](mechanical/v04/technical/MINO_V041_Teknik_Resimler.pdf)
 - [Kapak vida geometrisi PNG](mechanical/v04/technical/MINO_V041_Kapak_Baglantilari.png) · [Vida/delik ve bant yakın plan PNG](mechanical/v04/technical/MINO_V041_Vida_Delik_Haritasi.png)
 - [Görselli ayrıntılı montaj PDF](mechanical/v04/technical/MINO_V041_Montaj_Kilavuzu.pdf) · [Türkçe metin](docs/MINO_V041_MONTAJ.md)

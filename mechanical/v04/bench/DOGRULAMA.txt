@@ -1,0 +1,36 @@
+MINO v0.4.1 bench add-on / digital check only
+Grid 0.2 mm, neutral only, no energized servo, head, real fastener, strength or wire strain model.
+PASS mesh bearing_gauge.stl: dimensions [83.0, 22.0, 3.0] mm; 4733.3 mm³; open/nonmanifold 0; regions 1
+PASS mesh bridge_fixture.stl: dimensions [67.3, 22.35, 12.75] mm; 1835.2 mm³; open/nonmanifold 0; regions 2
+PASS mesh cable_gauge.stl: dimensions [82.0, 18.0, 3.0] mm; 3884.3 mm³; open/nonmanifold 0; regions 1
+PASS mesh rail.stl: dimensions [24.0, 21.5, 4.0] mm; 1983.9 mm³; open/nonmanifold 0; regions 1
+PASS mesh servo_gauge.stl: dimensions [40.0, 46.0, 3.0] mm; 4102.8 mm³; open/nonmanifold 0; regions 1
+PASS mesh stand.stl: dimensions [86.0, 64.0, 41.0] mm; 45955.0 mm³; open/nonmanifold 0; regions 1
+Neutral mesh checks: 19 solids, 171 pairs; sampled overlap count 0
+PASS stand pilot: Ø1.5 at X-28.65, Y-23; no sampled overlap
+PASS rail clearance: Ø2.2 at X-28.65, Y-23; no sampled overlap
+PASS rail driver access: Ø4.2 at X-28.65, Y-23; no sampled overlap
+PASS stand pilot: Ø1.5 at X-16.65, Y-23; no sampled overlap
+PASS rail clearance: Ø2.2 at X-16.65, Y-23; no sampled overlap
+PASS rail driver access: Ø4.2 at X-16.65, Y-23; no sampled overlap
+PASS bridge bolt clearance: Ø2.2 at X-14.2, Y-15; no sampled overlap
+PASS bridge driver access: Ø4.2 at X-14.2, Y-15; no sampled overlap
+PASS bridge nut access: Ø4.5 at X-14.2, Y-15; no sampled overlap
+PASS bridge bolt clearance: Ø2.2 at X-31.1, Y-15; no sampled overlap
+PASS bridge driver access: Ø4.2 at X-31.1, Y-15; no sampled overlap
+PASS bridge nut access: Ø4.5 at X-31.1, Y-15; no sampled overlap
+PASS stand pilot: Ø1.5 at X16.65, Y-23; no sampled overlap
+PASS rail clearance: Ø2.2 at X16.65, Y-23; no sampled overlap
+PASS rail driver access: Ø4.2 at X16.65, Y-23; no sampled overlap
+PASS stand pilot: Ø1.5 at X28.65, Y-23; no sampled overlap
+PASS rail clearance: Ø2.2 at X28.65, Y-23; no sampled overlap
+PASS rail driver access: Ø4.2 at X28.65, Y-23; no sampled overlap
+PASS bridge bolt clearance: Ø2.2 at X14.2, Y-15; no sampled overlap
+PASS bridge driver access: Ø4.2 at X14.2, Y-15; no sampled overlap
+PASS bridge nut access: Ø4.5 at X14.2, Y-15; no sampled overlap
+PASS bridge bolt clearance: Ø2.2 at X31.1, Y-15; no sampled overlap
+PASS bridge driver access: Ø4.2 at X31.1, Y-15; no sampled overlap
+PASS bridge nut access: Ø4.5 at X31.1, Y-15; no sampled overlap
+DIAGNOSIS original production bridge: 3 sampled Ø4.2 driver-access conflicts at Y=-10.5: [(-31.1, ['original_bridge']), (14.2, ['carrier']), (31.1, ['original_bridge'])].
+Bench-only extension moves fasteners to Y=-15 and preserves original bearing axes. Original production STL unchanged.
+Note: 0.2mm samples may miss narrow interference. Gear tooth contact, actual thread engagement, fixture strength, moving sweep and servo load are unresolved.

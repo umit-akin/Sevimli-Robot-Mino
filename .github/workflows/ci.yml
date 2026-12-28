@@ -16,6 +16,7 @@ jobs:
       - run: python3 -m pip install numpy vtk
       - run: python3 mechanical/v04/tests/check_v04.py
       - run: python3 mechanical/v04/tests/check_assembly.py
+      - run: python3 mechanical/v04/bench/check_bench.py
   esp32c3:
     runs-on: ubuntu-latest
     steps:
