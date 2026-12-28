@@ -1,5 +1,9 @@
 # MINO v0.4.1 OVAL — deneysel mekanik geliştirme
 
+![MINO v0.4.1 güncel CAD ürün görünümü](MINO_v041_Son_Gorunum.jpg)
+
+CAD renderı güncel STL geometrisinden; OLED, LED ve vida başları temsili. [Blender kaynağı](neck/render_v041.py).
+
 ![Güncel teknik görünüm](technical/MINO_V041_Teknik_Onizleme.jpg)
 
 Önceki dış form CAD renderı: [v0.4](MINO_v04_oval_CAD.jpg). Vida ve kapak revizyonları teknik paftalarda gösteriliyor.

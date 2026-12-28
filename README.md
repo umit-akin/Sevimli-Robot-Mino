@@ -6,6 +6,10 @@ MINO; masada duran, sesinize, dokunuşlara ve telefon kumandasına tepki veren k
 
 ## Yeni: MINO v0.4.1 OVAL — teknik resim ve servis montajı
 
+![MINO v0.4.1 OVAL - bitmiş ürünün CAD renderı, ön, yan ve arka görünüş](mechanical/v04/MINO_v041_Son_Gorunum.jpg)
+
+**Bitmiş görünüm (CAD renderı):** güncel ön/arka gövde ve dört M2 bağlantılı arka baş STL yüzeylerinden oluşturuldu. OLED gözleri, durum LED’i ve vida başları temsili; fiziksel cihaz fotoğrafı değildir.
+
 ![v0.4.1 teknik geometri ve M2 bağlantı haritası](mechanical/v04/technical/MINO_V041_Teknik_Onizleme.jpg)
 
 Önceki dış form renderı: [v0.4 oval CAD](mechanical/v04/MINO_v04_oval_CAD.jpg); güncel vida/kapak detayları teknik paftadadır.
