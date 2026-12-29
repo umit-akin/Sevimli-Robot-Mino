@@ -1,0 +1,6 @@
+﻿Kalem;Dal;Adet;Tipik_mA;Tepe_mA;Dayanak
+SG90 servo;SERVO;2;120;700;"Olculen kilitlenme akimlari klona gore 360-700 mA arasinda veriliyor; ust deger alindi"
+MAX98357A + 4 ohm hoparlor;ELEKTRONIK;1;90;700;"4 ohm 5 V kopru cikisinda kirpilmaya yakin tepe; ses duzeyi %35 iken cok daha az"
+ESP32-C3 (Wi-Fi + BLE);ELEKTRONIK;1;110;350;Wi-Fi gonderim tepesi 335 mA (Espressif veri sayfasi, 802.11b)
+OLED 128x64;ELEKTRONIK;1;15;30;Butun pikseller acikken
+INMP441 + TTP223;ELEKTRONIK;1;2;3;

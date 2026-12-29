@@ -1,4 +1,4 @@
-name: MINO prototype checks
+name: Mino denetimleri
 on:
   push:
   pull_request:
@@ -6,18 +6,21 @@ on:
 permissions:
   contents: read
 jobs:
-  host:
+  yazilim-ve-belgeler:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Install FFmpeg
-        run: sudo apt-get update && sudo apt-get install -y ffmpeg
-      - run: python3 tests/run_tests.py
-      - run: python3 -m pip install numpy vtk scipy
-      - run: python3 mechanical/v04/tests/check_v04.py
-      - run: python3 mechanical/v04/tests/check_assembly.py
-      - run: python3 mechanical/v04/bench/check_bench.py
-      - run: python3 mechanical/v04/electronics/check_electronics.py
+      - run: python3 testler/run_tests.py
+      - run: python3 testler/elektronik_denetim.py
+      - run: python3 testler/belge_denetimi.py
+  mekanik:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y openscad xvfb
+      - run: python3 -m pip install numpy vtk
+      - run: python3 araclar/stl_uret.py --referans gecici/ref
+      - run: python3 testler/mekanik_denetim.py gecici/ref
   esp32c3:
     runs-on: ubuntu-latest
     steps:
@@ -29,9 +32,7 @@ jobs:
           arduino-cli core update-index
           arduino-cli core install esp32:esp32@3.3.5
           arduino-cli lib install 'Adafruit SSD1306@2.5.18' 'Adafruit SH110X@2.1.15' 'Adafruit GFX Library@2.0.1' 'Adafruit BusIO@1.17.4' 'NimBLE-Arduino@2.6.1'
-      - run: arduino-cli compile --fqbn esp32:esp32:esp32c3:CDCOnBoot=cdc,PartitionScheme=huge_app,FlashSize=4M MINO_C3
-      - run: arduino-cli compile --fqbn esp32:esp32:esp32c3:CDCOnBoot=cdc,PartitionScheme=huge_app,FlashSize=4M --build-property compiler.cpp.extra_flags="-DMINO_V04=1" MINO_C3
-      - run: arduino-cli compile --fqbn esp32:esp32:esp32c3:CDCOnBoot=cdc,PartitionScheme=huge_app,FlashSize=4M --build-property compiler.cpp.extra_flags="-DMINO_V04=1 -DMINO_NECK_ARMED=1" MINO_C3
+      - run: python3 testler/derleme_denetimi.py
   android:
     runs-on: ubuntu-latest
     steps:

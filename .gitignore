@@ -1,5 +1,5 @@
-# Never publish credentials or local user recordings
-MINO_C3/net_secrets.h
+# Sifreler ve kisisel kayitlar depoya girmez
+yazilim/MINO_C3/net_secrets.h
 *.wav
 *.pcm
 *.key
@@ -11,11 +11,13 @@ MINO_C3/net_secrets.h
 android/local.properties
 android/**/build/
 __pycache__/
+gecici/
 *.pyc
-tests/training_report.csv
-data/
-# Provided synthetic demo speech (not private recordings)
-!voices/demo/
-!voices/demo/*.wav
+testler/egitim_raporu.csv
+veri/
+demo_dataset/
+# Paketle gelen sentetik ornekler (kisisel kayit degildir)
+!sesler/demo/
+!sesler/demo/*.wav
 !android/dist/
 !android/dist/MINO_Companion_v0.3_debug.apk

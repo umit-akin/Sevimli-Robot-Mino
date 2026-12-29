@@ -1,0 +1,33 @@
+﻿Grup;Adet;Parca;Ozellik (alirken bak);Not
+Kart;1;ESP32-C3 Super Mini;"4 MB flash, USB-C; bacaklarda 0-10, 20, 21 yazmali";"Kirmizi/seramik antenli surumlerde Wi-Fi menzili zayif olabilir; varsa u.FL antenli olani sec"
+Kart;1;1,3 inc I2C OLED 128x64 (SH1106);"4 bacak: GND VCC SCL SDA; kart en cok 36 x 34 mm";0,96 inc SSD1306 da olur: MINO_OLED_SH1106=0
+Kart;1;INMP441 I2S mikrofon modulu;Yuvarlak 14 mm kart;
+Kart;1;MAX98357A I2S amplifikator modulu;"2,5-5,5 V; SD ve GAIN bacaklari bos birakilir";
+Kart;1;TTP223 dokunmatik modul;A ve B kopruleri acik (anlik, dokununca HIGH);
+Ses;1;Kapali kutulu mini hoparlor;"30 x 20 mm, yukseklik en cok 8 mm; 4 veya 8 ohm, 2-3 W";Yuvarlak 28-40 mm de sigar (yukseklik en cok 8,5 mm)
+Hareket;2;SG90 mikro servo (180 derece);Yaninda boynuz seti ve vidalari olmali;Surekli donen (360) surumu alma. 1 yedek onerilir
+Guc;1;5 V 3 A adaptor;CE isaretli, 5,5 x 2,1 mm, merkez arti;12 V adaptor takma: etikete bak
+Guc;1;5,5 x 2,1 mm disi jakli hazir kablo;AWG20 veya kalin, 15-20 cm;Kablo dis capi en cok 6 mm
+Guc;2;PTC sigorta (F1, F2);Tutma 1,1 A, atma 2,2 A, en az 6 V;Bacakli tip
+Guc;1;Schottky diyot (D1);1N5819 veya SS34;Serit eksi (C3) tarafina
+Guc;1;Elektrolitik kondansator (C1);1000 uF, 10 V, cap en cok 10 mm;Arti-eksi yonune dikkat
+Guc;1;Kondansator (C2);10 uF, 16 V;
+Guc;2;Seramik kondansator (C4, C5);100 nF;C4 amplifikatorde, C5 mikrofonda
+Guc;1;2 bacakli atlama (JP1);2,54 mm erkek pin + kapak;C3 beslemesini ayirir
+Guc;1;Delikli plaket;"2,54 mm, 1,6 mm kalin; 24,5 x 30 mm kesilir";"Guc karti; sasi ayagindaki oluga kayar"
+Direnc;1;47 kohm (R1);1/4 W;MAX98357A DIN - GND
+Direnc;1;100 kohm (R2);1/4 W;INMP441 SD - GND
+Kablo;1;Silikon tel seti AWG28;Dis cap en cok 1,2 mm, 6 renk x 2 m;"Boyundan 12 tel gecer; kalin Dupont kablo sigmaz"
+Kablo;1;Tel AWG24 ve AWG26;Kirmizi ve siyah, 1 m;Guc dallari
+Kablo;4;JST-XH veya Dupont soket;3 ve 5 bacak;Servo, JH1 ve JH2 govde tarafinda
+Vida;4;M2x20;Silindir bas, bas capi en cok 4,2 mm;Taban - dikme - sasi ayagi
+Vida;5;M2x10;ayni;Servo tablasi 4, pan durdurucu 1
+Vida;13;M2x8;ayni;Govde yarilari 2, direk 2, braket 4, bas arka 4, karsi yatak 1
+Vida;16;M2x6;ayni;Kart klipsi 8, OLED adaptor 4, OLED kart 4
+Vida;4;M2 somun;;OLED karti
+Montaj;1;Cift tarafli kopuk bant;3 mm kalin, 10 mm genis;Kartlarin alti ve hoparlor contasi
+Montaj;4;Yapiskan kaucuk ayak;Cap 10 mm, yukseklik en az 3 mm;Hoparlor asagi baktigi icin gerekli
+Montaj;5;Kablo bagi;2,5 mm;
+Baski;1;PLA+ veya PETG filaman;"Yaklasik 250 g; iki renk istege bagli";Servo tablasi, sasi ve direk icin PETG onerilir
+Vizor;1;Fume/koyu yari saydam akrilik (PMMA) 3 mm;58 x 38 mm oval kesim, isiyla R50 bukulur;Tam siyah opak levha alma: ekran gorunmez
+Istege bagli;1;Titresim motoru devresi;3 V motor, AO3400A (Q1), SS14 (D2), 100 ohm (R3), 100 kohm (R4);Varsayilan yazilimda kapali

@@ -1,0 +1,34 @@
+# Değişiklikler
+
+## v0.5.0 — 28.12.2026
+
+Bilgisayardaki denetimlerden geçti; baskı ve gerçek donanım testi yapılmadı. Bulunan sorunlar, nedenleri ve çözümleri: [belgeler/RAPOR.md](belgeler/RAPOR.md). Denetim sonuçları: [belgeler/DENETIM.md](belgeler/DENETIM.md).
+
+**Mekanik**
+- Konik dişli diferansiyel boyun kaldırıldı; yerine iki SG90 ile doğrudan dönme ve eğme geldi. Neden: eski boyun gerçek SG90'a uymuyordu, dişli boşluğu harekete yakındı.
+- Yeni parçalar: şasi, servo tablası, döner tabla, tilt direği, tilt braketi, 3 kupon. Dış görünüş aynı.
+- Hoparlör tabana, mikrofon başın tepesine alındı. USB-C deliği doğru yüksekliğe taşındı, güç kablosu deliği eklendi.
+- Bütün ölçüler tek dosyada: `mekanik/kaynak/olculer.scad`.
+
+**Yazılım**
+- `network.h` → `mino_net.h`. Eski ad Windows'ta ESP32 çekirdeğinin `Network.h` dosyasıyla çakışıyor, derleme bozuluyordu.
+- `MINO_V04` seçeneği kalktı, yerine üç aşamalı `MINO_NECK_ARMED` geldi (varsayılan 0: servo kapalı). Varsayılan ekran SH1106 oldu.
+- Mikrofon kayma süzgeci, ortama uyan ses eşiği, mikrofonu yeniden deneme, `mic` tanı komutu.
+- Öğrenmenin 32 örnekten sonra durması düzeltildi. Ses özelliği iki çerçeveyi tek FFT'de hesaplıyor, sonuç aynı.
+- 14 bit servo darbesi, ivme sınırlı ve sıralı hareket, uzun uykuda ekran kapatma, Wi-Fi sayfasında PIN bekletmesi, USB takılı ama seri pencere kapalıyken takılmayan döngü.
+
+**Elektronik**
+- Pil, şarj ve yükseltici kart çıktı; 5 V 3 A adaptör, iki sigorta, Schottky diyot ve JP1 atlaması geldi.
+- Bağlantı, güç bütçesi ve malzeme tabloları yeniden yazıldı.
+
+**Belgeler ve testler**
+- Klasörler tek sürüme indirildi. Eski klasör adları: `MINO_C3` → `yazilim/MINO_C3`, `mechanical` → `mekanik`, `docs` → `belgeler`, `tests` → `testler`, `tools` → `araclar`, `voices` → `sesler`, `examples` → `ornekler`.
+- Yeni denetimler: elektronik, mekanik (hareket, takma yolu, tornavida erişimi), belge tutarlılığı, dört profilli gerçek ESP32-C3 derlemesi.
+
+**Uyumluluk**
+- Öğretilmiş sesler ve profil korunur; mikrofon süzgeci değiştiği için sesleri yeniden öğretmek daha iyi sonuç verir.
+- v0.4.1 baskı parçaları v0.5.0 iç parçalarıyla kullanılamaz.
+
+## v0.4.1 ve öncesi
+
+[GitHub'daki v0.4.1 hali](https://github.com/umit-akin/Sevimli-Robot-Mino/tree/a22f2be) ve oradaki `CHANGELOG.md`.

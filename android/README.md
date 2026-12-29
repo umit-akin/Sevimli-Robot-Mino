@@ -1,4 +1,8 @@
-# MINO Companion Android (V0.3)
+# MINO Companion Android (v0.3)
+
+Bu klasör v0.5 çalışmasında değiştirilmedi ve yeniden derlenmedi. v0.5 yazılımı aynı BLE/HTTP protokolünü konuşur.
+Bilinen eksikler `belgeler/ONERILER.md` içindedir.
+
 Android Studio ile bu android/ dizinini proje olarak aç. JDK 17, Android SDK 35
 ve Gradle 8.9 / Android Gradle Plugin 8.7.3 ile sync/build; ilk kurulum için
 geliştirme bilgisayarında internet gerekir. SDK araçlarıyla üretilmiş ve debug sertifikasıyla imzası doğrulanmış APK dist/ altında. Fiziksel telefon testi yapılmadı; Gradle wrapper dahil değil ve Gradle build burada denenmedi.
@@ -7,7 +11,7 @@ Build > Build APK(s), sonra telefona kur. Hazır debug APK yalnız bu projenin p
 Uygulama Java, platformun native BLE ve HTTP API'lerini kullanır; harici UI SDK yok.
 
 ## İlk bağlantı
-1. ESP32-C3 Arduino 3.x + NimBLE-Arduino 2.x + Adafruit GFX/SSD1306.
+1. ESP32-C3 Arduino 3.x + NimBLE-Arduino 2.x + Adafruit GFX/SSD1306/SH110X.
    net_secrets.example.h dosyasını net_secrets.h olarak kopyala, **benzersiz 6 rakamlı PIN ve AP parolasını ayarla**; boş PIN ile BLE kapalıdır.
 2. Telefonda Bluetooth aç; Android 12+ Yakındaki cihazlar iznini ver.
    Android 8-11 BLE taraması için konum izni/servisi gerekebilir; uygulama konum okumaz.
@@ -45,7 +49,7 @@ Robot yalnız kısa seçili eylemi alır; mikrofon sesi, Wi-Fi şifresi veya mod
 robota/servise otomatik yüklenmez. AI yanıtı telefon ekranında; C3'te serbest konuşma
 sentezi yok. Endpoint ve koordinatlar isteğe bağlı telefonda saklanır; token saklanmaz.
 Ücretsiz bulut servisinin sürekli kullanılacağı garantisi yoktur. İstersen zaten
-kurduğun bir yerel Ollama modeli ile tools/ai_bridge.py kullan (model/çalıştırıcı dahil değil).
-Örnek: python tools/ai_bridge.py --model KURULU_MODEL --host PC_YEREL_IP.
+kurduğun bir yerel Ollama modeli ile araclar/ai_bridge.py kullan (model/çalıştırıcı dahil değil).
+Örnek: python araclar/ai_bridge.py --model KURULU_MODEL --host PC_YEREL_IP.
 Tokenı telefonda gir. HTTP yerel IP'de şifrelenmez; sadece güvenilen özel ağ.
 Dış serviste HTTPS zorunlu, yönlendirmeler kapalı. Hiçbir sağlayıcıya otomatik kayıt yok.

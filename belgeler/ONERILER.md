@@ -1,0 +1,40 @@
+# Geliştirme önerileri
+
+Sıra, faydaya ve riske göre. İlk iki madde bitmeden diğerlerine geçme.
+
+## Önce yapılacaklar
+
+1. **Servo ölçümü ve kuponlar.** Kalan en büyük belirsizlik bu. Küçük parçalar, bir akşamda sonuç verir.
+2. **Masada elektronik.** Mikrofon, ses ve dokunma gövdeden önce çalışsın ([TEST_PLANI.md](TEST_PLANI.md) B ve C).
+
+## Kısa vade
+
+| Öneri | Neden | Emek |
+|---|---|---|
+| Metal dişli MG90S servo | SG90 ile hemen hemen aynı ölçüde, dişlisi daha dayanıklı. Kulak yüksekliğini ölç | Az |
+| Kendi sesinle fabrika modeli | 10–20 örnekle `araclar/train_model.py` bir başlangıç modeli üretir; silinse de geri gelir | Orta |
+| Hareket sırasında ses | Şimdi robot hareket ederken dinlemiyor; motor gürültüsü örnekleriyle eğitilirse bu kısıt gevşetilebilir | Orta |
+| Güç kartını baskı devre yap | Delikli plaket yerine 24,5 x 30 mm PCB, daha düzgün ve güvenli | Orta |
+| Lisans seç | Lisans dosyası olmadan başkaları projeyi yasal olarak kullanamaz. Yazılım için MIT, çizimler için CC BY 4.0 yaygındır | Az |
+
+## Orta vade
+
+| Öneri | Neden | Emek |
+|---|---|---|
+| Android uygulamasını yenile | Eski tarama zamanlayıcısı yeni taramayı erken durdurabiliyor; Android 15'te içerik üst çubuğun altına taşabilir | Orta |
+| Kablosuz güncelleme (OTA) | Gövdeyi açmadan yazılım yükleme. 4 MB flaşta iki uygulama bölümüne yer açmak için kütüphaneleri küçültmek gerekir | Orta |
+| Home Assistant bağlantısı | Robotun durumu evde görünür, "biri geldi" gibi olaylara tepki verir. Yalnız yerel MQTT ile | Orta |
+| BLE için eşleştirmeye özel PIN | Şimdi sabit PIN var; ekranda gösterilen rastgele PIN daha güvenli | Az |
+
+## Uzun vade
+
+| Öneri | Neden | Dikkat |
+|---|---|---|
+| ESP32-S3'e geçiş | Kayan nokta birimi, yapay zeka komutları ve iki I2S birimi: aynı anda dinleme ve konuşma, gerçek uyandırma kelimesi | Kart, pin ve güç düzeni değişir; ayrı sürüm (v1.x) olmalı |
+| Pil | Taşınabilirlik | Korumalı pil, hazır şarj ve yükseltici modül, 3 A tepe akımı ve ısı denetimi gerekir. Adaptörlü sürüm iyice oturmadan başlama |
+| Kamera veya mesafe algılayıcı | Yüze dönme | Boyundan geçen tel sayısı artar; VL53L0X gibi I2C algılayıcı mevcut hatta bağlanabilir |
+
+## Bilerek yapılmayanlar
+
+- **Diferansiyel boyun geri gelmemeli.** Bu boyutta basılı konik dişlinin boşluğu, sağladığı ±8° harekete yakın.
+- **Bulut sesli yardımcı eklenmedi.** Projenin amacı internetsiz ve özel kalmak.

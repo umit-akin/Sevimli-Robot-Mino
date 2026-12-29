@@ -1,0 +1,28 @@
+﻿Soket;Uc;Hat;Kaynak;Hedef;Tel;Renk;Not
+J1;1;5V_GIRIS;Adaptor arti (merkez);Guc karti IN+;AWG20;Kirmizi;"5,5x2,1 disi jakli hazir kablo; dugum veya kablo bagi ile gerginlik alma"
+J1;2;GND;Adaptor eksi (dis);Guc karti IN-;AWG20;Siyah;Butun GND hatlari guc kartinda tek noktada birlesir
+JC;1;5V_C3;Guc karti: IN+ > F2 > D1 > JP1;C3 5V;AWG24;Kirmizi;USB takiliyken JP1 atlamasini cikar
+JC;2;GND;Guc karti GND;C3 GND;AWG24;Siyah;
+JA;1;5V_AMP;Guc karti: IN+ > F2;MAX98357A VIN;AWG24;Kirmizi;C2 10 uF ve C4 100 nF modulun dibinde
+JA;2;GND;Guc karti GND;MAX98357A GND;AWG24;Siyah;
+JA;3;BCLK;GPIO6;MAX98357A BCLK;AWG28;Yesil;INMP441 ile ortak saat
+JA;4;WS;GPIO7;MAX98357A LRC;AWG28;Beyaz;INMP441 ile ortak
+JA;5;AMP_DIN;GPIO10;MAX98357A DIN;AWG28;Kahverengi;"R1 47k ile GND; acilista tiklama olmasin"
+JH1;1;3V3;C3 3V3;OLED VCC + INMP441 VDD + TTP223 VCC;AWG28;Kirmizi;"5V verme; sinyaller 3,3 V kalmali"
+JH1;2;GND;C3 GND;OLED GND + TTP223 GND;AWG28;Siyah;
+JH1;3;SDA;GPIO4;OLED SDA;AWG28;Mavi;I2C
+JH1;4;SCL;GPIO5;OLED SCL;AWG28;Mor;I2C
+JH1;5;TOUCH;GPIO1;TTP223 OUT;AWG28;Sari;Dokununca HIGH, anlik kip (A/B kopruleri acik)
+JH2;1;GND;C3 GND;INMP441 GND + L/R;AWG28;Siyah;"I2S demetinin kendi donusu; L/R GND = sol yuva"
+JH2;2;BCLK;GPIO6;INMP441 SCK;AWG28;Yesil;
+JH2;3;WS;GPIO7;INMP441 WS;AWG28;Beyaz;
+JH2;4;MIC_SD;GPIO3;INMP441 SD;AWG28;Turuncu;R2 100k ile GND
+JP;1;GND;Guc karti GND;Pan SG90 kahverengi;Servo teli;Kahverengi;
+JP;2;5V_SERVO;Guc karti: IN+ > F1;Pan SG90 kirmizi;Servo teli;Kirmizi;C1 1000 uF bu dalda
+JP;3;PAN;GPIO0;Pan SG90 turuncu;Servo teli;Turuncu;"50 Hz; MINO_NECK_ARMED>=1"
+JT;1;GND;Guc karti GND;Tilt SG90 kahverengi;AWG26;Kahverengi;Boyundan gecer
+JT;2;5V_SERVO;Guc karti: IN+ > F1;Tilt SG90 kirmizi;AWG26;Kirmizi;Boyundan gecer
+JT;3;TILT;GPIO20;Tilt SG90 turuncu;AWG28;Turuncu;"UART0 RX ile ortak: USB CDC On Boot acik olmali; MINO_NECK_ARMED=2"
+JS;1;SPK+;MAX98357A SPK+;Hoparlor +;AWG26;Gri;"Kopru cikisi; GND baglama"
+JS;2;SPK-;MAX98357A SPK-;Hoparlor -;AWG26;Gri/siyah;"Kopru cikisi; GND baglama"
+JV;1;TITRESIM;GPIO21;R3 100 ohm > Q1 kapi (R4 100k GND);AWG28;Pembe;"Istege bagli; varsayilan kapali (MINO_HAPTIC=0). Motor 3 V ise ayri 3 V besleme, D2 ters diyot"

@@ -1,0 +1,130 @@
+#pragma once
+#include <Arduino.h>
+#include "config.h"
+#include "model.h"
+#include "neck.h"
+
+// GPIO20/21 ayni zamanda UART0'dir. Seri port USB'ye alinmadan bu pinler surulmemeli.
+#if (MINO_NECK_ARMED >= 2 || MINO_HAPTIC) && !ARDUINO_USB_CDC_ON_BOOT
+#error "Tilt servosu veya titresim icin Araclar > USB CDC On Boot: Enabled secilmeli (GPIO20/21 UART0 ile ortak)"
+#endif
+
+struct Profile {
+  uint16_t version=1;
+  uint8_t bond=25,volume=35,playful=1;
+  uint8_t extra1=KWS::HEART,extra2=KWS::DANCE;
+  uint16_t vad=Config::VAD_RMS;
+  uint32_t interactions=0,touches=0;
+  char name[21]="Owner";
+};
+enum Gesture {STILL,NOD,SHAKE,LOOK,DANCE_MOVE,TILT_MOVE,NECK_JOG};
+class Motion {
+  bool panOK=false,tiltOK=false;
+  Neck::Axis pan,tilt;
+  int panTarget=0,tiltTarget=0,jogPitch=0,jogYaw=0;   // hedefler derece
+  uint32_t last=0,gestureStart=0,settled=0,noiseUntil=0,buzzUntil=0;
+  Gesture active=STILL;
+  void apply(){
+    if(panOK)ledcWrite(Config::PAN,Neck::duty(Neck::pulse(pan.pos,Config::PAN_US10_PER_DEG,Config::PAN_TRIM_US,Config::PAN_REVERSE)));
+    if(tiltOK)ledcWrite(Config::TILT,Neck::duty(Neck::pulse(tilt.pos,Config::TILT_US10_PER_DEG,Config::TILT_TRIM_US,Config::TILT_REVERSE)));
+  }
+  void release(){
+    if(panOK)ledcWrite(Config::PAN,0);
+    if(tiltOK)ledcWrite(Config::TILT,0);
+  }
+ public:
+  bool panReady()const{return panOK;}
+  bool tiltReady()const{return tiltOK;}
+  bool ready()const{return panOK||tiltOK;}
+  // Kapali eksene jog verilmez; boylece "oynamadi" ile "kapali" karismaz.
+  bool jog(int p,int y){
+    if(!Neck::validJog(p,y)||(p&&!tiltOK)||(y&&!panOK)||(!p&&!y))return false;
+    jogPitch=p;jogYaw=y;gesture(NECK_JOG);return true;
+  }
+  void begin(){
+    pinMode(Config::HAPTIC,OUTPUT);digitalWrite(Config::HAPTIC,LOW);
+    if(!Config::PAN_ARMED)return;
+    panOK=ledcAttach(Config::PAN,Config::PWM_FREQ,Config::PWM_BITS);
+    if(panOK&&Config::TILT_ARMED){
+      apply();delay(300);   // iki servonun kalkis akimi ust uste binmesin
+      tiltOK=ledcAttach(Config::TILT,Config::PWM_FREQ,Config::PWM_BITS);
+    }
+    if(!panOK||(Config::TILT_ARMED&&!tiltOK)){
+      if(panOK){ledcWrite(Config::PAN,0);ledcDetach(Config::PAN);}
+      panOK=tiltOK=false;Serial.println("Boyun kilitli: PWM kanali acilamadi");return;
+    }
+    apply();
+    settled=millis()+400;noiseUntil=settled+Config::QUIET_MS;
+  }
+  void gesture(Gesture g){
+    if(!ready())return;
+    if(!tiltOK&&(g==NOD||g==TILT_MOVE))return;   // yalniz pan asamasinda bas sallama yok
+    active=g;gestureStart=millis();settled=0;
+  }
+  void buzz(uint16_t ms){
+    if(!Config::ENABLE_HAPTIC||!ms)return;
+    ms=min(ms,(uint16_t)250);buzzUntil=millis()+ms;digitalWrite(Config::HAPTIC,HIGH);
+  }
+  void stop(){
+    active=STILL;panTarget=tiltTarget=0;settled=millis()+350;noiseUntil=millis()+Config::QUIET_MS;
+    buzzUntil=0;digitalWrite(Config::HAPTIC,LOW);
+  }
+  bool center(){
+    if(!ready())return false;
+    stop();
+    // Bosta PWM kesilmis olabilir; merkezdeyken de darbeyi yeniden ver.
+    if(pan.still(0)&&tilt.still(0))apply();
+    return true;
+  }
+  bool noisy()const{
+    const uint32_t n=millis();
+    return (ready()&&(active!=STILL||!pan.still(panTarget*100)||!tilt.still(tiltTarget*100)))||
+      (int32_t)(noiseUntil-n)>0||(buzzUntil&&(int32_t)(buzzUntil-n)>0);
+  }
+  void tick(){
+    const uint32_t n=millis();
+    if(buzzUntil&&(int32_t)(n-buzzUntil)>=0){digitalWrite(Config::HAPTIC,LOW);buzzUntil=0;noiseUntil=n+Config::QUIET_MS;}
+    if(!ready()||n-last<(uint32_t)Neck::TICK_MS)return;
+    last=n;
+    const uint32_t t=n-gestureStart;
+    panTarget=tiltTarget=0;
+    switch(active){
+      case NOD: if(t<300)tiltTarget=8;else if(t<650)tiltTarget=-8;else if(t>950)active=STILL;break;
+      case SHAKE: if(t<350)panTarget=-15;else if(t<800)panTarget=15;else if(t>1150)active=STILL;break;
+      case LOOK: if(t<700)panTarget=18;else if(t<1500)panTarget=-16;else if(t>1900)active=STILL;break;
+      case DANCE_MOVE: if(t<2000){panTarget=(t/400%2)?14:-14;tiltTarget=(t/400%2)?-7:7;}else if(t>2350)active=STILL;break;
+      case TILT_MOVE: if(t<900)tiltTarget=-8;else if(t>1250)active=STILL;break;
+      case NECK_JOG: if(t<1500){tiltTarget=jogPitch;panTarget=jogYaw;}else if(t>1900)active=STILL;break;
+      case STILL:break;
+    }
+    panTarget=panOK?Neck::clamp(panTarget,-Config::PAN_LIMIT,Config::PAN_LIMIT):0;
+    tiltTarget=tiltOK?Neck::clamp(tiltTarget,-Config::TILT_LIMIT,Config::TILT_LIMIT):0;
+    if(active!=STILL||!pan.still(panTarget*100)||!tilt.still(tiltTarget*100)){
+      pan.follow(panTarget*100);tilt.follow(tiltTarget*100);
+      apply();
+      settled=n+350;noiseUntil=n+Config::QUIET_MS;
+    }else if(settled&&(int32_t)(n-settled)>=0){release();settled=0;}   // titreme ve isinma olmasin
+  }
+};
+class Touch {
+  bool raw=false,stable=false,longSent=false;
+  uint32_t changed=0,down=0,up=0;
+  uint8_t taps=0;
+  static bool sample(){return digitalRead(Config::TOUCH)==(Config::TOUCH_ACTIVE_HIGH?HIGH:LOW);}
+ public:
+  // Ic direnc: bas kablosu cikikken pin havada kalip sahte dokunma uretmesin.
+  void begin(){pinMode(Config::TOUCH,Config::TOUCH_ACTIVE_HIGH?INPUT_PULLDOWN:INPUT_PULLUP);raw=stable=sample();longSent=stable;changed=down=millis();}
+  // 1 tek, 2 cift/coklu, 3 uzun
+  int tick(){
+    const uint32_t n=millis();const bool r=sample();
+    if(r!=raw){raw=r;changed=n;}
+    if(stable!=raw&&n-changed>=40){
+      stable=raw;
+      if(stable){down=n;longSent=false;}
+      else if(!longSent){if(taps<2)taps++;up=n;}
+    }
+    if(stable&&!longSent&&n-down>=850){taps=0;longSent=true;return 3;}
+    if(!stable&&taps&&n-up>=320){int v=taps;taps=0;return v;}
+    return 0;
+  }
+};
