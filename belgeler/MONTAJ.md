@@ -38,9 +38,10 @@ Katman 0,2 mm, 3 duvar, %20 dolgu. `servo_tablasi`, `sasi`, `tilt_diregi`, `tilt
 | `bas_on`, `bas_arka` | 1 + 1 | Yalnız tabladan |
 | `oled_adaptor_sol`, `oled_adaptor_sag` | 1 + 1 | Yok |
 | `kart_klipsi_x8` | 8 | Yok |
+| `boyun_flex` | 1 | Yok; siyah flex (TPU 95A), 3 duvar, %15 dolgu, yavaş |
 | `vizor_kalibi`, `vizor_mastari` | 1 + 1 | Yok (yalnız vizörü kendin büküyorsan) |
 
-`bas_arka_izgarasiz`, havalandırma ızgarası olmayan seçenektir; `bas_arka` yerine basılır.
+`bas_arka_izgarasiz`, havalandırma ızgarası olmayan seçenektir; `bas_arka` yerine basılır. Siyah basılırsa boyunla bütün görünenler: `donen_tabla` ve `tilt_diregi`. Aksesuarlar ayrı klasörde: [aksesuarlar/README.md](../aksesuarlar/README.md).
 
 ## 4. Masada dene (parçaları takmadan)
 
@@ -64,13 +65,14 @@ Katman 0,2 mm, 3 duvar, %20 dolgu. `servo_tablasi`, `sasi`, `tilt_diregi`, `tilt
 
 1. **Pan servosu:** servo tablasına alttan sok, kendi iki vidasıyla kulaklarından bağla. Alttan 1 adet M2x10 pan durdurucu vidasını, ucu üstten yaklaşık 3 mm çıkana kadar sık.
 2. **Şasi:** kabloları lehimlenmiş güç kartını **önce** sağ ayakların oluğuna üstten kaydır; servo tablası takılınca bu oluk kapanır. Sonra tablayı dört ayağın üstüne koy, 4 adet M2x10 ile bağla.
-3. **Direk:** `tilt_diregi` ayağını döner tabladaki yuvaya oturt, alttan 2 adet M2x8 ile sık.
+3. **Direk:** `tilt_diregi` ayağını döner tabladaki yuvaya oturt, alttan 2 adet M2x8 ile sık. `boyun_flex` parçasını arkadaki kesikten açıp direğin çevresine geçir; direğin ayağı onu tablaya bastırır, yapıştırıcı gerekmez.
 4. **Tilt grubu:** direğin başını `tilt_braketi` içine yerleştir. Tilt servosunu boynuzuyla birlikte soldan sok; boynuz kolu direkteki yuvaya girmeli. Servoyu iki kendi vidasıyla, sağdan da 1 adet M2x8 karşı yatak vidasıyla bağla. Bu vidayı sıktıktan sonra çeyrek tur gevşet: direk serbest dönmeli.
-5. **Baş ön:** vizörü ve OLED'i tak (OLED adaptörleri 4 adet M2x6, OLED kartı 4 adet M2x6 + somun). OLED'in arkasındaki bacakları 4 mm'den kısa kes, fiş kullanma. INMP441'i ses deliği tepedeki deliğe gelecek şekilde, aradaki yaklaşık 2 mm boşluğu dolduran ortası delik köpük halkayla yapıştır. TTP223'ü arka kapağın tepesine içten yapıştır.
-6. Boyun grubunu baş önün içine arkadan sür, 4 adet M2x8 ile bağla.
-7. Telleri baş ağzından ve döner tablanın arka yarığından geçir. Döner tablayı pan boynuzunun üstüne bırak: kol öne bakan yuvaya girmeli. Arka yarığın altındaki servo tablası yarığından telleri aşağı al.
-8. Başı elle yavaşça çevir ve eğ. Yaklaşık ±30° ve ±13°'de yumuşakça durmalı, arada sürtme olmamalı, tel gerilmemeli.
-9. Baş arka kapağını 4 adet M2x8 ile kapat.
+5. **Mıknatıslar:** kabukları kapatmadan önce yedi mıknatısı içeriden yapıştır: `bas_arka` 4, `govde_on` 3. Kutup yönü için [aksesuarlar/README.md](../aksesuarlar/README.md) dosyasına bak.
+6. **Baş ön:** vizörü ve OLED'i tak (OLED adaptörleri 4 adet M2x6, OLED kartı 4 adet M2x6 + somun). OLED'in arkasındaki bacakları 4 mm'den kısa kes, fiş kullanma. INMP441'i ses deliği tepedeki deliğe gelecek şekilde, aradaki yaklaşık 2 mm boşluğu dolduran ortası delik köpük halkayla yapıştır. TTP223'ü arka kapağın tepesine içten yapıştır.
+7. Boyun grubunu baş önün içine arkadan sür, 4 adet M2x8 ile bağla.
+8. Telleri baş ağzından ve döner tablanın arka yarığından geçir. Döner tablayı pan boynuzunun üstüne bırak: kol öne bakan yuvaya girmeli. Arka yarığın altındaki servo tablası yarığından telleri aşağı al.
+9. Başı elle yavaşça çevir ve eğ. Yaklaşık ±30° ve ±13°'de yumuşakça durmalı, arada sürtme olmamalı, tel gerilmemeli.
+10. Baş arka kapağını 4 adet M2x8 ile kapat.
 
 ## 7. Gövde
 
@@ -79,7 +81,7 @@ Katman 0,2 mm, 3 duvar, %20 dolgu. `servo_tablasi`, `sasi`, `tilt_diregi`, `tilt
 1. C3'ü USB ucu arkaya bakacak şekilde rafın arkasına, MAX98357A'yı önüne 3 mm köpük bantla yapıştır; klipslerle kenarlarından tut (8 adet M2x6). Klips yalnız çıplak kart kenarına değmeli.
 2. Güç kablosunu arka gövdedeki delikten geçir, içeride kablo bağıyla kilitle, güç kartına bağla.
 3. Hoparlörü tabandaki yuvaya, köpük bant çerçeveyle, ızgaraya bakacak şekilde yapıştır.
-4. Ön ve arka gövdeyi kapat. Döner tablanın geniş kenarı gövde ağzının altında kalmalı.
+4. Ön ve arka gövdeyi kapat. Döner tablanın geniş kenarı gövde ağzının altında, flex boyun üstünde kalmalı; flex gövdeye değmemeli.
 5. Tabanı kapat: alttan 4 adet M2x20. Bu vidalar taban, gövde dikmeleri, raf ve ayakları birlikte sıkar. Arkadan 2 adet M2x8 ile gövde yarılarını birleştir.
 6. Tabana 4 kauçuk ayak yapıştır. Ayaksız kullanma, hoparlörün önü kapanır.
 

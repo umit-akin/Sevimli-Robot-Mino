@@ -1,6 +1,6 @@
-// MINO v0.5 govde, sasi ve donen tabla. Dis bicim v0.4.1 ile ayni.
-// part = on | arka | taban | sasi | servo_tablasi | donen_tabla | klips
-// referans: pan_servo_govde | pan_boynuz | pan_durdurucu | vida_govde | vida_tabla | kartlar
+// MINO v0.6 govde, sasi, donen tabla ve flex boyun. Dis bicim v0.4.1 ile ayni; miknatis yuvalari icte.
+// part = on | arka | taban | sasi | servo_tablasi | donen_tabla | boyun_flex | klips
+// referans: pan_servo_govde | pan_boynuz | pan_durdurucu | vida_govde | vida_tabla | kartlar | miknatis | dis
 include <olculer.scad>
 part="sasi"; $fn=48;
 WALL=1.8;
@@ -52,8 +52,9 @@ module yari(on=true){
     union(){kabuk();for(s=[-1,1])translate([s*35.3,0,17])rotate([90,0,0])cylinder(d=4.4,h=11,center=true);}
     translate([0,on?30:-30,34])cube([90,60,72],center=true);
    }
-   if(on)bindirme();
+   if(on){bindirme();intersection(){dis();govde_yuvalari()mik_yatak();translate([-60,.1,0])cube(120);}}
   }
+  if(on)govde_yuvalari()mik_goz();
   for(s=[-1,1]){
    translate([s*35.3,0,17])rotate([90,0,0])cylinder(d=on?M2_PILOT:M2_GECIS,h=12,center=true);
    if(!on)translate([s*35.3,-4,17])rotate([90,0,0])cylinder(d=4.4,h=32);
@@ -98,12 +99,11 @@ module servo_tablasi(){                                 // z=48.6..55.4; ustu ta
   translate([DUR_R*cos(DUR_A),DUR_R*sin(DUR_A),E-1])cylinder(d=M2_PILOT,h=9,$fn=24);
  }
 }
-module donen_tabla(){                                   // z=55.4..68; govde agzinin altinda hapis
+module donen_tabla(){                                   // z=55.4..66.4; govde agzinin altinda hapis
  difference(){
   union(){
    rotate_extrude($fn=120)polygon([[0,DT],[20.5,DT],[20.5,59],[17.2,62],[17.2,TABLA_UST],[0,TABLA_UST]]);
-   difference(){translate([0,0,TABLA_UST-.1])cylinder(r=17.2,h=YAKA_UST-TABLA_UST+.1,$fn=120);
-     translate([0,0,TABLA_UST-1])cylinder(r=15.7,h=9,$fn=120);}
+   translate([0,0,TABLA_UST-.1])cylinder(r=17.2,h=TABLA_DUZ-TABLA_UST+.1,$fn=120);   // flex boyun buna oturur
   }
   translate([0,0,DT-1])cylinder(r=10.4,h=1+E+SG_KULE+1.2-DT,$fn=72);    // disli kulesi; tavan kopru olarak basilir, sarkma payi
   translate([0,0,DT-1])boynuz_yuvasi(E+14-DT+1);
@@ -112,9 +112,21 @@ module donen_tabla(){                                   // z=55.4..68; govde agz
   for(i=[-6:5])hull()for(k=[i,i+1])let(a=DUR_A+PAN_DUR*k/6)
     translate([DUR_R*cos(a),DUR_R*sin(a),DT-1])cylinder(d=2.7,h=4.6,$fn=24);
   translate([0,0,DT-1])yay(10.8,18.6,218,276,5.4);      // kablo: altta genis
-  translate([0,0,DT-1])yay(10.0,15.5,218,276,20);       //        ustte yakanin icinde
+  translate([0,0,DT-1])yay(10.0,15.5,218,276,20);       //        ustte
   translate([DX0+.05,-9.2,TABLA_UST-1.5])cube([DX1-DX0+.3,15.4,9]);   // direk ayagi
   for(y=[-6.4,3.4])translate([8.8,y,0]){cylinder(d=M2_GECIS,h=80);cylinder(d=M2_BAS,h=60);}
+ }
+}
+// Bombeli boyun: siyah flex (TPU). Tabla ve direkle birlikte doner, basa degmez; servoya yuk bindirmez.
+function boyun_z(r)=BOYUN_ALT+.6+(BOYUN_TEPE-BOYUN_ALT-.6)*pow(max(0,1-pow(r/BOYUN_R,2)),.72);
+module boyun_flex(){
+ rs=concat([for(r=[1:1:18])r],[for(i=[0:9])18.8+(BOYUN_R-18.8)*sin(i*10)]);
+ difference(){
+  rotate_extrude($fn=120)polygon(concat([[0,BOYUN_ALT],[0,BOYUN_TEPE]],[for(r=rs)[r,boyun_z(r)]],[[BOYUN_R,BOYUN_ALT]]));
+  // Diregin ayagi flexi asagida tutar; vida veya yapistirici gerekmez.
+  translate([DX0-.15,0,0])rotate([90,0,90])linear_extrude(height=DX1-DX0+.3)polygon([[-9.15,60],[6.15,60],[6.15,67.75],[-.2,68.95],[-.2,90],[-9.15,90]]);
+  hull(){translate([-7.4,-9.6,60])cylinder(r=4,h=30);translate([1.5,-9.6,60])cylinder(r=4,h=30);}  // 12 tel
+  rotate([0,0,250])translate([11,0,60])rotate([0,0,28])cube([20,.2,30]);  // arkada egik kesik: direk ve teller sokulmeden takilir
  }
 }
 module klips(){                                         // kart kenari tutucu
@@ -141,10 +153,13 @@ else if(part=="taban")taban();
 else if(part=="sasi")sasi();
 else if(part=="servo_tablasi")servo_tablasi();
 else if(part=="donen_tabla")donen_tabla();
+else if(part=="boyun_flex")boyun_flex();
 else if(part=="klips")klips();
 else if(part=="vida_govde")vida_govde();
 else if(part=="pan_durdurucu")pan_durdurucu();
 else if(part=="vida_tabla")vida_tabla();
 else if(part=="kartlar")kartlar();
+else if(part=="miknatis")govde_yuvalari()mik_ref();
+else if(part=="dis")dis();
 else if(part=="pan_servo_govde")translate([0,0,E])sg90(false);
 else if(part=="pan_boynuz")translate([0,0,E])sg90_boynuz();

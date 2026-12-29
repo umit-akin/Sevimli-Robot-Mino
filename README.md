@@ -1,10 +1,27 @@
-# Sevimli Robot Mino v0.5.1
+# Sevimli Robot Mino v0.6.0
 
-ESP32-C3 Super Mini ile çalışan, Türkçe konuşan, internet gerektirmeyen ve senin sesinle eğitilen masaüstü robotu. OLED gözleri var; başını çeviriyor, eğiyor ve dokunmaya tepki veriyor.
+ESP32-C3 Super Mini ile çalışan, Türkçe konuşan, internet gerektirmeyen ve senin sesinle eğitilen masaüstü robotu. OLED gözleri var; başını çeviriyor, eğiyor ve dokunmaya tepki veriyor. Kulağı, kolu, kurdelesi mıknatısla takılıp çıkıyor.
 
-![Mino](belgeler/resimler/mino_pozlar.png)
+![Mino ve aksesuarları](belgeler/resimler/mino_kapak.png)
 
-> **Durum:** bilgisayardaki bütün denetimlerden geçti, **henüz basılmadı ve kurulmadı**. Görseller çizimdir, fotoğraf değildir. İlk iş üç küçük kuponu basıp kendi servonla denemek.
+| Dans | Baş, flex boynun üstünde kayıyor |
+|---|---|
+| ![Dans hareketi](belgeler/resimler/hareket_dans.gif) | ![Eğilme hareketi](belgeler/resimler/hareket_egilme.gif) |
+
+> **Durum:** bilgisayardaki bütün denetimlerden geçti, **henüz basılmadı ve kurulmadı**. Görseller ve animasyonlar 3B modelden çizilmiştir, fotoğraf veya video değildir. İlk iş üç küçük kuponu basıp kendi servonla denemek.
+
+## v0.6.0 ile gelenler
+
+![Aksesuarlar](belgeler/resimler/aksesuarlar.png)
+
+- **Bombeli flex boyun.** Baş ile gövde arasındaki boşluğu siyah, yumuşak bir parça kapatıyor. Başın altı yuvarlatıldı; baş eğilirken flexe değmeden, hep aynı yakınlıkta üstünden geçiyor.
+- **Mıknatıslı aksesuarlar.** Kedi kulağı, kurdele, anten, sivri arkalık, dino sırtı, logo rozeti, penguen kanadı ve robot kolu. STL'leri ayrı klasörde: [aksesuarlar](aksesuarlar/README.md).
+- **Görünmeyen yuvalar.** Yedi mıknatısın hepsi baş ve gövde kabuğunun içinde. Aksesuar çıkınca dışarıda delik, çıkıntı veya iz kalmıyor; bunu otomatik denetim de ölçüyor.
+- **Kapanan açıklık.** Başın altında, yan taraftaki küçük kare delik kapatıldı.
+- **Lisans.** Yazılım MIT, çizimler CC BY 4.0.
+- **Sıradaki fikir.** Mino takılan aksesuarı nasıl tanır? RF'li ve RF'siz yöntemlerin karşılaştırması: [araştırma](belgeler/AKSESUAR_ALGILAMA.md).
+
+Yazılım ve elektronik v0.5.1 ile aynı.
 
 ## Nereden başlamalı
 
@@ -13,11 +30,12 @@ ESP32-C3 Super Mini ile çalışan, Türkçe konuşan, internet gerektirmeyen ve
 3. [Kablolama](belgeler/KABLOLAMA.md): şema, güç kartı, pinler.
 4. [Yazılım](belgeler/YAZILIM.md): kurulum, ayarlar, komutlar.
 5. [Eğitim](belgeler/EGITIM.md): kendi kelimelerini öğretme.
-6. [Test planı](belgeler/TEST_PLANI.md): gerçek robotta doldurulacak kontrol listesi.
+6. [Aksesuarlar](aksesuarlar/README.md): baskı, mıknatıs yapıştırma, takma.
+7. [Test planı](belgeler/TEST_PLANI.md): gerçek robotta doldurulacak kontrol listesi.
 
 Diğerleri: [Bluetooth, Wi-Fi ve telefon](belgeler/AG_VE_ANDROID.md) · [öneriler](belgeler/ONERILER.md) · [değişiklikler](DEGISIKLIKLER.md)
 
-## v0.4.1'de bulunan başlıca sorunlar
+## v0.4.1'de bulunan ve v0.5.0'da çözülen sorunlar
 
 34 bulgunun tamamı [analiz raporunda](belgeler/RAPOR.md), denetimlerin sonuçları [denetim raporunda](belgeler/DENETIM.md).
 
@@ -42,6 +60,7 @@ Diğerleri: [Bluetooth, Wi-Fi ve telefon](belgeler/AG_VE_ANDROID.md) · [öneril
 | `yazilim/MINO_C3` | Arduino taslağı |
 | `mekanik/STL` | Basılacak parçalar (baskı yönünde) |
 | `mekanik/kaynak` | OpenSCAD kaynakları, bütün ölçüler `olculer.scad` içinde |
+| `aksesuarlar/STL` | Mıknatıslı aksesuarlar (baskı yönünde) |
 | `elektronik` | Bağlantı, güç bütçesi ve malzeme tabloları |
 | `belgeler` | Kılavuzlar ve raporlar |
 | `testler`, `araclar` | Otomatik denetimler; STL, görsel, ses ve eğitim araçları |
@@ -66,4 +85,10 @@ Gerekenler: Python 3, g++, arduino-cli, OpenSCAD 2021.01; mekanik denetim için 
 - Servo klonları farklıdır. İki kulak deliği arasını (27,8 mm) yazan resmî bir çizim bulunamadı; kumpasla ölç.
 - Robot serbest konuşmayı anlamaz, öğrettiğin kısa kelimeleri ayırt eder. Gerçek insan sesiyle başarısı henüz ölçülmedi.
 - Android uygulaması gerçek telefonda denenmedi.
-- Projede henüz bir lisans dosyası yok.
+- Mıknatısların çekme gücü hesaplandı, ölçülmedi. Önce bir yuva ve bir aksesuarla dene.
+- Neodim mıknatıs yutulursa tehlikelidir. Aksesuarları küçük çocuğa verme.
+
+## Lisans
+
+- Yazılım, betikler ve belgeler: [MIT](LICENSE)
+- 3B modeller, STL'ler, şema ve görseller: [CC BY 4.0](LISANS-CIZIMLER.md)

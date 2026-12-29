@@ -1,9 +1,9 @@
-// MINO v0.5 ortak olculer. Birim mm.
+// MINO v0.6 ortak olculer. Birim mm.
 // Govde eksenleri: X sag, +Y on, Z yukari.   Bas yerel eksenleri: x sag, y yukari, z arka.
 // Bas -> govde: X=x, Y=-z, Z=HEAD_Z+y
 include <organic_loft.scad>
 
-HEAD_Z=98;
+HEAD_Z=100;
 BOYUT_BOSLUK=0.4;           // servo govdesi cevresinde her yanda bosluk
 
 // --- SG90 (kumpasla dogrula; belgeler/MONTAJ.md olcu tablosu) ---
@@ -24,13 +24,32 @@ M2_PILOT=1.7; M2_GECIS=2.4; M2_BAS=4.6;
 E=48.6;                     // pan servosunun kulak ustu = servo tablasinin alti
 DT=E+6.8;                   // servo tablasinin ustu = donen tablanin kayma yuzeyi (55.4)
 TABLA_UST=65.1;             // donen tablanin ustu
-YAKA_UST=68.0;              // donen tablanin yaka halkasi
+TABLA_DUZ=66.4;             // flex boynun oturdugu duz ust
+BOYUN_ALT=66.5; BOYUN_R=21.4; BOYUN_TEPE=71.5;  // bombeli flex boyun: alt duzlem, yaricap, tepe
+KAFA_ALT_R=30;              // bas alti, tilt ekseni cevresinde bu yaricapta doner; flexe hep ayni uzaklikta kalir
 TX=-5.3;                    // tilt servosunun kulak ustu (x)
 AY=2.0; AZ=4.5;             // tilt ekseni (bas yerel)
 DX0=4.0; DX1=13.4;          // direk kalinligi (x)
 PAN_DUR=30;                 // mekanik durdurucu
 AYAK=[24,14.5];             // sasi ayaklari ve taban vidalari
 DUR_R=17.5; DUR_A=170;      // pan durdurucu vidasi
+
+// --- Gizli miknatis yuvalari: 10 x 1 mm neodim, kabugun icinde. P: dis yuzeydeki nokta, N: disa bakan dogrultu ---
+MIK_D=10; MIK_H=1; MIK_ET=1.45;                                      // MIK_ET: miknatisin onunde kalan kabuk; egri yuzeyde yuvanin kenarinda yaklasik 0,8
+YUVA_KULAK_P=[21.04,20.64,10.31]; YUVA_KULAK_N=[.444,.815,.372];     // bas yerel, sag; solu aynasi
+YUVA_ARKA_P=[0,10.07,23.09]; YUVA_ARKA_N=[0,.202,.979];              // bas yerel, ust; alti aynasi
+YUVA_GOGUS_P=[0,31.08,39.44]; YUVA_GOGUS_N=[0,.992,.125];            // govde
+YUVA_KOL_P=[35.52,9.55,45.93]; YUVA_KOL_N=[.979,.19,.073];           // govde, sag; solu aynasi
+module yon(p,n){translate(p)rotate([0,acos(n[2]/norm(n)),atan2(n[1],n[0])])children();}   // z ekseni n yonune bakar
+module mik_yatak(){translate([0,0,-MIK_ET-MIK_H-.45])cylinder(d=MIK_D+2.8,h=6);}             // ice dogru yaka
+module mik_goz(){translate([0,0,-MIK_ET-4])cylinder(d=MIK_D+.4,h=4);}                        // iceriden acik goz
+module mik_ref(){translate([0,0,-MIK_ET-MIK_H])cylinder(d=MIK_D,h=MIK_H);}
+module bas_yuvalari(){                                               // iki yan ust + arkada ust ve alt
+ for(s=[0,1]){mirror([s,0,0])yon(YUVA_KULAK_P,YUVA_KULAK_N)children();mirror([0,s,0])yon(YUVA_ARKA_P,YUVA_ARKA_N)children();}
+}
+module govde_yuvalari(){                                             // gogus + iki kol; hepsi on yarida
+ yon(YUVA_GOGUS_P,YUVA_GOGUS_N)children();for(s=[0,1])mirror([s,0,0])yon(YUVA_KOL_P,YUVA_KOL_N)children();
+}
 
 module silindirX(d,x0,x1){translate([x0,0,0])rotate([0,90,0])cylinder(d=d,h=x1-x0);}
 module yay(r0,r1,a0,a1,h){  // a0..a1 arasi halka dilimi

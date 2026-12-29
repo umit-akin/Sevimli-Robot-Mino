@@ -1,5 +1,28 @@
 # Değişiklikler
 
+## v0.6.0 — 29.12.2026
+
+Bilgisayardaki denetimlerden geçti; baskı ve gerçek donanım testi yapılmadı.
+
+**Yeni**
+- `boyun_flex`: siyah flexten bombeli boyun parçası. Neden: baş ile gövde arasında boşluk ve düz yaka görünüyordu.
+- Aksesuarlar (`aksesuarlar/STL`): kedi kulağı, kurdele, anten, sivri arkalık, dino sırtı, logo rozeti, penguen kanadı, robot kolu. 10 x 1 mm neodim mıknatısla tutunur.
+- Yedi gizli mıknatıs yuvası: başın iki üst yanı, başın arkasında iki, göğüs ve iki kol yeri. Hepsi kabuğun iç yüzünde; dış yüzey değişmedi.
+- [Aksesuar algılama araştırması](belgeler/AKSESUAR_ALGILAMA.md).
+- Lisans: yazılım ve belgeler MIT, çizimler CC BY 4.0.
+
+**Değişen parçalar** (v0.5.x baskısı varsa yalnız bunları yeniden bas)
+- `bas_on`, `bas_arka`, `bas_arka_izgarasiz`: başın altı, eğilme ekseni çevresinde yuvarlatıldı. Yandaki küçük kare açıklık kapandı.
+- `govde_on`: içeride üç mıknatıs yuvası.
+- `donen_tabla`: üstteki yaka kalktı, flex boyun oturuyor.
+- `tilt_diregi`: 2 mm uzadı; baş 2 mm yükseldi.
+
+**Denetimler**
+- Mekanik denetime "aksesuar" bölümü eklendi: flex ile baş arasındaki boşluk, yuvaların dışarıdan görünmemesi, aksesuar çarpışmaları, kolların dönmesi, ağırlık.
+- Belge denetimi aksesuar tablosunu ve lisansları da karşılaştırıyor. Denetim sınamasına dört yeni hata eklendi.
+
+Yazılım, Android uygulaması ve kablolama v0.5.1 ile aynı.
+
 ## v0.5.1 — 29.12.2026
 
 - GitHub'daki otomatik Android derlemesi düzeltildi. Neden: `sdkmanager` o makinede komut yolunda değildi; hata v0.4.1'den beri vardı ve v0.5.0 yüklenince görüldü.

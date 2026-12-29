@@ -1,4 +1,4 @@
-// MINO v0.5 birlesik gorunum. PAN ve TILT degerlerini degistirip F5 ile bak (olcu denetimi: testler/mekanik_denetim.py).
+// MINO v0.6 birlesik gorunum. PAN ve TILT degerlerini degistirip F5 ile bak (olcu denetimi: testler/mekanik_denetim.py).
 // Sinirlar: yazilim pan +-25, tilt +-10; mekanik durdurucu pan +-30, tilt +-13.
 include <olculer.scad>
 use <govde.scad>
@@ -16,8 +16,8 @@ color("#dde2df")sasi();
 color("#abb4be")translate([0,0,P*.4])servo_tablasi();
 color("#3679b0")translate([0,0,E+P*.2])sg90(false);
 translate([0,0,P*.8])rotate([0,0,PAN]){
- color("#5aa9a1")donen_tabla();
- color("#4f7f9b")bas_konumu()direk();
+ color("#3a3f45"){donen_tabla();boyun_flex();}
+ color("#3a3f45")bas_konumu()direk();
  translate([0,0,P*.6])egil(TILT)bas_konumu(){
   color("#d98c5f")braket();
   color("#3679b0")tilt_konumu()sg90(false);

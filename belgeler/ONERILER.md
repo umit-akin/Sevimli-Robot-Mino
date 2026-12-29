@@ -15,7 +15,8 @@ Sıra, faydaya ve riske göre. İlk iki madde bitmeden diğerlerine geçme.
 | Kendi sesinle fabrika modeli | 10–20 örnekle `araclar/train_model.py` bir başlangıç modeli üretir; silinse de geri gelir | Orta |
 | Hareket sırasında ses | Şimdi robot hareket ederken dinlemiyor; motor gürültüsü örnekleriyle eğitilirse bu kısıt gevşetilebilir | Orta |
 | Güç kartını baskı devre yap | Delikli plaket yerine 24,5 x 30 mm PCB, daha düzgün ve güvenli | Orta |
-| Lisans seç | Lisans dosyası olmadan başkaları projeyi yasal olarak kullanamaz. Yazılım için MIT, çizimler için CC BY 4.0 yaygındır | Az |
+| Aksesuara göre tepki | Seri komut veya telefonla "kulak takılı" seçilir; Mino ona göre ses ve mimik yapar. Donanım gerektirmez ([araştırma](AKSESUAR_ALGILAMA.md), 1. adım) | Az |
+| Yeni aksesuarlar | Şapka, gözlük, mevsim takımı. Yuva ölçüleri `olculer.scad` içinde, örnekler `aksesuar.scad` içinde hazır | Az |
 
 ## Orta vade
 
@@ -24,6 +25,7 @@ Sıra, faydaya ve riske göre. İlk iki madde bitmeden diğerlerine geçme.
 | Android uygulamasını yenile | Eski tarama zamanlayıcısı yeni taramayı erken durdurabiliyor; Android 15'te içerik üst çubuğun altına taşabilir | Orta |
 | Kablosuz güncelleme (OTA) | Gövdeyi açmadan yazılım yükleme. 4 MB flaşta iki uygulama bölümüne yer açmak için kütüphaneleri küçültmek gerekir | Orta |
 | Home Assistant bağlantısı | Robotun durumu evde görünür, "biri geldi" gibi olaylara tepki verir. Yalnız yerel MQTT ile | Orta |
+| Takılan aksesuarı algılama | Gizli mıknatısların arkasına I2C'li Hall algılayıcısı; hangi aksesuar olduğunu bilmek için kafanın arkasına NFC. RF şart değil ([araştırma](AKSESUAR_ALGILAMA.md), 2-4. adım) | Orta |
 | BLE için eşleştirmeye özel PIN | Şimdi sabit PIN var; ekranda gösterilen rastgele PIN daha güvenli | Az |
 
 ## Uzun vade

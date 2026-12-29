@@ -1,21 +1,24 @@
 #!/usr/bin/env python3
-"""Mekanik denetim: ag butunlugu, montaj carpismalari, boyun hareket sinirlari, takma yollari, tornavida erisimi.
+"""Mekanik denetim: ag butunlugu, montaj carpismalari, boyun hareket sinirlari, takma yollari, tornavida erisimi, aksesuarlar.
 
 Kullanim:  python testler/mekanik_denetim.py REFERANS_KLASORU [--adim 0.35]
 Referans klasoru:  python araclar/stl_uret.py --referans REFERANS_KLASORU
 numpy ve vtk gerekir. Parcalar montaj konumunda okunur; bir parcanin yuzeyinden alinan noktalar digerinin
 icinde mi diye isaretli uzaklikla bakilir. Bu, olcu denetimidir; mukavemet, surtunme ve gercek parca olcusu denetlenmez.
 """
-import argparse, concurrent.futures as cf, math, os, pathlib, sys, time
+import argparse, concurrent.futures as cf, math, os, pathlib, re, sys, time
 import numpy as np, vtk
 from vtk.util.numpy_support import vtk_to_numpy, numpy_to_vtk, numpy_to_vtkIdTypeArray
 for s in (sys.stdout, sys.stderr): s.reconfigure(encoding="utf-8", errors="replace")
-HEAD_Z, AY, AZ, E, DT = 98.0, 2.0, 4.5, 48.6, 55.4
+HEAD_Z, AY, AZ, E, DT = 100.0, 2.0, 4.5, 48.6, 55.4
 TOUCH = 0.12            # bundan derin olmayan girisim "temas" sayilir (ag ucgenleme payi + oturma yuzeyleri)
-BODY = ["govde_on", "govde_arka", "taban", "sasi", "servo_tablasi", "REF_pan_govde", "REF_vida_govde", "REF_pan_durdurucu", "REF_kartlar"]
-PAN = ["donen_tabla", "REF_pan_boynuz", "tilt_diregi", "REF_tilt_boynuz", "REF_vida_tabla", "REF_vida_pivot"]
-HEAD = ["bas_on", "bas_arka", "tilt_braketi", "REF_tilt_govde", "oled_adaptor_sol", "oled_adaptor_sag", "REF_oled", "REF_vizor", "REF_vida_bas", "REF_bas_moduller"]
-LOCAL = set(HEAD) | {"tilt_diregi", "REF_tilt_boynuz", "REF_vida_pivot", "bas_arka_izgarasiz"}       # bas yerel eksenli dosyalar
+BODY = ["govde_on", "govde_arka", "taban", "sasi", "servo_tablasi", "REF_pan_govde", "REF_vida_govde", "REF_pan_durdurucu", "REF_kartlar", "REF_miknatis_govde"]
+PAN = ["donen_tabla", "boyun_flex", "REF_pan_boynuz", "tilt_diregi", "REF_tilt_boynuz", "REF_vida_tabla", "REF_vida_pivot"]
+HEAD = ["bas_on", "bas_arka", "tilt_braketi", "REF_tilt_govde", "oled_adaptor_sol", "oled_adaptor_sag", "REF_oled", "REF_vizor", "REF_vida_bas", "REF_bas_moduller", "REF_miknatis_bas"]
+AKS_BAS = {"arkalik": ["arkalik_sivri"], "dino": ["dino_sirti"], "kulak": ["kulak_sag", "kulak_sol", "kulak_ic_sag", "kulak_ic_sol"], "kurdele": ["kurdele"], "anten": ["anten_sap_sag", "anten_sap_sol"]}
+AKS_GOVDE = {"rozet": ["rozet", "rozet_isaret"], "kanat": ["penguen_kanadi_sag", "penguen_kanadi_sol"], "robot kolu": ["robot_kolu_sag", "robot_kolu_sol"]}
+AB, AG = [p for v in AKS_BAS.values() for p in v] + ["REF_miknatis_aks_bas"], [p for v in AKS_GOVDE.values() for p in v] + ["REF_miknatis_aks_govde"]
+LOCAL = set(HEAD) | set(AB) | {"REF_dis_bas"} | {"tilt_diregi", "REF_tilt_boynuz", "REF_vida_pivot", "bas_arka_izgarasiz"}       # bas yerel eksenli dosyalar
 # Bilerek ic ice olan ciftler: servo mili boynuzun icinde; vizor yapisma payi
 SKIP = {frozenset(p) for p in (("REF_pan_govde", "REF_pan_boynuz"), ("REF_tilt_govde", "REF_tilt_boynuz"))}
 M = {}
@@ -25,7 +28,7 @@ def stl(path):
     return vtk_to_numpy(pd.GetPoints().GetData()).astype(float), vtk_to_numpy(pd.GetPolys().GetConnectivityArray()).reshape(-1, 3)
 
 def load(folder):
-    for name in {*BODY, *PAN, *HEAD, "bas_arka_izgarasiz"}:
+    for name in {*BODY, *PAN, *HEAD, *AB, *AG, "REF_dis_bas", "REF_dis_govde", "bas_arka_izgarasiz"}:
         v, t = stl(folder / f"{name}.stl")
         if name in LOCAL: v = np.c_[v[:, 0], -v[:, 2], HEAD_Z + v[:, 1]]
         M[name] = (v, t)
@@ -91,7 +94,7 @@ def tilt(a):  # + = burun asagi (one egilme), eksen X
 PIV = np.array([0, -AZ, HEAD_Z + AY])
 def frame(name, pan, tl):
     """Parcanin dunya konumu: x -> R x + t"""
-    if name in BODY: return np.eye(3), np.zeros(3)
+    if name in BODY or name in AG: return np.eye(3), np.zeros(3)
     R = rotZ(pan)
     if name in PAN: return R, np.zeros(3)
     T = tilt(tl); return R @ T, R @ (PIV - T @ PIV)
@@ -126,10 +129,11 @@ def report(ok, text): print(("GECTI  " if ok else "KALDI  ") + text, flush=True)
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("ref", type=pathlib.Path); ap.add_argument("--adim", type=float, default=.35)
-    ap.add_argument("--bolum", choices=["hepsi", "ag", "durus", "hareket", "takma"], default="hepsi"); a = ap.parse_args(); t0 = time.time(); load(a.ref); good = True
+    ap.add_argument("--bolum", choices=["hepsi", "ag", "durus", "hareket", "takma", "aksesuar"], default="hepsi"); a = ap.parse_args(); t0 = time.time(); load(a.ref); good = True
     want = lambda s: a.bolum in ("hepsi", s)
     if want("ag"):
-        for p in (pathlib.Path(__file__).resolve().parents[1] / "mekanik/STL").glob("*.stl"): M[f"STL/{p.stem}"] = stl(p)   # basilacak dosyalarin hepsi
+        for d in ("mekanik/STL", "aksesuarlar/STL"):
+            for p in (pathlib.Path(__file__).resolve().parents[1] / d).glob("*.stl"): M[f"STL/{p.stem}"] = stl(p)   # basilacak dosyalarin hepsi
         for name, bad, vol, comp in mesh_checks():
             good &= report(bad == 0 and vol > 0 and (comp == 1 or name.startswith("REF")), f"ag {name}: acik kenar {bad}, hacim {vol / 1000:.1f} cm3, govde {comp}")
         for name in [n for n in M if n.startswith("STL/")]:                      # baski dosyasi ile denetlenen parca ayni mi
@@ -169,7 +173,7 @@ def main():
         good &= report(.3 <= lift <= 2.5 and hold > TOUCH, f"bas yukari cekilince {lift:.1f} mm sonra govde agzina dayaniyor; bu yukseklikte boynuz kolu hala yuvada ({hold:.1f} mm)")
         # Agirlik merkezi: basili parcalar 1,24 g/cm3 (dolu), vizor 1,19, SG90 9 g, OLED 9 g, mikrofon + dokunma + kablo 6 g
         tot, mom = 0., np.zeros(3)
-        for name, rho, mass in (("bas_on", 1.24, 0), ("bas_arka", 1.24, 0), ("tilt_braketi", 1.24, 0), ("oled_adaptor_sol", 1.24, 0), ("oled_adaptor_sag", 1.24, 0), ("REF_vizor", 1.19, 0), ("REF_tilt_govde", 0, 9), ("REF_oled", 0, 9), ("REF_bas_moduller", 0, 6)):
+        for name, rho, mass in (("bas_on", 1.24, 0), ("bas_arka", 1.24, 0), ("REF_miknatis_bas", 7.5, 0), ("tilt_braketi", 1.24, 0), ("oled_adaptor_sol", 1.24, 0), ("oled_adaptor_sag", 1.24, 0), ("REF_vizor", 1.19, 0), ("REF_tilt_govde", 0, 9), ("REF_oled", 0, 9), ("REF_bas_moduller", 0, 6)):
             v, t = M[name]; A, B, C = v[t[:, 0]], v[t[:, 1]], v[t[:, 2]]; w = np.einsum("ij,ij->i", A, np.cross(B, C)) / 6; g = ((A + B + C) / 4 * w[:, None]).sum(0) / w.sum(); m = mass or w.sum() / 1000 * rho; tot += m; mom += m * g
         dy, dz = (mom / tot - PIV)[1:]; arm = max(abs(dy * math.cos(q) + dz * math.sin(q)) for q in (math.radians(z) for z in range(-13, 14))); tq = tot * arm / 10000
         good &= report(tq < .3, f"bas yaklasik {tot:.0f} g, agirlik merkezi eksenin {abs(dy):.1f} mm {'onunde' if dy > 0 else 'arkasinda'}, {abs(dz):.1f} mm {'ustunde' if dz > 0 else 'altinda'}; en buyuk moment {tq:.2f} kg.cm (SG90 anma 1,2-1,8)")
@@ -214,6 +218,70 @@ def main():
             driver(f"tilt kulak vidasi y={y}", (-5.3 - 4.5, -AZ, HEAD_Z + y), (-1, 0, 0), 40, ["tilt_braketi", "tilt_diregi"], 1.9); driver(f"tilt kulak vidasi y={y}, servo yani", (-5.3 - 4.5, -AZ, HEAD_Z + y), (-1, 0, 0), 9, ["REF_tilt_govde"], 1.9)
         driver("karsi yatak vidasi", (17.2, -AZ, HEAD_Z + AY), (1, 0, 0), 40, ["tilt_braketi", "tilt_diregi"])
         for y in (-6.4, 3.4): driver(f"direk vidasi y={y}", (8.8, y, 59.8), (0, 0, -1), 40, ["donen_tabla"])
+    if want("aksesuar"):
+        olc = (pathlib.Path(__file__).resolve().parents[1] / "mekanik/kaynak/olculer.scad").read_text(encoding="utf-8")
+        vec = lambda n: np.array([float(x) for x in re.search(rf"{n}=\[([^\]]+)\]", olc)[1].split(",")]); far = lambda v, a: v * np.where(np.arange(3) == a, -1, 1)
+        def field(names):
+            v = np.concatenate([M[n][0][M[n][1]].reshape(-1, 3) for n in names]); M["_"] = (v, np.arange(len(v)).reshape(-1, 3)); d = vtk.vtkImplicitPolyDataDistance(); d.SetInput(poly("_")); del M["_"]; return d
+        def dist(d, p): o = vtk.vtkDoubleArray(); d.FunctionValue(numpy_to_vtk(p.copy(), deep=1), o); return vtk_to_numpy(o)
+        # 1. Bas egilirken flex boynun ustunde kayiyor: degmiyor, yandan gorunen aralik da degismiyor
+        neck = field(["boyun_flex"]); H = np.concatenate([samples(n, .5) for n in ("bas_on", "bas_arka")]); H = H[H[:, 2] < 92]; B = samples("boyun_flex", .3); gap, view = [], []
+        def line(p, f, bad): i = np.rint(p[:, 1] / .5).astype(int) + 60; k = (i >= 0) & (i < 120); o = np.full(120, bad); f.at(o, i[k], p[k, 2]); return o
+        top = line(B, np.maximum, -1e3)
+        for t in range(-12, 13, 2): T = tilt(t); q = (H - PIV) @ T.T + PIV; gap.append(dist(neck, q[q[:, 2] < 82]).min()); view.append((line(q, np.minimum, 1e3) - top).min())
+        good &= report(min(gap) > .3 and max(view) - min(view) < .6 and max(view) < 1.2, f"bas +-12 derece egilirken flex boyna degmiyor (en yakin {min(gap):.2f} mm); yandan gorunen aralik {min(view):.2f}-{max(view):.2f} mm")
+        # 2. Aksesuar cikinca iz kalmiyor: yuvalarin ustunde dis yuzey, yuvasiz bicimle ayni; onunde yeterli kabuk var
+        local = lambda v: np.array([v[0], -v[2], v[1]]); O = np.array([0, 0, HEAD_Z])
+        sites = [("bas_arka", "REF_dis_bas", O + local(f(vec("YUVA_KULAK_P"))), local(f(vec("YUVA_KULAK_N")))) for f in (lambda v: v, lambda v: far(v, 0))] + [("bas_arka", "REF_dis_bas", O + local(f(vec("YUVA_ARKA_P"))), local(f(vec("YUVA_ARKA_N")))) for f in (lambda v: v, lambda v: far(v, 1))]
+        sites += [("govde_on", "REF_dis_govde", vec("YUVA_GOGUS_P"), vec("YUVA_GOGUS_N"))] + [("govde_on", "REF_dis_govde", f(vec("YUVA_KOL_P")), f(vec("YUVA_KOL_N"))) for f in (lambda v: v, lambda v: far(v, 0))]
+        def hits(name, a, b):
+            pts = vtk.vtkPoints(); Solid.get(name, a_.adim).loc.IntersectWithLine(list(a), list(b), 1e-9, pts, None); h = sorted(np.linalg.norm(np.array(pts.GetPoint(i)) - a) for i in range(pts.GetNumberOfPoints())); return [q for i, q in enumerate(h) if not i or q - h[i - 1] > 1e-3]   # ucgen kenarina gelen isin iki kez sayilmasin
+        a_ = a; diff, skin = 0., 9.
+        for name, ref, p, n in sites:
+            n = n / np.linalg.norm(n); u = np.cross(n, [.3, .5, .81]); u /= np.linalg.norm(u); w = np.cross(n, u)
+            for r in (0, 1.7, 3.4, 5.1, 6.2):
+                for f in np.linspace(0, 2 * math.pi, 13)[:-1]:
+                    s = p + n * 6 + r * (u * math.cos(f) + w * math.sin(f)); e = s - n * 12
+                    if name == "bas_arka" and -s[1] + n[1] * 6 < 6.2: continue      # kapagin dikis kenari: v0.5.1'den beri 0,2 mm icerlek
+                    x, y = hits(name, s, e), hits(ref, s, e)
+                    diff = max(diff, abs(x[0] - y[0]) if x and y else 9.); skin = min(skin, x[1] - x[0]) if len(x) > 1 and r < 5.2 else skin
+        good &= report(diff < .03 and skin > .7, f"{len(sites)} miknatis yuvasi disaridan gorunmuyor: yuzey farki en cok {diff:.3f} mm, onde en az {skin:.2f} mm kabuk")
+        # 3. Carpisma: her aksesuar kendi tarafi, ote taraf (hareketin uclarinda) ve birlikte takilabilecekleriyle
+        bad = []; n = 0
+        def test(x, y, pan=0., tl=0.):
+            nonlocal n; n += 1; d, p = clash(x, y, pan, tl, h=a.adim, step=.6)
+            if d > TOUCH: bad.append(f"{x} / {y} {d:.2f} mm, pan {pan} tilt {tl} @ {np.round(p, 1)}")
+        for x in AB[:-1]:
+            for y in ("bas_on", "bas_arka", "REF_miknatis_aks_bas"): test(x, y)
+            for t in (-12, 0, 12): test(x, "boyun_flex", 0, t)
+            for p in (0, 29):
+                for t in (-12, 12): test(x, "govde_on", p, t); test(x, "govde_arka", p, t)
+        for x in AG[:-1]:
+            for y in ("govde_on", "govde_arka", "REF_miknatis_aks_govde"): test(x, y)
+            for p in (-29, 0, 29):
+                for t in (-12, 12): test(x, "bas_on", p, t); test(x, "bas_arka", p, t)
+        for s1, g1 in AKS_BAS.items():
+            for s2, g2 in AKS_BAS.items():
+                if s1 in ("arkalik", "dino") and s2 in ("kulak", "kurdele", "anten"): [test(x, y) for x in g1 for y in g2]
+        good &= report(not bad, f"aksesuar carpismasi: {n} durum" + (f" {bad[:6]}" if bad else ""))
+        # 4. Kollar yuvada cevrilebilir: ic yuz duz, govde disbukey
+        bad = []
+        for k, (x, f) in enumerate((x, f) for x in ("penguen_kanadi_sag", "robot_kolu_sag") for f in range(-120, 121, 30)):
+            p, ax = vec("YUVA_KOL_P"), vec("YUVA_KOL_N"); ax = ax / np.linalg.norm(ax); q = samples(x, .6) - p; c, s = math.cos(math.radians(f)), math.sin(math.radians(f)); q = q * c + np.cross(ax, q) * s + np.outer(q @ ax, ax) * (1 - c) + p
+            d = max(Solid.get(y, a.adim).deepest(q)[0] for y in ("govde_on", "govde_arka"))
+            if d > TOUCH: bad.append(f"{x} {f} derece {d:.2f} mm")
+        good &= report(not bad, "kollar yuvada -120..+120 derece cevrilince govdeye degmiyor" + (f" {bad}" if bad else ""))
+        # 5. Dokunma karti ve mikrofon deliginin ustu acik
+        cover = [x for x in AB[:-1] if ((lambda q: (abs(q[:, 0]) < 7.5) & (q[:, 1] > -14.7) & (q[:, 2] > HEAD_Z + 15))(samples(x, .5))).any()]; good &= report(not cover, f"dokunma alani ve mikrofon acik {cover or ''}")
+        # 6. Agirlik: en agir takimla tilt servosu, en agir parcayla miknatis (cift basina hesapla ~1,8 N)
+        def mass(names, rho=1.24):
+            m, g = 0., np.zeros(3)
+            for x in names: v, t = M[x]; A, B_, C = v[t[:, 0]], v[t[:, 1]], v[t[:, 2]]; w = np.einsum("ij,ij->i", A, np.cross(B_, C)) / 6; m += w.sum() / 1000 * rho; g += ((A + B_ + C) / 4 * w[:, None]).sum(0) / 1000 * rho
+            return m, g / m
+        W = {k: mass(v) for k, v in (AKS_BAS | AKS_GOVDE).items()}; base = 66 * 6.; tq = 0.
+        for r in (None, "arkalik", "dino"):
+            for s in (None, "kulak", "kurdele", "anten"): m = [W[k] for k in (r, s) if k]; tq = max(tq, abs(base + sum(q[0] * (q[1] - PIV)[1] for q in m)) / 10000 + sum(q[0] * abs((q[1] - PIV)[2]) for q in m) * math.sin(math.radians(12)) / 10000)
+        good &= report(tq < .3 and max(w[0] for w in W.values()) < 25, "aksesuar agirliklari (dolu baski): " + ", ".join(f"{k} {w[0]:.1f} g" for k, w in W.items()) + f"; tilt servosunda en cok {tq:.2f} kg.cm")
     print(f"\n{'MEKANIK DENETIM GECTI' if good else 'MEKANIK DENETIM KALDI'} ({a.bolum}), {time.time() - t0:.0f} sn"); raise SystemExit(0 if good else 1)
 
 if __name__ == "__main__":

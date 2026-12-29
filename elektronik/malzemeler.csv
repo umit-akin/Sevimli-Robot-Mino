@@ -29,5 +29,8 @@ Montaj;1;Cift tarafli kopuk bant;3 mm kalin, 10 mm genis;Kartlarin alti ve hopar
 Montaj;4;Yapiskan kaucuk ayak;Cap 10 mm, yukseklik en az 3 mm;Hoparlor asagi baktigi icin gerekli
 Montaj;5;Kablo bagi;2,5 mm;
 Baski;1;PLA+ veya PETG filaman;"Yaklasik 250 g; iki renk istege bagli";Servo tablasi, sasi ve direk icin PETG onerilir
+Baski;1;Siyah flex filaman (TPU 95A);Yaklasik 5 g;Boyun parcasi ve anten saplari
+Montaj;21;Miknatis;Neodim disk, cap 10 mm, kalinlik 1 mm (N35);"Robotta 7, butun aksesuarlarda 14; birkac yedek al. Yutulursa tehlikeli"
+Montaj;1;Iki bilesenli epoksi;Kucuk tup;Miknatislari iceriden sabitler
 Vizor;1;Fume/koyu yari saydam akrilik (PMMA) 3 mm;58 x 38 mm oval kesim, isiyla R50 bukulur;Tam siyah opak levha alma: ekran gorunmez
 Istege bagli;1;Titresim motoru devresi;3 V motor, AO3400A (Q1), SS14 (D2), 100 ohm (R3), 100 kohm (R4);Varsayilan yazilimda kapali

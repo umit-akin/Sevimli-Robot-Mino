@@ -30,8 +30,11 @@ Bu listenin hiçbir maddesi henüz yapılmadı. Yeni kabloyu yalnız güç kapal
 - [ ] Kalibrasyon yapıldı; 25° komutunda ölçülen açı 23–27°.
 - [ ] Aşama 1 ve 2'de yön doğru, durdurucuya çarpma ve sürtme yok.
 - [ ] Baş elle ±30° ve ±13°'ye getirildiğinde tel gerilmiyor.
-- [ ] 100 `cmd dans` sonunda vida gevşemedi, servo eliyle tutulabilecek sıcaklıkta.
+- [ ] 100 `cmd dans` sonunda vida gevşemedi, servo elle tutulabilecek sıcaklıkta.
 - [ ] Ses ve iki servo birlikte çalışırken `stats` yeniden başlama göstermiyor.
+
+- [ ] Baş ±10° eğilirken flex boyna değmiyor; aralık önden ve arkadan eşit görünüyor.
+- [ ] `boyun_flex` dönerken gövdeye sürtmüyor, direğin altından çıkmıyor.
 
 ## E. Ses tanıma
 
@@ -49,3 +52,11 @@ Bu listenin hiçbir maddesi henüz yapılmadı. Yeni kabloyu yalnız güç kapal
 
 - [ ] 2 saat açık kaldı; C3 ve sigortalar dokunulabilecek sıcaklıkta, yeniden başlama yok.
 - [ ] Dört yapışkan ayak takılı, robot dans ederken devrilmiyor.
+
+## H. Aksesuarlar
+
+- [ ] Mıknatıslar yapıştırıldı, 24 saat bekledi; tırnakla itince yerinden oynamıyor.
+- [ ] Işık altında kabuğun dışında mıknatısın yeri belli olmuyor.
+- [ ] Her aksesuar çekiliyor (itmiyor) ve `cmd dans` sırasında düşmüyor.
+- [ ] Kollar verilen açıda kalıyor, kendiliğinden dönmüyor.
+- [ ] Aksesuarlar takılıyken dokunma ve mikrofon çalışıyor.

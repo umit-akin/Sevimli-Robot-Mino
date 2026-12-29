@@ -26,6 +26,7 @@ CASES = [   # (konan hata, dosya, eski, yeni, yakalamasi gereken denetim)
     ("varsayilan yazilimda servo acik (v0.4.1 hatasi)", Y + "config.h", "#define MINO_NECK_ARMED 0", "#define MINO_NECK_ARMED 2", BE),
     ("belgede servo delik araligi 33,4 (v0.4.1 hatasi)", "belgeler/MONTAJ.md", "| 27,8 mm |", "| 33,4 mm |", BE),
     ("kirik belge baglantisi", "belgeler/YAZILIM.md", "](MONTAJ.md)", "](YOK.md)", BE),
+    ("aksesuar tablosunda parca eksik", "aksesuarlar/README.md", "`dino_sirti`", "dino sirti", BE),
 ]
 def move(p, d):
     b = bytearray(p.read_bytes())
@@ -36,7 +37,10 @@ def drop(p, _): b = bytearray(p.read_bytes()); n = struct.unpack_from("<I", b, 8
 MECH = [("pan servosu 5,4 mm kaymis (v0.4.1 hatasi)", "REF_pan_govde", move, (0, -5.4, 0), "durus"),
         ("pan durdurucu vidasi yok", "REF_pan_durdurucu", move, (0, 0, -30), "hareket"),
         ("servo tablasinin yolunda kart var", "REF_kartlar", move, (0, 0, 12), "takma"),
-        ("STL'de delik var", "tilt_braketi", drop, None, "ag")]
+        ("STL'de delik var", "tilt_braketi", drop, None, "ag"),
+        ("flex boyun 1 mm yuksek, basa degiyor", "boyun_flex", move, (0, 0, 1), "aksesuar"),
+        ("kol miknatisinin yeri disaridan belli oluyor", "REF_dis_govde", move, (.2, 0, 0), "aksesuar"),
+        ("kulak kafanin icine giriyor", "kulak_sag", move, (0, -.6, 0), "aksesuar")]
 
 def call(cwd, args): r = subprocess.run([sys.executable, *args], cwd=cwd, capture_output=True, text=True, encoding="utf-8", errors="replace"); return r.returncode, [l for l in (r.stdout + r.stderr).splitlines() if "KALDI" in l]
 def copy(d): w = pathlib.Path(d) / "p"; shutil.copytree(ROOT, w, ignore=shutil.ignore_patterns("*.apk", "__pycache__", "gecici")); return w

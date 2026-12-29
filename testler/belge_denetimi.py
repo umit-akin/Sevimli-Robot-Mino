@@ -18,7 +18,7 @@ num = lambda s: float(s.replace(",", "."))
 # 1. Baglantilar ve resimler
 broken = [f"{d} -> {l}" for d, t in docs.items() for l in re.findall(r"\]\(([^)#\s]+)[^)]*\)", t) if not re.match(r"[a-z]+:", l) and not (ROOT / d).parent.joinpath(l).exists()]
 check(not broken, f"{len(docs)} belgede kirik yerel baglanti yok {broken or ''}")
-pics = {p.name for p in (ROOT / "belgeler/resimler").glob("*.png")}; used = {pathlib.Path(l).name for t in docs.values() for l in re.findall(r"\]\(([^)\s]+\.png)\)", t)}
+pics = {p.name for p in (ROOT / "belgeler/resimler").iterdir() if p.suffix in (".png", ".gif")}; used = {pathlib.Path(l).name for t in docs.values() for l in re.findall(r"\]\(([^)\s]+\.(?:png|gif))\)", t)}
 check(pics == used, f"resimlerin hepsi kullaniliyor ({len(pics)}) {sorted(pics ^ used) or ''}")
 cmds = {c for t in docs.values() for c in re.findall(r"python ((?:testler|araclar)/\w+\.py)", t)}
 check(all((ROOT / c).exists() for c in cmds), f"belgelerdeki {len(cmds)} betik yolu var")
@@ -37,6 +37,11 @@ stl = {p.stem for p in (ROOT / "mekanik/STL").glob("*.stl")}; named = {s for s i
 check(stl == named, f"{len(stl)} STL'nin hepsi MONTAJ.md'de geciyor {sorted(stl - named) or ''}")
 table = set(re.findall(r"`(\w+)`", MONTAJ[MONTAJ.index("## 2."):MONTAJ.index("## 4.")]))
 check(table <= stl, f"kupon ve baski tablolarindaki her parca icin STL var {sorted(table - stl) or ''}")
+
+AKS = docs["aksesuarlar/README.md"]; aks = {p.stem for p in (ROOT / "aksesuarlar/STL").glob("*.stl")}; named = set(re.findall(r"`(\w+)`", AKS[AKS.index("## Parçalar"):AKS.index("## Baskı")]))
+check(aks == named, f"{len(aks)} aksesuar STL'si = aksesuarlar/README.md tablosu {sorted(aks ^ named) or ''}")
+check(not stl & aks, "aksesuar STL'leri ana parcalardan ayri klasorde")
+yuva = len(re.findall(r"^\| Yuva \d", AKS, re.M)); check(yuva == 7 and bom["Miknatis"] >= 7 + 10, f"aksesuar belgesinde {yuva} yuva; malzeme listesinde {bom['Miknatis']} miknatis (robotta 7, her aksesuarda 1 veya 2)")
 
 # 4. Servo olculeri: tablo = olculer.scad, kabul araligi icinde
 scad = {k: v for k, v in re.findall(r"\b([A-Z][A-Z0-9_]*)\s*=\s*([-\d.]+)\s*;", read("mekanik/kaynak/olculer.scad"))}
@@ -67,7 +72,7 @@ mek = read("testler/mekanik_denetim.py"); m = re.search(r"HEAD_Z, AY, AZ, E, DT 
 want = [float(scad[k]) for k in ("HEAD_Z", "AY", "AZ", "E")]; check(got[:4] == want and abs(got[4] - want[3] - 6.8) < 1e-9, f"mekanik_denetim.py sabitleri olculer.scad ile ayni {got}")
 
 # 7. STL basilabilir mi: tabla z=0'da, 180 mm'lik yaziciya sigiyor
-for p in sorted((ROOT / "mekanik/STL").glob("*.stl")):
+for p in sorted((ROOT / "mekanik/STL").glob("*.stl")) + sorted((ROOT / "aksesuarlar/STL").glob("*.stl")):
     b = p.read_bytes(); n = struct.unpack_from("<I", b, 80)[0]; lo, hi = [1e9] * 3, [-1e9] * 3; whole = len(b) == 84 + 50 * n
     for i in range(n if whole else 0):
         v = struct.unpack_from("<9f", b, 96 + 50 * i)
@@ -79,4 +84,5 @@ files = [p for p in ROOT.rglob("*") if p.is_file() and "__pycache__" not in p.pa
 check(not any(p.name == "net_secrets.h" for p in files), "net_secrets.h pakette yok")
 leak = [p.relative_to(ROOT).as_posix() for p in files if p.suffix in (".md", ".py", ".h", ".cpp", ".ino", ".scad", ".csv", ".yml", ".java", ".gradle") and re.search(r"[A-Z]:\\Users\\|AppData|[\w.]+@(?:gmail|hotmail|outlook)\.", p.read_text(encoding="utf-8", errors="replace")) and p.name != "belge_denetimi.py"]
 check(not leak, f"kisisel yol veya e-posta yok {leak or ''}")
+mit, cc = read("LICENSE"), read("LISANS-CIZIMLER.md"); check("MIT License" in mit and "creativecommons.org/licenses/by/4.0" in cc and "](LICENSE)" in OKU and "](LISANS-CIZIMLER.md)" in OKU, "lisanslar: yazilim MIT, cizimler CC BY 4.0, README ikisine de baglaniyor")
 print(f"\nBELGE DENETIMI {'GECTI' if not bad else f'KALDI ({bad})'}"); raise SystemExit(bool(bad))

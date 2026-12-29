@@ -1,7 +1,7 @@
-// MINO v0.5 bas: dis bicim, vizor ve OLED yeri v0.4.1 ile ayni; alt agiz, tilt braketi ve direk yeni.
+// MINO v0.6 bas: dis bicim, vizor ve OLED yeri v0.4.1 ile ayni; bas alti flex boynun ustunde kayacak bicimde yuvarlak, miknatis yuvalari icte.
 // Yerel eksenler: x sag, y yukari, z arka. Birim mm.
 // part = on | arka | arka_duz | braket | direk | oled_sol | oled_sag | kalip | kalip_mastar | vizor |
-// referans: oled_zarf | tilt_servo_govde | tilt_boynuz | vida_bas | vida_pivot | bas_moduller | hepsi
+// referans: oled_zarf | tilt_servo_govde | tilt_boynuz | vida_bas | vida_pivot | bas_moduller | miknatis | dis | hepsi
 include <olculer.scad>
 part="hepsi";
 $fn=64;
@@ -65,6 +65,8 @@ module cap_posts(z,h){
 }
 module part_front(){
   difference(){
+    union(){
+    intersection(){kafa_alti();translate([0,0,-48+seam])cube([120,120,96],center=true);}
     intersection(){union(){
       shell();ledge();
       cap_posts(-3.5,7.5);
@@ -78,6 +80,7 @@ module part_front(){
         translate([s*26.3,v,-8.4]) cube([14.4,5,4],center=true);
       }
     }outer();translate([0,0,-48+seam])cube([120,120,96],center=true);}
+    }
     pocket();
     cap_axes()translate([0,0,-2])cylinder(d=1.7,h=8);
     braket_eksen()translate([0,0,-4.0])cylinder(d=M2_PILOT,h=10);
@@ -92,6 +95,10 @@ module rear_cap(){
     union(){
       intersection(){shell();translate([0,0,50+seam+face_gap])cube([120,120,100],center=true);}
       cap_posts(4.25,4.0);
+      intersection(){
+        union(){kafa_alti();intersection(){outer();bas_yuvalari()mik_yatak();}}
+        translate([0,0,60+seam+face_gap])cube(120,center=true);
+      }
       // Rear shoulder connected to body, sleeve enters front with 1 mm/face clearance.
       difference(){
         oval_plate(66.7,51.4,1.6,seam+face_gap,2.6);
@@ -105,6 +112,7 @@ module rear_cap(){
     alt_agiz();
     // Gecme halkasi braketin vida ayaklarinda kesilir.
     braket_payi();
+    bas_yuvalari()mik_goz();
     // Clear the front posts and their radial ribs for axial assembly.
     for(s=[-1,1],v=[-12.5,12.5])
      translate([s*29.4,v,2.8])cube([12,6.6,2.91],center=true);
@@ -159,10 +167,23 @@ module alt_agiz(){                        // direk +-13 derecede kenara dayanir;
  translate([DX0-.8,-32,-5.7])cube([DX1-DX0+1.6,13.6,19.7]);
  translate([-12,-32,2.5])cube([17,13.6,10.5]);
 }
+// Bas alti: tilt ekseni cevresinde donel yuzey. Bas egilirken en alt noktasi kubbeden hep ayni uzaklikta kalir.
+module kafa_alti(){
+ difference(){
+  intersection(){
+   translate([0,AY,AZ])rotate([0,90,0])rotate_extrude($fn=180)polygon(concat([[0,-24]],[for(x=[-24:1.5:24])[KAFA_ALT_R-6*pow(abs(x)/21.5,5),x]],[[0,24]]));
+   translate([0,0,-4])scale([1,1.25,1])raw_head();                    // arkada kafaya karisir
+  }
+  scale([(HW-1)/HW,(HH-1)/HH,(HD-1)/HD])raw_head();
+  for(d=[-.9,1.3,6])translate([0,0,d])alt_agiz();                     // durdurma acisini kabuk belirler, bu ek degil
+  translate([-40,-12,-40])cube(80);
+ }
+}
 module ic_hacim(p){intersection(){scale([(HW-2*p)/HW,(HH-2*p)/HH,(HD-2*p)/HD])raw_head();translate([0,0,20])cube([90,90,52],center=true);}}
 module braket_payi(){                     // braket ayaklarinin 0,6 mm buyutulmus zarfi (gecme halkasi bolgesi)
  for(s=[-1,1])translate([s*12-3.8,12.6,0])cube([7.6,11.2,7.1]); // vida basina da yer
- translate([-23.1,-23.4,0])cube([46.2,6.5,7.1]);
+ intersection(){translate([-23.1,-25,0])cube([46.2,8.1,7.1]);ic_hacim(1.9);}   // kabukta delik acmaz
+ for(p=[BRAKET_VIDA[2],BRAKET_VIDA[3]])translate([p[0],p[1],0])cylinder(d=4.7,h=7.1);
 }
 module braket_ayaklari(){
  intersection(){ic_hacim(2.5);union(){
@@ -194,15 +215,15 @@ module direk(){                           // tabla ustunde sabit; bas bunun cevr
  difference(){
   translate([DX0,0,0])rotate([0,90,0])linear_extrude(height=DX1-DX0)union(){   // (u,v)=(-z,y)
    hull(){translate([-AZ,AY])circle(r=6.6,$fn=72);translate([-AZ-5.6,-14.5])square([11.2,1]);translate([-AZ-4,-18])square([8,1]);}
-   translate([-AZ-4,-31])square([8,14]);
-   hull(){translate([-9,-34.4])square([15,4]);translate([-AZ-4,-29.4])square([8,.1]);}
+   translate([-AZ-4,-33])square([8,16]);
+   hull(){translate([-9,-36.4])square([15,4]);translate([-AZ-4,-31.4])square([8,.1]);}
   }
   // boynuz yuvasi: servoyla birlikte soldan girer, kol asagi bakar
   translate([DX0-1,AY,AZ])multmatrix([[0,0,1,0],[0,-1,0,0],[1,0,0,0],[0,0,0,1]]){
    boynuz_yuvasi(5.5);cylinder(d=5.4,h=5.9);
   }
   translate([0,AY,AZ])silindirX(M2_PILOT,DX0,DX1+1,$fn=24);
-  for(z=[6.4,-3.4])translate([8.8,-36,z])rotate([-90,0,0])cylinder(d=M2_PILOT,h=6.4,$fn=24);
+  for(z=[6.4,-3.4])translate([8.8,-38,z])rotate([-90,0,0])cylinder(d=M2_PILOT,h=6.4,$fn=24);
  }
 }
 module oled_zarf(){                       // kart + arkada en cok 4 mm lehim/pim
@@ -238,6 +259,8 @@ else if(part=="oled_zarf")oled_zarf();
 else if(part=="vida_bas")vida_bas();
 else if(part=="vida_pivot")vida_pivot();
 else if(part=="bas_moduller")bas_moduller();
+else if(part=="miknatis")bas_yuvalari()mik_ref();
+else if(part=="dis")outer();
 else if(part=="tilt_servo_govde")tilt_konumu()sg90(false);
 else if(part=="tilt_boynuz")tilt_konumu()sg90_boynuz();
 else hepsi();

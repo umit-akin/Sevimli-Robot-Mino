@@ -1,6 +1,6 @@
-# Denetim raporu: v0.5.0 ve v0.5.1
+# Denetim raporu: v0.6.0
 
-Tarih: 28.12.2026 (GitHub bölümü 29.12.2026). v0.5.1'de yazılım, parçalar ve elektronik değişmedi. Hepsi bilgisayarda yapıldı; **basılmış parça veya kurulmuş devre üzerinde hiçbir ölçüm yok**.
+Tarih: 29.12.2026. Yazılım ve kablolama v0.5.0'dan beri değişmedi; mekanik ve belge denetimleri yeni parçalarla baştan yapıldı. Hepsi bilgisayarda yapıldı; **basılmış parça veya kurulmuş devre üzerinde hiçbir ölçüm yok**.
 Her denetim projedeki bir betiktir ve yeniden çalıştırılabilir.
 
 | Denetim | Betik | Sonuç |
@@ -8,9 +8,9 @@ Her denetim projedeki bir betiktir ve yeniden çalıştırılabilir.
 | 1. Elektronik ve güç | `testler/elektronik_denetim.py` | Geçti, 73 kontrol |
 | 2a. Yazılım davranışı | `testler/run_tests.py` | Geçti, 10 grup |
 | 2b. Gerçek ESP32-C3 derlemesi | `testler/derleme_denetimi.py` | Geçti, 4 profil |
-| 3a. Mekanik | `testler/mekanik_denetim.py` | Geçti, 106 kontrol |
-| 3b. Belge tutarlılığı | `testler/belge_denetimi.py` | Geçti, 64 kontrol |
-| Denetimlerin sınanması | `testler/denetim_sinama.py` | Geçti, 20/20 hata yakalandı |
+| 3a. Mekanik | `testler/mekanik_denetim.py` | Geçti, 167 kontrol |
+| 3b. Belge tutarlılığı | `testler/belge_denetimi.py` | Geçti, 85 kontrol |
+| Denetimlerin sınanması | `testler/denetim_sinama.py` | Geçti, 24/24 hata yakalandı |
 
 ## 1. Elektronik ve güç
 
@@ -50,15 +50,18 @@ Bu denetim, yalnız kodu okuyarak bulunamayan bir v0.4.1 hatasını da ortaya ç
 
 ## 3. Mekanik ve belgeler
 
-- **Ağ:** robotun bütün parçaları ve basılacak 19 STL kapalı, tek gövde. Baskı dosyaları denetlenen parçalarla aynı.
-- **Duruş:** 298 parça çiftinde (vida, kart, servo ve boynuz zarfları dahil) çarpışma yok.
+- **Ağ:** robotun bütün parçaları ve basılacak 36 STL (aksesuarlar dahil) kapalı, tek gövde. Baskı dosyaları denetlenen parçalarla aynı.
+- **Duruş:** 376 parça çiftinde (vida, kart, servo, boynuz ve mıknatıs zarfları dahil) çarpışma yok.
 - **Hareket:** pan ±29° ve tilt ±12° süpürmesinde çarpışma yok; ±33° ve ±14,5°'de parça durdurucuya dayanıyor.
-- **Ağırlık:** baş yaklaşık 63 g, ağırlık merkezi eksenin 6,7 mm önünde. En büyük moment 0,04 kg·cm; SG90 anma değeri 1,2–1,8.
+- **Ağırlık:** baş yaklaşık 66 g, ağırlık merkezi eksenin 6,1 mm önünde. Aksesuarlar takılıyken de en büyük moment 0,04 kg·cm; SG90 anma değeri 1,2–1,8.
 - **Bütünlük:** baş yukarı çekilince 1,7 mm sonra döner tabla gövde ağzına dayanıyor, boynuz kolu yuvasından çıkmıyor.
 - **Montaj:** 11 takma yolu ve 27 tornavida erişimi açık.
-- **Belgeler:** bağlantılar, vida sayıları, servo ölçüleri, pinler, varsayılan ayarlar, seri komutlar, kalibrasyon formülleri ve parça adları kaynak dosyalarla aynı.
+- **Flex boyun:** baş ±12° eğilirken flexe değmiyor (en yakın 0,51 mm); yandan görünen aralık 0,49–0,91 mm arasında kalıyor.
+- **Görünmeyen yuvalar:** yedi yuvanın üstünde dış yüzey, yuvasız biçimle aynı (fark 0,000 mm). Mıknatısın önünde en az 0,81 mm kabuk var.
+- **Aksesuarlar:** 230 durumda çarpışma yok (baş ve gövde uç konumlardayken, birlikte takılabilenler dahil). Kollar yuvada ±120° çevrilince gövdeye girmiyor. Dokunma alanı ve mikrofon açık. En ağır parça 12 g.
+- **Belgeler:** bağlantılar, vida sayıları, servo ölçüleri, pinler, varsayılan ayarlar, seri komutlar, kalibrasyon formülleri parça adları, aksesuar tablosu ve lisanslar kaynak dosyalarla aynı.
 
-Çarpışma denetimi 0,12 mm'den küçük girişimi temas sayar. Mukavemet, baskı çekmesi, sürtünme ve kablo sertliği denetlenmez.
+Çarpışma denetimi 0,12 mm'den küçük girişimi temas sayar. Mukavemet, baskı çekmesi, sürtünme, kablo sertliği ve mıknatısın gerçek çekme gücü denetlenmez.
 
 ## GitHub'daki otomatik denetimler
 
@@ -71,11 +74,22 @@ v0.5.0 yüklenince aynı denetimler GitHub'ın Linux makinelerinde de çalışt�
 | ESP32-C3 derlemesi, dört yapı | Geçti |
 | Android uygulamasının derlenmesi | **Kaldı** |
 
-Android işi v0.4.1'de de aynı nedenle kalıyordu (rapordaki B5). v0.5.1 bunu düzeltir. Güncel sonuç: [Actions sayfası](https://github.com/umit-akin/Sevimli-Robot-Mino/actions).
+Android işi v0.4.1'de de aynı nedenle kalıyordu (rapordaki B5). v0.5.1 bunu düzeltti ve dört iş de geçti. Güncel sonuç: [Actions sayfası](https://github.com/umit-akin/Sevimli-Robot-Mino/actions).
 
 ## Denetimlerin bulduğu ve düzeltilen hatalar
 
-Bunlar v0.4.1'den kalma değil, v0.5.0 hazırlanırken yapılan yeni hatalardı. Hepsi yayından önce düzeltildi.
+### v0.6.0 hazırlanırken
+
+| Bulan | Sorun | Neden | Çözüm |
+|---|---|---|---|
+| Mekanik | Kolların diski gövdeye 0,46 mm giriyordu | Gövdenin yan yüzü kol hizasında hafif içbükey; yuva düz sanılmıştı | Yuvanın eğimi düzeltildi, kollara 0,3 mm pay verildi |
+| Mekanik | Mıknatıs yuvasının kenarında kabuk 0,5 mm'ye iniyordu; koyu iz belli olabilirdi | Kabuk eğri, yuvanın tabanı düz | Ortadaki kabuk 1,15 mm'den 1,45 mm'ye çıktı, kenarda en az 0,81 mm kaldı |
+| Taslak kontrolü | Başın yuvarlak altı braket vidasına, mıknatıs yatağı ön kabuğa giriyordu (0,45–0,58 mm) | Yeni biçim eski parçaların üstüne gelmişti | Çakışan yerler boşaltıldı |
+| Gözle kontrol | Başın altında, yanda küçük kare bir delik vardı (v0.5.0'dan beri) | Braket payı kabuğu da deliyordu | Pay yalnız iç hacimle sınırlandı |
+
+### v0.5.0 hazırlanırken
+
+Bunlar v0.4.1'den kalma değil, yeni yapılan hatalardı. Hepsi yayından önce düzeltildi.
 
 | Bulan | Sorun | Neden | Çözüm |
 |---|---|---|---|
@@ -90,9 +104,9 @@ Bunlar v0.4.1'den kalma değil, v0.5.0 hazırlanırken yapılan yeni hatalardı.
 
 ## Denetimler gerçekten hata yakalıyor mu?
 
-Geçici bir kopyaya 20 hata tek tek kondu; önce hatasız kopyanın geçtiği, sonra ilgili denetimin yeni bir hata verdiği doğrulandı. Hepsi yakalandı.
+Geçici bir kopyaya 24 hata tek tek kondu; önce hatasız kopyanın geçtiği, sonra ilgili denetimin yeni bir hata verdiği doğrulandı. Hepsi yakalandı.
 
 - **v0.4.1'de gerçekten bulunan hatalar (9):** öğrenme yine düz yuvarlıyor; mikrofon kayması atılmıyor; ses eşiği ortama uymuyor; aşama 0'da servoya darbe gidiyor; yanlış PIN bekletmiyor; vida listesi eksik; varsayılan yazılımda servo açık; belgede servo delik aralığı 33,4 mm; pan servosu 5,4 mm kaymış.
-- **Başka hatalar (11):** FFT sanal kısmı sıralamıyor; boyun geç frenliyor; hareket bitince servo kesilmiyor; USB CDC kilidi yok; SDA açılış pinine taşındı; mikrofona 5 V verildi; C1 küçük seçildi; kırık belge bağlantısı; pan durdurucu vidası yok; servo tablasının yolunda kart var; STL'de delik var.
+- **Başka hatalar (15):** FFT sanal kısmı sıralamıyor; boyun geç frenliyor; hareket bitince servo kesilmiyor; USB CDC kilidi yok; SDA açılış pinine taşındı; mikrofona 5 V verildi; C1 küçük seçildi; kırık belge bağlantısı; pan durdurucu vidası yok; servo tablasının yolunda kart var; STL'de delik var; aksesuar tablosunda parça eksik; flex boyun başa değiyor; kol mıknatısının yeri dışarıdan belli oluyor; kulak kafanın içine giriyor.
 
 Bu sınama da iki zayıflık buldu ve düzeltildi: elektronik denetimi bir hatada düzgün uyarı vermek yerine çöküyordu; üç belge hatası ise ilk denemede yanlış nedenle yakalanmıştı.
