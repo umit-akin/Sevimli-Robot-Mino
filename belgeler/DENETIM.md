@@ -1,6 +1,6 @@
-# Denetim raporu: v0.5.0
+# Denetim raporu: v0.5.0 ve v0.5.1
 
-Tarih: 28.12.2026. Hepsi bilgisayarda yapıldı; **basılmış parça veya kurulmuş devre üzerinde hiçbir ölçüm yok**.
+Tarih: 28.12.2026 (GitHub bölümü 29.12.2026). v0.5.1'de yazılım, parçalar ve elektronik değişmedi. Hepsi bilgisayarda yapıldı; **basılmış parça veya kurulmuş devre üzerinde hiçbir ölçüm yok**.
 Her denetim projedeki bir betiktir ve yeniden çalıştırılabilir.
 
 | Denetim | Betik | Sonuç |
@@ -59,6 +59,19 @@ Bu denetim, yalnız kodu okuyarak bulunamayan bir v0.4.1 hatasını da ortaya ç
 - **Belgeler:** bağlantılar, vida sayıları, servo ölçüleri, pinler, varsayılan ayarlar, seri komutlar, kalibrasyon formülleri ve parça adları kaynak dosyalarla aynı.
 
 Çarpışma denetimi 0,12 mm'den küçük girişimi temas sayar. Mukavemet, baskı çekmesi, sürtünme ve kablo sertliği denetlenmez.
+
+## GitHub'daki otomatik denetimler
+
+v0.5.0 yüklenince aynı denetimler GitHub'ın Linux makinelerinde de çalıştı:
+
+| İş | v0.5.0 sonucu |
+|---|---|
+| Yazılım, elektronik ve belgeler | Geçti |
+| Mekanik (parçalar orada yeniden üretildi) | Geçti |
+| ESP32-C3 derlemesi, dört yapı | Geçti |
+| Android uygulamasının derlenmesi | **Kaldı** |
+
+Android işi v0.4.1'de de aynı nedenle kalıyordu (rapordaki B5). v0.5.1 bunu düzeltir. Güncel sonuç: [Actions sayfası](https://github.com/umit-akin/Sevimli-Robot-Mino/actions).
 
 ## Denetimlerin bulduğu ve düzeltilen hatalar
 

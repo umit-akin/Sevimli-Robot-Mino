@@ -1,4 +1,4 @@
-# Sevimli Robot Mino v0.5.0
+# Sevimli Robot Mino v0.5.1
 
 ESP32-C3 Super Mini ile çalışan, Türkçe konuşan, internet gerektirmeyen ve senin sesinle eğitilen masaüstü robotu. OLED gözleri var; başını çeviriyor, eğiyor ve dokunmaya tepki veriyor.
 
@@ -19,7 +19,7 @@ Diğerleri: [Bluetooth, Wi-Fi ve telefon](belgeler/AG_VE_ANDROID.md) · [öneril
 
 ## v0.4.1'de bulunan başlıca sorunlar
 
-33 bulgunun tamamı [analiz raporunda](belgeler/RAPOR.md), denetimlerin sonuçları [denetim raporunda](belgeler/DENETIM.md).
+34 bulgunun tamamı [analiz raporunda](belgeler/RAPOR.md), denetimlerin sonuçları [denetim raporunda](belgeler/DENETIM.md).
 
 | Sorun | Neden | Çözüm (v0.5.0) |
 |---|---|---|

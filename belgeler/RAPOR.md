@@ -74,6 +74,7 @@ Testler, v0.5.0 hazırlanırken eklenen iki yeni hatayı da yakaladı, ikisi de 
 | B1 | Y | v0.3, v0.4 ve v0.4.1 dosyaları yan yanaydı; eski PDF veya STL'yi basmak çok kolaydı | Tek güncel sürüm; eskisi [GitHub geçmişinde](https://github.com/umit-akin/Sevimli-Robot-Mino/tree/a22f2be) |
 | B2 | O | Belgeler raf, pil ve şarj kartı için birbirini tutmayan koordinatlar veriyordu | Ölçüler tek dosyada: `mekanik/kaynak/olculer.scad` |
 | B3 | O | Araçlar Windows'ta Türkçe karakterlerde hata verebiliyordu, komutlar yalnız Linux içindi | UTF-8, Windows komutları |
+| B5 | O | GitHub'daki otomatik Android derlemesi her seferinde kalıyordu: `sdkmanager` o makinede komut yolunda değil. Bu yüzden Android kaynağı otomatik olarak hiç denetlenmiyordu | Komut tam yoluyla çağrılıyor (v0.5.1) |
 | B4 | D | Hazır WAV'ları paketlemek için bile ffmpeg gerekiyordu | 16 kHz mono WAV için gerekmiyor |
 
 ## 5. Hâlâ açık olanlar

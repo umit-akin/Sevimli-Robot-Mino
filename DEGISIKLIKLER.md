@@ -1,5 +1,10 @@
 # Değişiklikler
 
+## v0.5.1 — 29.12.2026
+
+- GitHub'daki otomatik Android derlemesi düzeltildi. Neden: `sdkmanager` o makinede komut yolunda değildi; hata v0.4.1'den beri vardı ve v0.5.0 yüklenince görüldü.
+- Yazılım, parçalar ve elektronik v0.5.0 ile aynı.
+
 ## v0.5.0 — 28.12.2026
 
 Bilgisayardaki denetimlerden geçti; baskı ve gerçek donanım testi yapılmadı. Bulunan sorunlar, nedenleri ve çözümleri: [belgeler/RAPOR.md](belgeler/RAPOR.md). Denetim sonuçları: [belgeler/DENETIM.md](belgeler/DENETIM.md).
