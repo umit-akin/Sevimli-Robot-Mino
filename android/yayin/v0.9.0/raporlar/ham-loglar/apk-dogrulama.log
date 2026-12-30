@@ -1,0 +1,24 @@
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Number of signers: 1
+Signer #1 certificate DN: CN=Android Debug, O=Android, C=US
+Signer #1 certificate SHA-256 digest: 3ae31116704b05f729923f10aa7ab37d52bcb3dd493605b35891c14ccb157248
+Signer #1 certificate SHA-1 digest: 305a7160627db2331f0f5dc379beb9fc233e0be9
+Signer #1 certificate MD5 digest: 61b1447665e8c6248141466607e8bafe
+package: name='com.mino.companion' versionCode='5' versionName='0.9.0' platformBuildVersionName='15' platformBuildVersionCode='35' compileSdkVersion='35' compileSdkVersionCodename='15'
+sdkVersion:'26'
+targetSdkVersion:'35'
+uses-permission: name='android.permission.INTERNET'
+uses-permission: name='android.permission.BLUETOOTH' maxSdkVersion='30'
+uses-permission: name='android.permission.BLUETOOTH_ADMIN' maxSdkVersion='30'
+uses-permission: name='android.permission.ACCESS_FINE_LOCATION' maxSdkVersion='30'
+uses-permission: name='android.permission.BLUETOOTH_SCAN'
+uses-permission: name='android.permission.BLUETOOTH_CONNECT'
+application-label:'Mino'
+No errors detected in compressed data of Mino-Android-v0.9.0-test.apk.
+
+Asset byte comparison: 6/6 match source.

@@ -1,0 +1,32 @@
+GECTI model: FFT basvuruyla ayni (en buyuk fark 0, 0/3072), red/kabul, ogrenme donmuyor (ort. hata 0.06)
+GECTI dsp: DC atma, kazanc, konusma rms=332, gurultuye uyum 27 blok (0.4 sn), donus 9 blok
+GECTI protokol: PIN, izin listesi, ayarlar; 24 saatte en cok 188 PIN denemesi
+GECTI evcil hayvan: besleme, bekleme, oyun, durum metni 20 bayt
+GECTI yuz: 26 ifade (en benzer ikisi 69 piksel farkli), acilista goz kirpma, vedada el 17 piksel sallaniyor (10 donus)
+GECTI dans: 8 dans, en uzunu 6.8 sn, boyun her adima en az 80 ms once yetisiyor; notalar en cok 0.1 sent sapiyor
+GECTI ders: ilk derste 4 baslik, 20 ornek, 4 flas yazimi, sinav 6/6; aykiri ses ve yarim kelime dogru isleniyor
+GECTI soru: yalniz sinira yakin seste sorar, susmak ogretmez; 5 yanlis onaydan sonra benzerlik 0.93 (yumusak olmasa 0.91)
+GECTI dans zevki ve seviye: sevilen dans 2186/8000 secildi, en az sevilen 802/8000
+GECTI menu: 7 baslik, 9 dans secenegi, 8 sn'de kapanir
+GECTI canli yayin: 4000 goruntu sikistirma (en uzun 1032 bayt), 5 paket boyu, olay halkasi, oturum saati
+GECTI  1. denetim: robot-uygulama tutarliligi (hepsi): %99.90 > %96
+GECTI  2. denetim: baglanti ve calisma suresi (hat): %100.00 > %96
+GECTI  2. denetim: baglanti ve calisma suresi (kopma): %100.00 > %96
+GECTI butun program (baslangic 0 ms): goz kirparak acilis, dokunmatik ders 6/6, soru, dans, veda ve kapanis; 900 rastgele islem
+GECTI butun program (baslangic 2147459072 ms): goz kirparak acilis, dokunmatik ders 6/6, soru, dans, veda ve kapanis; 900 rastgele islem
+GECTI butun program (baslangic 4294934528 ms): goz kirparak acilis, dokunmatik ders 6/6, soru, dans, veda ve kapanis; 900 rastgele islem
+GECTI profil: 104 karakter, tam alanlar, NVS geri yukleme, izin, gecersiz veriyi reddetme, OLED animasyon ve uyanis
+GECTI uygulama cekirdegi: listeler robotla ayni, dokunma, girdi denetimi, 200000 bozuk paket
+GECTI dokunma: tek, cift, uc, uzun, 4 sn kapanis, parazit, acilista takili
+GECTI eksen izleyici: hiz 180, ivme 30 santiderece/adim; darbe siniri
+GECTI asama 0: hicbir servo darbesi yok
+GECTI dokunma: tek, cift, uc, uzun, 4 sn kapanis, parazit, acilista takili
+GECTI asama 1: kilit, jog, dans pozu, 4000 rastgele hareket; pan 1360-1640 us, tilt 0-0 us
+GECTI dokunma: tek, cift, uc, uzun, 4 sn kapanis, parazit, acilista takili
+GECTI asama 2: kilit, jog, dans pozu, 4000 rastgele hareket; pan 1360-1640 us, tilt 1443-1556 us
+GECTI derleme kilidi: CDC kapaliyken tilt/titresim reddedildi
+GECTI egitim araci: sentetik ton 4/4 (insan sesi basarisi degildir)
+GECTI ses paketi: ffmpeg'siz donusum, 17 gomulu ses demo klasoruyle ayni uzunlukta
+GECTI yapay zeka koprusu: girdi ve eylem denetimi
+
+18/18 grup gecti, 42 sn

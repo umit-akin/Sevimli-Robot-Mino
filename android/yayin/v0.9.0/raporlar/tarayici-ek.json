@@ -1,0 +1,80 @@
+{
+  "environment": "Chromium mobil görünüm ve gömülü WebAssembly",
+  "results": [
+    {
+      "name": "ekran düzeni 320×640",
+      "ok": true,
+      "detail": "{\"width\":320,\"scroll\":320,\"nav\":true}"
+    },
+    {
+      "name": "ekran düzeni 360×800",
+      "ok": true,
+      "detail": "{\"width\":360,\"scroll\":360,\"nav\":true}"
+    },
+    {
+      "name": "ekran düzeni 412×915",
+      "ok": true,
+      "detail": "{\"width\":412,\"scroll\":412,\"nav\":true}"
+    },
+    {
+      "name": "ekran düzeni 768×1024",
+      "ok": true,
+      "detail": "{\"width\":768,\"scroll\":768,\"nav\":true}"
+    },
+    {
+      "name": "ekran düzeni 844×390",
+      "ok": true,
+      "detail": "{\"width\":844,\"scroll\":844,\"nav\":true}"
+    },
+    {
+      "name": "demo bağlandı",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "besleme gerçek robot durumunda tokluğu artırdı",
+      "ok": true,
+      "detail": "70 → 82"
+    },
+    {
+      "name": "sevme gerçek robot durumunda bağı artırdı",
+      "ok": true,
+      "detail": "27 → 30"
+    },
+    {
+      "name": "tahmin oyunu başladı",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "erken tahmin engellendi",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bekleme sonunda tahmin sonucu üretildi",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "ders başladı",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "ders sonlandırıldı",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "ayar adı yazma/okuma",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "JS hata yok",
+      "ok": true,
+      "detail": ""
+    }
+  ]
+}

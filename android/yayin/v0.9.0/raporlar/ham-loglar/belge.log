@@ -1,0 +1,89 @@
+GECTI  19 belgede kirik yerel baglanti yok 
+GECTI  resimlerin hepsi kullaniliyor (13) 
+GECTI  belgelerdeki 12 betik yolu var
+GECTI  README bulgu sayisi = rapor (34)
+GECTI  M2x20: montaj adimlari toplami 4, malzeme listesi 4
+GECTI  M2x10: montaj adimlari toplami 5, malzeme listesi 5
+GECTI  M2x8: montaj adimlari toplami 13, malzeme listesi 13
+GECTI  M2x6: montaj adimlari toplami 16, malzeme listesi 16
+GECTI  20 STL'nin hepsi MONTAJ.md'de geciyor 
+GECTI  kupon ve baski tablolarindaki her parca icin STL var 
+GECTI  16 aksesuar STL'si = aksesuarlar/README.md tablosu 
+GECTI  aksesuar STL'leri ana parcalardan ayri klasorde
+GECTI  aksesuar belgesinde 7 yuva; malzeme listesinde 21 miknatis (robotta 7, her aksesuarda 1 veya 2)
+GECTI  servo olcu tablosunda 5 satir (5)
+GECTI  SG_L: tablo 22,8, olculer.scad 22.8, kabul 22,3–23,3
+GECTI  SG_W: tablo 12,2, olculer.scad 12.2, kabul 11,8–12,7
+GECTI  SG_DELIK: tablo 27,8, olculer.scad 27.8, kabul 27,2–28,4
+GECTI  SG_YAKIN: tablo 6,0, olculer.scad 6.0, kabul 5,7–6,3
+GECTI  SG_ALT: tablo 18,4, olculer.scad 18.4, kabul 17,5–19,5
+GECTI  SG_KULE: tablo 8,3, olculer.scad 8.3, kabul 7,8–8,8
+GECTI  varsayilan MINO_NECK_ARMED = 0
+GECTI  varsayilan MINO_OLED_SH1106 = 1
+GECTI  varsayilan MINO_HAPTIC = 0
+GECTI  varsayilan PAN_US10_PER_DEG = 56
+GECTI  varsayilan TILT_US10_PER_DEG = 56
+GECTI  varsayilan PAN_TRIM_US = 0
+GECTI  varsayilan TILT_TRIM_US = 0
+GECTI  varsayilan PAN_REVERSE = false
+GECTI  varsayilan TILT_REVERSE = false
+GECTI  varsayilan MIC_LEFT = 0
+GECTI  varsayilan HOLD_SLEEP_MS = 850
+GECTI  varsayilan HOLD_OFF_MS = 4000
+GECTI  KABLOLAMA: GPIO0 = PAN
+GECTI  KABLOLAMA: GPIO1 = TOUCH
+GECTI  KABLOLAMA: GPIO3 = MIC_SD
+GECTI  KABLOLAMA: GPIO4 = SDA
+GECTI  KABLOLAMA: GPIO5 = SCL
+GECTI  KABLOLAMA: GPIO6 = BCLK
+GECTI  KABLOLAMA: GPIO7 = WS
+GECTI  KABLOLAMA: GPIO10 = AMP_DIN
+GECTI  KABLOLAMA: GPIO20 = TILT
+GECTI  KABLOLAMA: GPIO21 = TITRESIM
+GECTI  KABLOLAMA pin tablosunda 10 islevin hepsi var
+GECTI  31 seri komutun hepsi app.cpp'de var 
+GECTI  kalibrasyon komutlari yazilim sinirinda (pan 25, tilt 10), durdurucunun icinde
+GECTI  kalibrasyon formulleri: 1400 ve 560
+GECTI  taslak dosya adlari ESP32 cekirdegininkilerle cakismiyor (Windows) 
+GECTI  mekanik_denetim.py sabitleri olculer.scad ile ayni [100.0, 2.0, 4.5, 48.6, 55.4]
+GECTI  STL KUPON_boynuz: 46 x 27 x 5 mm, tablada
+GECTI  STL KUPON_servo_yuvasi: 22 x 40 x 7 mm, tablada
+GECTI  STL KUPON_vida_ve_kart: 52 x 14 x 8 mm, tablada
+GECTI  STL bas_arka: 67 x 53 x 22 mm, tablada
+GECTI  STL bas_arka_izgarasiz: 67 x 53 x 22 mm, tablada
+GECTI  STL bas_on: 68 x 54 x 28 mm, tablada
+GECTI  STL boyun_flex: 43 x 43 x 5 mm, tablada
+GECTI  STL donen_tabla: 41 x 41 x 11 mm, tablada
+GECTI  STL govde_arka: 76 x 33 x 66 mm, tablada
+GECTI  STL govde_on: 76 x 38 x 66 mm, tablada
+GECTI  STL kart_klipsi_x8: 11 x 5 x 2 mm, tablada
+GECTI  STL oled_adaptor_sag: 11 x 37 x 2 mm, tablada
+GECTI  STL oled_adaptor_sol: 11 x 37 x 2 mm, tablada
+GECTI  STL sasi: 66 x 55 x 37 mm, tablada
+GECTI  STL servo_tablasi: 65 x 49 x 7 mm, tablada
+GECTI  STL taban: 64 x 54 x 4 mm, tablada
+GECTI  STL tilt_braketi: 38 x 46 x 17 mm, tablada
+GECTI  STL tilt_diregi: 17 x 45 x 9 mm, tablada
+GECTI  STL vizor_kalibi: 68 x 48 x 20 mm, tablada
+GECTI  STL vizor_mastari: 62 x 8 x 22 mm, tablada
+GECTI  STL anten_sap_sag: 17 x 16 x 25 mm, tablada
+GECTI  STL anten_sap_sol: 17 x 16 x 25 mm, tablada
+GECTI  STL anten_top_x2: 7 x 7 x 7 mm, tablada
+GECTI  STL arkalik_sivri: 44 x 36 x 28 mm, tablada
+GECTI  STL dino_sirti: 14 x 45 x 17 mm, tablada
+GECTI  STL kulak_ic_sag: 9 x 13 x 2 mm, tablada
+GECTI  STL kulak_ic_sol: 9 x 13 x 2 mm, tablada
+GECTI  STL kulak_sag: 16 x 26 x 15 mm, tablada
+GECTI  STL kulak_sol: 16 x 26 x 15 mm, tablada
+GECTI  STL kurdele: 21 x 16 x 15 mm, tablada
+GECTI  STL penguen_kanadi_sag: 38 x 15 x 3 mm, tablada
+GECTI  STL penguen_kanadi_sol: 38 x 15 x 3 mm, tablada
+GECTI  STL robot_kolu_sag: 37 x 17 x 4 mm, tablada
+GECTI  STL robot_kolu_sol: 37 x 17 x 4 mm, tablada
+GECTI  STL rozet: 20 x 20 x 3 mm, tablada
+GECTI  STL rozet_isaret: 10 x 14 x 1 mm, tablada
+GECTI  net_secrets.h pakette yok
+GECTI  kisisel yol veya e-posta yok 
+GECTI  lisanslar: yazilim MIT, cizimler CC BY 4.0, README ikisine de baglaniyor
+
+BELGE DENETIMI GECTI

@@ -1,0 +1,169 @@
+GECTI  ag REF_bas_moduller: acik kenar 0, hacim 0.8 cm3, govde 2
+GECTI  ag REF_dis_bas: acik kenar 0, hacim 113.2 cm3, govde 1
+GECTI  ag REF_dis_govde: acik kenar 0, hacim 247.0 cm3, govde 1
+GECTI  ag REF_kartlar: acik kenar 0, hacim 14.6 cm3, govde 4
+GECTI  ag REF_miknatis_aks_bas: acik kenar 0, hacim 0.3 cm3, govde 4
+GECTI  ag REF_miknatis_aks_govde: acik kenar 0, hacim 0.2 cm3, govde 3
+GECTI  ag REF_miknatis_bas: acik kenar 0, hacim 0.3 cm3, govde 4
+GECTI  ag REF_miknatis_govde: acik kenar 0, hacim 0.2 cm3, govde 3
+GECTI  ag REF_oled: acik kenar 0, hacim 4.9 cm3, govde 1
+GECTI  ag REF_pan_boynuz: acik kenar 0, hacim 0.3 cm3, govde 1
+GECTI  ag REF_pan_durdurucu: acik kenar 0, hacim 0.0 cm3, govde 1
+GECTI  ag REF_pan_govde: acik kenar 0, hacim 7.2 cm3, govde 1
+GECTI  ag REF_tilt_boynuz: acik kenar 0, hacim 0.3 cm3, govde 1
+GECTI  ag REF_tilt_govde: acik kenar 0, hacim 7.2 cm3, govde 1
+GECTI  ag REF_vida_bas: acik kenar 0, hacim 0.5 cm3, govde 12
+GECTI  ag REF_vida_govde: acik kenar 0, hacim 0.6 cm3, govde 10
+GECTI  ag REF_vida_pivot: acik kenar 0, hacim 0.0 cm3, govde 1
+GECTI  ag REF_vida_tabla: acik kenar 0, hacim 0.1 cm3, govde 2
+GECTI  ag REF_vizor: acik kenar 0, hacim 6.1 cm3, govde 1
+GECTI  ag STL/KUPON_boynuz: acik kenar 0, hacim 4.9 cm3, govde 1
+GECTI  ag STL/KUPON_servo_yuvasi: acik kenar 0, hacim 4.2 cm3, govde 1
+GECTI  ag STL/KUPON_vida_ve_kart: acik kenar 0, hacim 5.3 cm3, govde 1
+GECTI  ag STL/anten_sap_sag: acik kenar 0, hacim 0.4 cm3, govde 1
+GECTI  ag STL/anten_sap_sol: acik kenar 0, hacim 0.4 cm3, govde 1
+GECTI  ag STL/anten_top_x2: acik kenar 0, hacim 0.2 cm3, govde 1
+GECTI  ag STL/arkalik_sivri: acik kenar 0, hacim 9.9 cm3, govde 1
+GECTI  ag STL/bas_arka: acik kenar 0, hacim 8.4 cm3, govde 1
+GECTI  ag STL/bas_arka_izgarasiz: acik kenar 0, hacim 8.5 cm3, govde 1
+GECTI  ag STL/bas_on: acik kenar 0, hacim 12.0 cm3, govde 1
+GECTI  ag STL/boyun_flex: acik kenar 0, hacim 3.6 cm3, govde 1
+GECTI  ag STL/dino_sirti: acik kenar 0, hacim 0.9 cm3, govde 1
+GECTI  ag STL/donen_tabla: acik kenar 0, hacim 8.9 cm3, govde 1
+GECTI  ag STL/govde_arka: acik kenar 0, hacim 15.7 cm3, govde 1
+GECTI  ag STL/govde_on: acik kenar 0, hacim 16.5 cm3, govde 1
+GECTI  ag STL/kart_klipsi_x8: acik kenar 0, hacim 0.1 cm3, govde 1
+GECTI  ag STL/kulak_ic_sag: acik kenar 0, hacim 0.1 cm3, govde 1
+GECTI  ag STL/kulak_ic_sol: acik kenar 0, hacim 0.1 cm3, govde 1
+GECTI  ag STL/kulak_sag: acik kenar 0, hacim 0.6 cm3, govde 1
+GECTI  ag STL/kulak_sol: acik kenar 0, hacim 0.6 cm3, govde 1
+GECTI  ag STL/kurdele: acik kenar 0, hacim 0.5 cm3, govde 1
+GECTI  ag STL/oled_adaptor_sag: acik kenar 0, hacim 0.6 cm3, govde 1
+GECTI  ag STL/oled_adaptor_sol: acik kenar 0, hacim 0.6 cm3, govde 1
+GECTI  ag STL/penguen_kanadi_sag: acik kenar 0, hacim 0.7 cm3, govde 1
+GECTI  ag STL/penguen_kanadi_sol: acik kenar 0, hacim 0.7 cm3, govde 1
+GECTI  ag STL/robot_kolu_sag: acik kenar 0, hacim 0.7 cm3, govde 1
+GECTI  ag STL/robot_kolu_sol: acik kenar 0, hacim 0.7 cm3, govde 1
+GECTI  ag STL/rozet: acik kenar 0, hacim 0.6 cm3, govde 1
+GECTI  ag STL/rozet_isaret: acik kenar 0, hacim 0.1 cm3, govde 1
+GECTI  ag STL/sasi: acik kenar 0, hacim 12.5 cm3, govde 1
+GECTI  ag STL/servo_tablasi: acik kenar 0, hacim 15.3 cm3, govde 1
+GECTI  ag STL/taban: acik kenar 0, hacim 11.0 cm3, govde 1
+GECTI  ag STL/tilt_braketi: acik kenar 0, hacim 4.8 cm3, govde 1
+GECTI  ag STL/tilt_diregi: acik kenar 0, hacim 4.0 cm3, govde 1
+GECTI  ag STL/vizor_kalibi: acik kenar 0, hacim 51.1 cm3, govde 1
+GECTI  ag STL/vizor_mastari: acik kenar 0, hacim 7.6 cm3, govde 1
+GECTI  ag anten_sap_sag: acik kenar 0, hacim 0.4 cm3, govde 1
+GECTI  ag anten_sap_sol: acik kenar 0, hacim 0.4 cm3, govde 1
+GECTI  ag arkalik_sivri: acik kenar 0, hacim 9.9 cm3, govde 1
+GECTI  ag bas_arka: acik kenar 0, hacim 8.4 cm3, govde 1
+GECTI  ag bas_arka_izgarasiz: acik kenar 0, hacim 8.5 cm3, govde 1
+GECTI  ag bas_on: acik kenar 0, hacim 12.0 cm3, govde 1
+GECTI  ag boyun_flex: acik kenar 0, hacim 3.6 cm3, govde 1
+GECTI  ag dino_sirti: acik kenar 0, hacim 0.9 cm3, govde 1
+GECTI  ag donen_tabla: acik kenar 0, hacim 8.9 cm3, govde 1
+GECTI  ag govde_arka: acik kenar 0, hacim 15.7 cm3, govde 1
+GECTI  ag govde_on: acik kenar 0, hacim 16.5 cm3, govde 1
+GECTI  ag kulak_ic_sag: acik kenar 0, hacim 0.1 cm3, govde 1
+GECTI  ag kulak_ic_sol: acik kenar 0, hacim 0.1 cm3, govde 1
+GECTI  ag kulak_sag: acik kenar 0, hacim 0.6 cm3, govde 1
+GECTI  ag kulak_sol: acik kenar 0, hacim 0.6 cm3, govde 1
+GECTI  ag kurdele: acik kenar 0, hacim 0.5 cm3, govde 1
+GECTI  ag oled_adaptor_sag: acik kenar 0, hacim 0.6 cm3, govde 1
+GECTI  ag oled_adaptor_sol: acik kenar 0, hacim 0.6 cm3, govde 1
+GECTI  ag penguen_kanadi_sag: acik kenar 0, hacim 0.7 cm3, govde 1
+GECTI  ag penguen_kanadi_sol: acik kenar 0, hacim 0.7 cm3, govde 1
+GECTI  ag robot_kolu_sag: acik kenar 0, hacim 0.7 cm3, govde 1
+GECTI  ag robot_kolu_sol: acik kenar 0, hacim 0.7 cm3, govde 1
+GECTI  ag rozet: acik kenar 0, hacim 0.6 cm3, govde 1
+GECTI  ag rozet_isaret: acik kenar 0, hacim 0.1 cm3, govde 1
+GECTI  ag sasi: acik kenar 0, hacim 12.5 cm3, govde 1
+GECTI  ag servo_tablasi: acik kenar 0, hacim 15.3 cm3, govde 1
+GECTI  ag taban: acik kenar 0, hacim 11.0 cm3, govde 1
+GECTI  ag tilt_braketi: acik kenar 0, hacim 4.8 cm3, govde 1
+GECTI  ag tilt_diregi: acik kenar 0, hacim 4.0 cm3, govde 1
+GECTI  baski dosyasi sasi = denetlenen parca
+GECTI  baski dosyasi servo_tablasi = denetlenen parca
+GECTI  baski dosyasi tilt_braketi = denetlenen parca
+GECTI  baski dosyasi boyun_flex = denetlenen parca
+GECTI  baski dosyasi donen_tabla = denetlenen parca
+GECTI  baski dosyasi govde_on = denetlenen parca
+GECTI  baski dosyasi taban = denetlenen parca
+GECTI  baski dosyasi tilt_diregi = denetlenen parca
+GECTI  baski dosyasi govde_arka = denetlenen parca
+GECTI  baski dosyasi oled_adaptor_sag = denetlenen parca
+GECTI  baski dosyasi bas_on = denetlenen parca
+GECTI  baski dosyasi bas_arka = denetlenen parca
+GECTI  baski dosyasi oled_adaptor_sol = denetlenen parca
+GECTI  baski dosyasi bas_arka_izgarasiz = denetlenen parca
+GECTI  baski dosyasi penguen_kanadi_sag = denetlenen parca
+GECTI  baski dosyasi rozet = denetlenen parca
+GECTI  baski dosyasi dino_sirti = denetlenen parca
+GECTI  baski dosyasi robot_kolu_sol = denetlenen parca
+GECTI  baski dosyasi arkalik_sivri = denetlenen parca
+GECTI  baski dosyasi anten_sap_sag = denetlenen parca
+GECTI  baski dosyasi kulak_ic_sag = denetlenen parca
+GECTI  baski dosyasi kurdele = denetlenen parca
+GECTI  baski dosyasi anten_sap_sol = denetlenen parca
+GECTI  baski dosyasi robot_kolu_sag = denetlenen parca
+GECTI  baski dosyasi kulak_sol = denetlenen parca
+GECTI  baski dosyasi rozet_isaret = denetlenen parca
+GECTI  baski dosyasi kulak_sag = denetlenen parca
+GECTI  baski dosyasi penguen_kanadi_sol = denetlenen parca
+GECTI  baski dosyasi kulak_ic_sol = denetlenen parca
+GECTI  durus: 376 parca cifti, bas ortada, carpisan 0
+GECTI  pan supurmesi: 16 poz x 70 cift
+GECTI  tilt supurmesi: 9 poz x 77 cift
+GECTI  govde-bas (birlesik): 25 poz x 6 cift
+GECTI  pan durdurucu -33 derece: vida olugun ucuna dayaniyor (0.52 mm)
+GECTI  tilt durdurucu -14.5 derece: direk bas agzina dayaniyor (1.03 mm)
+GECTI  pan durdurucu +33 derece: vida olugun ucuna dayaniyor (0.52 mm)
+GECTI  tilt durdurucu +14.5 derece: direk bas agzina dayaniyor (1.10 mm)
+GECTI  bas yukari cekilince 1.7 mm sonra govde agzina dayaniyor; bu yukseklikte boynuz kolu hala yuvada (3.8 mm)
+GECTI  bas yaklasik 66 g, agirlik merkezi eksenin 6.1 mm onunde, 0.2 mm ustunde; en buyuk moment 0.04 kg.cm (SG90 anma 1,2-1,8)
+GECTI  takma pan servosu tablaya alttan
+GECTI  takma tilt servosu + boynuz brakete soldan
+GECTI  takma boyun grubu on kabuga arkadan
+GECTI  takma donen tabla direge bagliyken on kabuk
+GECTI  takma bas arka kapagi arkadan
+GECTI  takma OLED + adaptorler on kabuga arkadan
+GECTI  takma servo tablasi sasiye ustten
+GECTI  takma donen tabla boynuza ustten
+GECTI  takma on govde onden
+GECTI  takma arka govde arkadan
+GECTI  takma taban alttan
+GECTI  tornavida taban vidasi -1-1
+GECTI  tornavida servo tablasi vidasi -1-1
+GECTI  tornavida taban vidasi -1+1
+GECTI  tornavida servo tablasi vidasi -1+1
+GECTI  tornavida taban vidasi +1-1
+GECTI  tornavida servo tablasi vidasi +1-1
+GECTI  tornavida taban vidasi +1+1
+GECTI  tornavida servo tablasi vidasi +1+1
+GECTI  tornavida braket vidasi (-12,21.8)
+GECTI  tornavida braket vidasi (12,21.8)
+GECTI  tornavida braket vidasi (0.4,-21.3)
+GECTI  tornavida braket vidasi (19,-21)
+GECTI  tornavida bas arka vidasi (-26.7,-12.5)
+GECTI  tornavida bas arka vidasi (-26.7,12.5)
+GECTI  tornavida bas arka vidasi (26.7,-12.5)
+GECTI  tornavida bas arka vidasi (26.7,12.5)
+GECTI  tornavida pan kulak vidasi y=-8.5
+GECTI  tornavida pan kulak vidasi y=-8.5, servo yani
+GECTI  tornavida pan kulak vidasi y=19.3
+GECTI  tornavida pan kulak vidasi y=19.3, servo yani
+GECTI  tornavida tilt kulak vidasi y=10.5
+GECTI  tornavida tilt kulak vidasi y=10.5, servo yani
+GECTI  tornavida tilt kulak vidasi y=-17.3
+GECTI  tornavida tilt kulak vidasi y=-17.3, servo yani
+GECTI  tornavida karsi yatak vidasi
+GECTI  tornavida direk vidasi y=-6.4
+GECTI  tornavida direk vidasi y=3.4
+GECTI  bas +-12 derece egilirken flex boyna degmiyor (en yakin 0.51 mm); yandan gorunen aralik 0.49-0.92 mm
+GECTI  7 miknatis yuvasi disaridan gorunmuyor: yuzey farki en cok 0.000 mm, onde en az 0.81 mm kabuk
+GECTI  aksesuar carpismasi: 230 durum
+GECTI  kollar yuvada -120..+120 derece cevrilince govdeye degmiyor
+GECTI  dokunma alani ve mikrofon acik 
+GECTI  aksesuar agirliklari (dolu baski): arkalik 12.2 g, dino 1.1 g, kulak 1.5 g, kurdele 0.6 g, anten 1.0 g, rozet 0.9 g, kanat 1.8 g, robot kolu 1.7 g; tilt servosunda en cok 0.04 kg.cm
+
+MEKANIK DENETIM GECTI (hepsi), 59 sn

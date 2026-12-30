@@ -1,4 +1,56 @@
-# Sevimli Robot Mino v0.6.0
+# Sevimli Robot Mino
+
+## 🤖 Mino Android APK v0.9.0 — test / ön sürüm
+
+**Mino artık robot yanında olmasa da telefonunda yaşıyor!** Sanal Mino'nun ilerleyişini, oyunlarını ve ayarlarını sakla; gerçek ESP32-C3 robot bağlandığında deneyimi hangi yönde eşitleyeceğini seç.
+
+<table>
+<tr>
+<td width="65%">
+
+### [⬇ Mino Android APK v0.9.0'ı indir](https://github.com/umit-akin/Sevimli-Robot-Mino/raw/main/android/yayin/v0.9.0/Mino-Android-v0.9.0-test.apk)
+
+Android 8.0+ · Paket: com.mino.companion · Gerçek robotla profil eşitlemesi için v0.9.0 firmware ve şifreli Bluetooth gerekir.
+
+- [Güncelleme sayfası ve tüm görseller](android/yayin/v0.9.0/README.md)
+- [ESP32-C3 v0.9.0 robot yazılımı](android/yayin/v0.9.0/kaynak/Mino-ESP32-C3-v0.9.0-kaynak.zip)
+- [Android kaynak kodu](android/yayin/v0.9.0/kaynak/Mino-Android-v0.9.0-kaynak.zip)
+- [Türkçe kurulum ve kullanım](android/yayin/v0.9.0/KULLANIM_KILAVUZU.md)
+- [Teknik analiz](android/yayin/v0.9.0/raporlar/ANALIZ_RAPORU.md) · [Test raporu](android/yayin/v0.9.0/raporlar/TEST_RAPORU.md)
+- [APK SHA-256](android/yayin/v0.9.0/SHA256.txt) · [Fiziksel kabul listesi](android/yayin/v0.9.0/FIZIKSEL_TEST_LISTESI.md)
+
+**Ön sürüm:** 18/18 yazılım grubu, 29/29 yeni profil senaryosu, 15/15 ek tarayıcı senaryosu ve 4/4 ESP32 derlemesi geçti. Gerçek telefon ve fiziksel robot testi bekleniyor. Test sertifikasıyla imzalıdır.
+
+</td>
+<td align="center">
+
+<a href="https://github.com/umit-akin/Sevimli-Robot-Mino/raw/main/android/yayin/v0.9.0/Mino-Android-v0.9.0-test.apk"><img src="android/yayin/v0.9.0/gorseller/qr-apk-indir.png" width="176" alt="Mino APK indirme karekodu"></a>
+
+**Telefonla tara ve indir**
+
+</td>
+</tr>
+</table>
+
+<p align="center">
+<img src="android/yayin/v0.9.0/gorseller/01_sanal_mino.png" width="30%" alt="Sanal Mino yaşam ekranı">
+<img src="android/yayin/v0.9.0/gorseller/05_esitleme_secimi.png" width="30%" alt="İki yönlü eşitleme seçimi">
+<img src="android/yayin/v0.9.0/gorseller/06_yukleme.png" width="30%" alt="Eşitleme sırasında yükleme">
+</p>
+
+*Sanal yaşam · Aktarım seçimi · Yükleme efekti. Görseller gerçek uygulama kodu ve iki bağımsız sanal firmware ile mobil tarayıcı görünümünden alınmıştır.*
+
+### Yeni sürümü kullan
+
+1. APK'yı telefona kur; Mino robotsuz otomatik açılır ve ilerleyişini saklar.
+2. Fiziksel robot varsa v0.9.0 robot yazılımını yükle. Ayarlar'dan PIN girip Bluetooth ile bağlan.
+3. **Evet:** telefonun deneyimi robota aktarılır. **Hayır:** robot deneyimi telefona alınır. Aktarım doğrulanınca yükleme biter ve Mino uyanır gibi silkelenecek şekilde çalışır. Koparsa sanal Mino devam eder.
+
+PIN, Wi-Fi parolaları, gerçek ses örnekleri ve fiziksel kalibrasyon aktarılmaz; Wi-Fi üzerinde kalıcı profil eşitlemesi yoktur.
+
+---
+
+## Temel proje — Sevimli Robot Mino v0.6.0
 
 ESP32-C3 Super Mini ile çalışan, Türkçe konuşan, internet gerektirmeyen ve senin sesinle eğitilen masaüstü robotu. OLED gözleri var; başını çeviriyor, eğiyor ve dokunmaya tepki veriyor. Kulağı, kolu, kurdelesi mıknatısla takılıp çıkıyor.
 

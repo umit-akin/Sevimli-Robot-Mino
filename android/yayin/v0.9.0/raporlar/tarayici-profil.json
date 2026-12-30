@@ -1,0 +1,150 @@
+{
+  "environment": "Chromium mobil görünüm; gerçek WebAssembly iki bağımsız örnek; Android BLE köprü taklidi (fiziksel donanım değil)",
+  "checks": [
+    {
+      "name": "Robot olmadan otomatik sanal yaşam",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "İlk profil otomatik kaydedildi",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Sanal besleme",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Sanal ayar kaydı",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Profil değişti",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Sanal ses örnekleri yerel kaydedildi",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Yeniden açılışta sanal Mino canlandı",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Ad, ses ayarı ve tokluk soğuk başlangıçta korundu",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Sanal ses örnekleri soğuk açılışta aynı",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "İlk fiziksel bağlantı taklidinde yön seçimi soruldu",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Onaydan önce profil yazımı yok",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Yükleme animasyonu görünür",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Telefon → robot doğrulandı",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Uzaktaki bağımsız yazılım profili birebir",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Başarı animasyonu uyanışı tetikledi",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Gerçek robot deneyimi sonradan da telefona yazılıyor",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Bağlantıyı bırakınca sanal varlık devam ediyor",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Fiziksel profilden gelen ad sanalda korundu",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Yeniden bağlanınca yön tekrar soruldu",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Hayır: robot → telefon doğrulandı",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Hayır seçimi robot profilini yazmadı",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Robottan alınan kayıt sanala uygulandı",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Başarısız yazma senaryosu",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Doğrulanamayan aktarım başarı sayılmadı",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "İptalde sanala geri dönüş",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Bağlantı kopması senaryosu",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Kopunca otomatik sanala döndü",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "JS hatası yok",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Harici internet isteği yok",
+      "ok": true,
+      "detail": "0"
+    }
+  ]
+}

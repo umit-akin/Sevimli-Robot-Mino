@@ -1,0 +1,161 @@
+{
+ "ad": "2. denetim: baglanti ve calisma suresi (hepsi)",
+ "oran": 99.89,
+ "sinir": 96,
+ "gecti": true,
+ "gruplar": [
+  {
+   "ad": "Hat: 3 sn icinde baglanti",
+   "dogru": 10,
+   "toplam": 10
+  },
+  {
+   "ad": "Hat: goruntu",
+   "dogru": 4495,
+   "toplam": 4500
+  },
+  {
+   "ad": "Hat: durum ve bas",
+   "dogru": 4500,
+   "toplam": 4500
+  },
+  {
+   "ad": "Hat: kelime bilgisi kaybolsa da gelir",
+   "dogru": 10,
+   "toplam": 10
+  },
+  {
+   "ad": "Hat: olaylar eksiksiz ve sirali",
+   "dogru": 573,
+   "toplam": 573
+  },
+  {
+   "ad": "Hat: gereksiz kopma yok",
+   "dogru": 10,
+   "toplam": 10
+  },
+  {
+   "ad": "Kopma: yeniden baglaninca 2 sn icinde esit",
+   "dogru": 72,
+   "toplam": 72
+  },
+  {
+   "ad": "Kopma: kisa kopmada robot uyumaz",
+   "dogru": 36,
+   "toplam": 36
+  },
+  {
+   "ad": "Kopma: kopukken olanlar da yazilir",
+   "dogru": 36,
+   "toplam": 36
+  },
+  {
+   "ad": "Kopma: sinyal gidince beklemeye gecer (4-5,5 sn)",
+   "dogru": 24,
+   "toplam": 24
+  },
+  {
+   "ad": "Kopma: beklemede uyur, kapanmaz",
+   "dogru": 24,
+   "toplam": 24
+  },
+  {
+   "ad": "Kopma: dokununca uygulamasiz surer",
+   "dogru": 24,
+   "toplam": 24
+  },
+  {
+   "ad": "Kopma: baglaninca uyanir ve sevinir",
+   "dogru": 24,
+   "toplam": 24
+  },
+  {
+   "ad": "Kopma: kopma sirasinda dokunan varsa uyumaz",
+   "dogru": 6,
+   "toplam": 6
+  },
+  {
+   "ad": "Kopma: hizli ac-kapa sonunda bekleme",
+   "dogru": 6,
+   "toplam": 6
+  },
+  {
+   "ad": "Kopma: robot yeniden baslayinca toparlar",
+   "dogru": 12,
+   "toplam": 12
+  },
+  {
+   "ad": "Kopma: Wi-Fi kisa kesinti: uyumaz",
+   "dogru": 24,
+   "toplam": 24
+  },
+  {
+   "ad": "Kopma: Wi-Fi donunce toparlar",
+   "dogru": 30,
+   "toplam": 30
+  },
+  {
+   "ad": "Kopma: Wi-Fi gidince beklemeye gecer (8-11 sn)",
+   "dogru": 6,
+   "toplam": 6
+  },
+  {
+   "ad": "Kopma: uygulama kopmayi anlar",
+   "dogru": 6,
+   "toplam": 6
+  },
+  {
+   "ad": "Kopma: Wi-Fi uygulamadan cikis: bekleme",
+   "dogru": 6,
+   "toplam": 6
+  },
+  {
+   "ad": "Uzun: goruntu",
+   "dogru": 67280,
+   "toplam": 67280
+  },
+  {
+   "ad": "Uzun: durum ve bas",
+   "dogru": 67279,
+   "toplam": 67280
+  },
+  {
+   "ad": "Uzun: baglanti ayakta",
+   "dogru": 67280,
+   "toplam": 67280
+  },
+  {
+   "ad": "Uzun: olaylar eksiksiz ve sirali",
+   "dogru": 2129,
+   "toplam": 2129
+  },
+  {
+   "ad": "Uzun: saat tasmasi atlatildi",
+   "dogru": 3,
+   "toplam": 3
+  },
+  {
+   "ad": "Uzun: bos kalinca uyur ama bagli kalir",
+   "dogru": 3,
+   "toplam": 3
+  },
+  {
+   "ad": "Uzun: kelime bilgisi ayni",
+   "dogru": 3,
+   "toplam": 3
+  },
+  {
+   "ad": "Uzun: bozuk paket yok",
+   "dogru": 3,
+   "toplam": 3
+  }
+ ],
+ "kalanlar": [
+  "Hat: goruntu: kayipli Wi-Fi (%1) t=44600",
+  "Hat: goruntu: kayipli Wi-Fi (%1) t=71400",
+  "Hat: goruntu: kayipli Wi-Fi (%1) t=71600",
+  "Hat: goruntu: kayipli Wi-Fi (%1) t=71800",
+  "Hat: goruntu: kayipli Wi-Fi (%1) t=72000",
+  "Uzun: durum ve bas: ble@4292717296 t=148960"
+ ]
+}

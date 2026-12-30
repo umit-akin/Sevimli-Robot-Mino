@@ -1,0 +1,65 @@
+GECTI  hatasiz kopya geciyor: testler/elektronik_denetim.py
+GECTI  hatasiz kopya geciyor: testler/belge_denetimi.py
+GECTI  hatasiz kopya geciyor: testler/run_tests.py
+GECTI  yakalandi: ogrenme yine duz yuvarliyor (v0.4.1 hatasi)
+         KALDI model: model.exe hata 1
+GECTI  yakalandi: FFT sanal kismi siralamiyor
+         KALDI model: model.exe hata 1
+GECTI  yakalandi: mikrofon kaymasi atilmiyor (v0.4.1 hatasi)
+         KALDI dsp: dsp.exe hata 1
+GECTI  yakalandi: ses esigi ortama uymuyor (v0.4.1 hatasi)
+         KALDI dsp: dsp.exe hata 1
+GECTI  yakalandi: boyun gec frenliyor
+         KALDI boyun2: motion2.exe hata 1
+GECTI  yakalandi: asama 0'da servoya darbe gidiyor (v0.4.1 hatasi)
+         KALDI boyun0: motion0.exe hata 1
+GECTI  yakalandi: hareket bitince servo kesilmiyor
+         KALDI boyun1: motion1.exe hata 1
+GECTI  yakalandi: yanlis PIN bekletmiyor (v0.4.1 hatasi)
+         KALDI protokol: protokol.exe hata 1
+GECTI  yakalandi: USB CDC kilidi yok
+         KALDI cdc: -DMINO_NECK_ARMED=2
+GECTI  yakalandi: acilista goz kirpilmiyor
+         KALDI yuz: yuz.exe hata 1
+GECTI  yakalandi: dans boynun yetisemeyecegi kadar hizli
+         KALDI dans: dans.exe hata 1
+GECTI  yakalandi: uzun dokunma basiliyken uyutuyor, kapanisa sira gelmiyor
+         KALDI boyun0: motion0.exe hata 1
+GECTI  yakalandi: cevapsiz kalan soru yine de ogretiyor
+         KALDI uygulama: app.exe hata 1
+GECTI  yakalandi: kapaliyken telefon komutlari calisiyor
+         KALDI uygulama: app.exe hata 1
+GECTI  yakalandi: profil kaydinin boyutu degisti, eski ayarlar silinir
+         KALDI uygulama: g++ hata 1
+GECTI  yakalandi: SDA acilis pinine tasindi
+         KALDI  acilis (strapping) pinleri 2, 8, 9 bos
+GECTI  yakalandi: mikrofona 5 V verildi
+         KALDI  C3'e sinyal veren her modul 3,3 V'tan besleniyor (5 V'a dayanikli pin yok)
+GECTI  yakalandi: vida listesi eksik (v0.4.1 hatasi)
+         KALDI  M2x8: listede 12, montajda 13
+GECTI  yakalandi: C1 kucuk secildi
+         KALDI  C1 470 uF: 700 mA kalkis adiminda adaptor 1 ms gec kalsa bile servo gerilimi 1.49 V duser (sinir 0,75)
+GECTI  yakalandi: varsayilan yazilimda servo acik (v0.4.1 hatasi)
+         KALDI  varsayilan MINO_NECK_ARMED = 0
+GECTI  yakalandi: belgede servo delik araligi 33,4 (v0.4.1 hatasi)
+         KALDI  SG_DELIK: tablo 33,4, olculer.scad 27.8, kabul 27,2–28,4
+GECTI  yakalandi: kirik belge baglantisi
+         KALDI  19 belgede kirik yerel baglanti yok ['belgeler/YAZILIM.md -> YOK.md']
+GECTI  yakalandi: aksesuar tablosunda parca eksik
+         KALDI  16 aksesuar STL'si = aksesuarlar/README.md tablosu ['dino_sirti']
+GECTI  yakalandi: pan servosu 5,4 mm kaymis (v0.4.1 hatasi)
+         KALDI  durus servo_tablasi / REF_pan_govde: 5.00 mm  @ [-0.2 -6.4 49.9]
+GECTI  yakalandi: pan durdurucu vidasi yok
+         KALDI  pan durdurucu -33 derece: vida olugun ucuna dayaniyor (0.00 mm)
+GECTI  yakalandi: servo tablasinin yolunda kart var
+         KALDI  takma servo tablasi sasiye ustten: REF_pan_govde / REF_kartlar 6.10 mm, kayma (0, 0, 1) @ [ 0.   9.5 39.8]
+GECTI  yakalandi: STL'de delik var
+         KALDI  ag tilt_braketi: acik kenar 3, hacim 4.8 cm3, govde 1
+GECTI  yakalandi: flex boyun 1 mm yuksek, basa degiyor
+         KALDI  bas +-12 derece egilirken flex boyna degmiyor (en yakin -0.48 mm); yandan gorunen aralik -0.51--0.09 mm
+GECTI  yakalandi: kol miknatisinin yeri disaridan belli oluyor
+         KALDI  7 miknatis yuvasi disaridan gorunmuyor: yuzey farki en cok 0.203 mm, onde en az 0.81 mm kabuk
+GECTI  yakalandi: kulak kafanin icine giriyor
+         KALDI  aksesuar carpismasi: 230 durum ['kulak_sag / bas_on 0.35 mm, pan 0.0 tilt 0.0 @ [ 19.6  -4.  123. ]', 'kulak_sag / bas_arka 0.58 mm, pan 0.0 ti
+
+DENETIM SINAMASI GECTI: 30/30 hata yakalandi, 102 sn

@@ -1,0 +1,16 @@
+GECTI ekran düzeni 320×640 — {"width":320,"scroll":320,"nav":true}
+GECTI ekran düzeni 360×800 — {"width":360,"scroll":360,"nav":true}
+GECTI ekran düzeni 412×915 — {"width":412,"scroll":412,"nav":true}
+GECTI ekran düzeni 768×1024 — {"width":768,"scroll":768,"nav":true}
+GECTI ekran düzeni 844×390 — {"width":844,"scroll":844,"nav":true}
+GECTI demo bağlandı
+GECTI besleme gerçek robot durumunda tokluğu artırdı — 70 → 82
+GECTI sevme gerçek robot durumunda bağı artırdı — 27 → 30
+GECTI tahmin oyunu başladı
+GECTI erken tahmin engellendi
+GECTI bekleme sonunda tahmin sonucu üretildi
+GECTI ders başladı
+GECTI ders sonlandırıldı
+GECTI ayar adı yazma/okuma
+GECTI JS hata yok
+Toplam: 15/15

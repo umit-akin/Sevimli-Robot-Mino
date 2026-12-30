@@ -1,0 +1,24 @@
+  Bluetooth: 499 sn sanal kullanim, 278 olay, 3827 paket
+  Wi-Fi: 486 sn sanal kullanim, 276 olay, 3497 paket
+
+1. denetim: robot-uygulama tutarliligi (hepsi)
+  Wi-Fi davranis                                    142/142     %100.00
+  Bluetooth davranis                                148/148     %100.00
+  Bluetooth ekran goruntusu                        4221/4225    %99.91
+  Bluetooth yuz ifadesi                            4225/4225    %100.00
+  Bluetooth durum ve gostergeler                   4225/4225    %100.00
+  Bluetooth bas hareketi                           4225/4225    %100.00
+  Wi-Fi ekran goruntusu                            4092/4096    %99.90
+  Wi-Fi yuz ifadesi                                4096/4096    %100.00
+  Wi-Fi durum ve gostergeler                       4096/4096    %100.00
+  Wi-Fi bas hareketi                               4096/4096    %100.00
+  KALDI Bluetooth ekran goruntusu: t=7080
+  KALDI Bluetooth ekran goruntusu: t=291560
+  KALDI Wi-Fi ekran goruntusu: t=295940
+  KALDI Wi-Fi ekran goruntusu: t=296040
+  KALDI Bluetooth ekran goruntusu: t=326780
+  KALDI Bluetooth ekran goruntusu: t=333740
+  KALDI Wi-Fi ekran goruntusu: t=331240
+  KALDI Wi-Fi ekran goruntusu: t=338220
+  Basari orani (en zayif grup): %99.90
+GECTI  1. denetim: robot-uygulama tutarliligi (hepsi): %99.90 > %96

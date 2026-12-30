@@ -1,0 +1,42 @@
+  ble@0: 1.25 saat, 75997 paket, 714 olay, 7 kisa kopma, robot saati 4509185
+  ble@4292717296: 1.25 saat, 75397 paket, 695 olay, 7 kisa kopma, robot saati 2259307
+  wifi@2145233648: 1.25 saat, 0 paket, 720 olay, 0 kisa kopma, robot saati 2149742838
+
+2. denetim: baglanti ve calisma suresi (hepsi)
+  Hat: 3 sn icinde baglanti                          10/10      %100.00
+  Hat: goruntu                                     4495/4500    %99.89
+  Hat: durum ve bas                                4500/4500    %100.00
+  Hat: kelime bilgisi kaybolsa da gelir              10/10      %100.00
+  Hat: olaylar eksiksiz ve sirali                   573/573     %100.00
+  Hat: gereksiz kopma yok                            10/10      %100.00
+  Kopma: yeniden baglaninca 2 sn icinde esit         72/72      %100.00
+  Kopma: kisa kopmada robot uyumaz                   36/36      %100.00
+  Kopma: kopukken olanlar da yazilir                 36/36      %100.00
+  Kopma: sinyal gidince beklemeye gecer (4-5,5 sn)     24/24      %100.00
+  Kopma: beklemede uyur, kapanmaz                    24/24      %100.00
+  Kopma: dokununca uygulamasiz surer                 24/24      %100.00
+  Kopma: baglaninca uyanir ve sevinir                24/24      %100.00
+  Kopma: kopma sirasinda dokunan varsa uyumaz         6/6       %100.00
+  Kopma: hizli ac-kapa sonunda bekleme                6/6       %100.00
+  Kopma: robot yeniden baslayinca toparlar           12/12      %100.00
+  Kopma: Wi-Fi kisa kesinti: uyumaz                  24/24      %100.00
+  Kopma: Wi-Fi donunce toparlar                      30/30      %100.00
+  Kopma: Wi-Fi gidince beklemeye gecer (8-11 sn)      6/6       %100.00
+  Kopma: uygulama kopmayi anlar                       6/6       %100.00
+  Kopma: Wi-Fi uygulamadan cikis: bekleme             6/6       %100.00
+  Uzun: goruntu                                   67280/67280   %100.00
+  Uzun: durum ve bas                              67279/67280   %100.00
+  Uzun: baglanti ayakta                           67280/67280   %100.00
+  Uzun: olaylar eksiksiz ve sirali                 2129/2129    %100.00
+  Uzun: saat tasmasi atlatildi                        3/3       %100.00
+  Uzun: bos kalinca uyur ama bagli kalir              3/3       %100.00
+  Uzun: kelime bilgisi ayni                           3/3       %100.00
+  Uzun: bozuk paket yok                               3/3       %100.00
+  KALDI Hat: goruntu: kayipli Wi-Fi (%1) t=44600
+  KALDI Hat: goruntu: kayipli Wi-Fi (%1) t=71400
+  KALDI Hat: goruntu: kayipli Wi-Fi (%1) t=71600
+  KALDI Hat: goruntu: kayipli Wi-Fi (%1) t=71800
+  KALDI Hat: goruntu: kayipli Wi-Fi (%1) t=72000
+  KALDI Uzun: durum ve bas: ble@4292717296 t=148960
+  Basari orani (en zayif grup): %99.89
+GECTI  2. denetim: baglanti ve calisma suresi (hepsi): %99.89 > %96

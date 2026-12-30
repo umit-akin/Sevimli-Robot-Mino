@@ -1,0 +1,7 @@
+# v0.9.0 kaynak ve derleme
+
+- ESP32-C3 için kaynak arşivini aç. Arduino IDE 2'de MINO_C3.ino dosyasını aç; kart, Flash/Partition, kütüphane ve bağlantı aşamaları için arşivdeki belgeler/YAZILIM.md belgesini kullan. PIN ve AP parolasını kendi bilgisayarında net_secrets.example.h örneğinden net_secrets.h oluşturup belirle; hiçbir zaman depoya yükleme. Eski firmware v0.8 canlı kontrolü destekler, yeni profil protokolü için v0.9.0 gerekir.
+- Android kaynak arşivi android/ dizinini ve Emscripten 3.1.74 ile üretilmiş sanal_mino.js asset'ini içerir. JDK 17, Gradle 8.9, Android SDK 35 ve Android Gradle Plugin 8.7.3 ile android dizininden gradle assembleDebug veya gradle assembleRelease çalıştır. Sonuç deneme imzalıdır; farklı anahtarla imzalanan eski APK'nın üzerine yüklenmeyebilir.
+- Bütün yazılım/test kaynak arşivinde testler, firmware, Android, sahte kart, sesler ve yardımcı araçlar vardır. Python 3, g++ ve Node.js ile python testler/run_tests.py çalıştır. Uzun denetimler için belgeler/ESITLEME.md; Arduino gerçek derleme denetimi için python testler/derleme_denetimi.py. GitHub Actions .github/workflows/apk.yml WASM üretim parametrelerini içerir.
+- Bu yayın APK'sı AGP ağ bağımlılığı erişim sorunu nedeniyle resmi Android SDK 35 aapt2 + JDK 17 javac + D8 + zipalign + apksigner ile oluşturuldu. İmzalama v2/v3 ve ZIP bütünlüğü kontrol edildi. Kullanıcının yayın anahtarı paylaşılmadığı için test anahtarı kullanılmıştır; özel anahtar arşivlerde yoktur.
+- Fiziksel servo, güç, mikrofon ve telefon testi için FIZIKSEL_TEST_LISTESI.md kullan.

@@ -1,0 +1,68 @@
+{
+ "ad": "1. denetim: robot-uygulama tutarliligi (hepsi)",
+ "oran": 99.9,
+ "sinir": 96,
+ "gecti": true,
+ "gruplar": [
+  {
+   "ad": "Wi-Fi davranis",
+   "dogru": 142,
+   "toplam": 142
+  },
+  {
+   "ad": "Bluetooth davranis",
+   "dogru": 148,
+   "toplam": 148
+  },
+  {
+   "ad": "Bluetooth ekran goruntusu",
+   "dogru": 4221,
+   "toplam": 4225
+  },
+  {
+   "ad": "Bluetooth yuz ifadesi",
+   "dogru": 4225,
+   "toplam": 4225
+  },
+  {
+   "ad": "Bluetooth durum ve gostergeler",
+   "dogru": 4225,
+   "toplam": 4225
+  },
+  {
+   "ad": "Bluetooth bas hareketi",
+   "dogru": 4225,
+   "toplam": 4225
+  },
+  {
+   "ad": "Wi-Fi ekran goruntusu",
+   "dogru": 4092,
+   "toplam": 4096
+  },
+  {
+   "ad": "Wi-Fi yuz ifadesi",
+   "dogru": 4096,
+   "toplam": 4096
+  },
+  {
+   "ad": "Wi-Fi durum ve gostergeler",
+   "dogru": 4096,
+   "toplam": 4096
+  },
+  {
+   "ad": "Wi-Fi bas hareketi",
+   "dogru": 4096,
+   "toplam": 4096
+  }
+ ],
+ "kalanlar": [
+  "Bluetooth ekran goruntusu: t=7080",
+  "Bluetooth ekran goruntusu: t=291560",
+  "Wi-Fi ekran goruntusu: t=295940",
+  "Wi-Fi ekran goruntusu: t=296040",
+  "Bluetooth ekran goruntusu: t=326780",
+  "Bluetooth ekran goruntusu: t=333740",
+  "Wi-Fi ekran goruntusu: t=331240",
+  "Wi-Fi ekran goruntusu: t=338220"
+ ]
+}

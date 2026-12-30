@@ -1,0 +1,75 @@
+GECTI  config.h: 10 islev, 10 ayri GPIO {'SDA': 4, 'SCL': 5, 'BCLK': 6, 'WS': 7, 'MIC': 3, 'AMP': 10, 'TOUCH': 1, 'PAN': 0, 'TILT': 20, 'HAPTIC': 21}
+GECTI  butun pinler Super Mini kartinda disari cikiyor
+GECTI  acilis (strapping) pinleri 2, 8, 9 bos
+GECTI  USB pinleri 18, 19 bos
+GECTI  JA-3 BCLK: baglanti.csv GPIO6 = config.h BCLK
+GECTI  JA-4 WS: baglanti.csv GPIO7 = config.h WS
+GECTI  JA-5 AMP_DIN: baglanti.csv GPIO10 = config.h AMP
+GECTI  JH1-3 SDA: baglanti.csv GPIO4 = config.h SDA
+GECTI  JH1-4 SCL: baglanti.csv GPIO5 = config.h SCL
+GECTI  JH1-5 TOUCH: baglanti.csv GPIO1 = config.h TOUCH
+GECTI  JH2-2 BCLK: baglanti.csv GPIO6 = config.h BCLK
+GECTI  JH2-3 WS: baglanti.csv GPIO7 = config.h WS
+GECTI  JH2-4 MIC_SD: baglanti.csv GPIO3 = config.h MIC
+GECTI  JP-3 PAN: baglanti.csv GPIO0 = config.h PAN
+GECTI  JT-3 TILT: baglanti.csv GPIO20 = config.h TILT
+GECTI  JV-1 TITRESIM: baglanti.csv GPIO21 = config.h HAPTIC
+GECTI  config.h'deki her pin baglanti listesinde var
+GECTI  bir GPIO iki farkli hatta kullanilmiyor
+GECTI  GPIO20/21 (UART0) kullanan yapi USB CDC kapaliyken derlenmiyor
+GECTI  C3'e sinyal veren her modul 3,3 V'tan besleniyor (5 V'a dayanikli pin yok)
+GECTI  bu modullere 5 V gitmiyor
+GECTI  J1: uclar sirali (2)
+GECTI  J1: kendi GND ucu var
+GECTI  JC: uclar sirali (2)
+GECTI  JC: kendi GND ucu var
+GECTI  JA: uclar sirali (5)
+GECTI  JA: kendi GND ucu var
+GECTI  JH1: uclar sirali (5)
+GECTI  JH1: kendi GND ucu var
+GECTI  JH2: uclar sirali (4)
+GECTI  JH2: kendi GND ucu var
+GECTI  JP: uclar sirali (3)
+GECTI  JP: kendi GND ucu var
+GECTI  JT: uclar sirali (3)
+GECTI  JT: kendi GND ucu var
+GECTI  JS: uclar sirali (2)
+GECTI  JV: uclar sirali (1)
+GECTI  hoparlor uclari GND'ye bagli degil
+GECTI  servo ve amplifikator C3 uzerinden beslenmiyor
+GECTI  boyundan gecen 12 tel: 14.4 mm2, acikligin %22'i (sinir %45)
+GECTI  adaptor 3000 mA: tipik 457 mA, hepsi ayni anda tepe 2483 mA (%15 pay birakiyor)
+GECTI  F1 servo dali: tipik 240 mA < tutma 1100; iki servo kilitli 1400 mA > tutma, uzarsa keser
+GECTI  F2 elektronik dali: tepe 1083 mA <= tutma 1100 mA
+GECTI  C3 5V ucu en kotu 4.20 V: 3,3 V regulatore 0.90 V pay (gereken yaklasik 0,3 V)
+GECTI  C3 kartindaki 3,3 V regulator: 383 mA <= 500 mA (kart uretimine gore degisir)
+GECTI  C1 1000 uF: 700 mA kalkis adiminda adaptor 1 ms gec kalsa bile servo gerilimi 0.70 V duser (sinir 0,75)
+GECTI  malzeme listesinde var: ESP32-C3
+GECTI  malzeme listesinde var: OLED
+GECTI  malzeme listesinde var: INMP441
+GECTI  malzeme listesinde var: MAX98357A
+GECTI  malzeme listesinde var: TTP223
+GECTI  malzeme listesinde var: SG90
+GECTI  malzeme listesinde var: hoparlor
+GECTI  malzeme listesinde var: adaptor
+GECTI  malzeme listesinde var: PTC
+GECTI  malzeme listesinde var: Schottky
+GECTI  malzeme listesinde var: 47 kohm
+GECTI  malzeme listesinde var: 100 kohm
+GECTI  malzeme listesinde var: M2x20
+GECTI  malzeme listesinde var: M2x10
+GECTI  malzeme listesinde var: M2x8
+GECTI  malzeme listesinde var: M2x6
+GECTI  malzeme listesinde var: somun
+GECTI  malzeme listesinde var: kopuk bant
+GECTI  malzeme listesinde var: kaucuk ayak
+GECTI  M2x20: listede 4, montajda 4
+GECTI  M2x10: listede 5, montajda 5
+GECTI  M2x8: listede 13, montajda 13
+GECTI  M2x6: listede 16, montajda 16
+GECTI  M2 somun: listede 4, montajda 4
+GECTI  SG90 mikro servo (180 derece): listede 2, montajda 2
+GECTI  PTC sigorta (F1, F2): listede 2, montajda 2
+GECTI  semadaki parca kodlari listede var: ['C1', 'C2', 'C4', 'D1', 'D2', 'F1', 'F2', 'Q1', 'R1', 'R2', 'R3', 'R4']
+
+ELEKTRONIK DENETIM GECTI
