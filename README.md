@@ -23,6 +23,10 @@ ESP32-C3 Super Mini ile çalışan, Türkçe konuşan, internet gerektirmeyen ve
 
 Yazılım ve elektronik v0.5.1 ile aynı.
 
+## İsteğe bağlı güncellemeler
+
+- [Kayar boyun — Rev4](guncellemeler/kayar-boyun-rev4/README.md): v0.5.1 tabanlı deneysel, tek parça manşetli alternatif mekanizma; STL, firmware, yamalar, montaj kılavuzu ve animasyon. Ana v0.6.0 flex boyun ve mıknatıslı aksesuar tasarımının yerine otomatik olarak geçmez; yalnızca ayrı bir çalışma kopyasında uygulanır.
+
 ## Nereden başlamalı
 
 1. [Malzeme listesi](elektronik/malzemeler.csv): önce servoları al, ölçmeden büyük parça basma.
