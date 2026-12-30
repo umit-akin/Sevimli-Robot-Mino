@@ -1,6 +1,6 @@
 'use strict';
 /* Android v0.9.2 test APK üzerinde Wi-Fi HTTP denemesi: kurulu APK, emulator icinden bilgisayardaki sanal robota (gercek robot yazilimi) yerel Wi-Fi hattiyla baglanir.
-   Dokunuslar adb ile parmakla yapilir gibi yollanir, sonuc robotun kendisinden okunur. Ekran goruntuleri de buradan cikar.
+   Dugmeler WebView icinde tetiklenir; bas dokunusu CDP dokunma olayi ile gonderilir; sonuc robotun kendisinden okunur. Ekran goruntuleri de buradan cikar.
 
    Kullanim: node testler/esitleme/telefon_testi.js APK SANAL_MINO_PROGRAMI GORUNTU_KLASORU
    Gerekenler: calisan bir emulator, adb, python3, Node 22 (yerlesik WebSocket). */
@@ -21,13 +21,21 @@ class Page {                                                  // WebView'a bagla
     const p = new Page(); p.ws = new WebSocket(t.webSocketDebuggerUrl.replace(/^ws:\/\/[^/]*/, 'ws://127.0.0.1:9333')); p.wait = new Map(); p.id = 0; p.ws.onmessage = e => { const m = JSON.parse(e.data), f = p.wait.get(m.id); if (f) { p.wait.delete(m.id); f(m); } };
     await new Promise((ok, no) => { p.ws.onopen = ok; p.ws.onerror = () => no(new Error('WebView')); }); return p;
   }
-  eval(js) { return new Promise((ok, no) => { const id = ++this.id, t = setTimeout(() => no(new Error('zaman asimi: ' + js)), 8000); this.wait.set(id, m => { clearTimeout(t); const r = m.result; if (!r || r.exceptionDetails) no(new Error(JSON.stringify(m).slice(0, 300))); else ok(r.result.value); }); this.ws.send(JSON.stringify({ id: id, method: 'Runtime.evaluate', params: { expression: js, awaitPromise: true, returnByValue: true } })); }); }
+  call(method,params) { return new Promise((ok,no)=>{ const id=++this.id,t=setTimeout(()=>no(Error('zaman asimi: '+method)),8000);this.wait.set(id,m=>{clearTimeout(t);if(m.error||!m.result||m.result.exceptionDetails)no(Error(JSON.stringify(m).slice(0,500)));else ok(m.result);});this.ws.send(JSON.stringify({id,method,params})); }); }
+  async eval(js){const r=await this.call('Runtime.evaluate',{expression:js,awaitPromise:true,returnByValue:true});return r.result.value;}
 }
 const js = s => page.eval(s);
-async function spot(sel) {                                    // ogenin ekrandaki gercek yeri (piksel); Android 15'te sayfa ekranin tamamini kaplar
-  const r = await js('(()=>{const e=document.querySelector(' + JSON.stringify(sel) + ');e.scrollIntoView({block:"center"});const r=e.getBoundingClientRect(),k=devicePixelRatio;return [(r.left+r.width/2)*k,(r.top+r.height/2)*k,r.width*k,r.height*k]})()'); return r.map(Math.round);
+async function tap(sel) { // WebView CSS pixels, Android status/navigation bar offset is intentionally excluded.
+  const q=JSON.stringify(sel);
+  if(sel!=='#head'){
+    await js('(()=>{const e=document.querySelector('+q+');if(!e||!e.getClientRects().length)throw Error("Dugme gorunmuyor: "+'+q+');e.scrollIntoView({block:"center",behavior:"instant"});e.click()})()');
+  }else{
+    const [x,y]=await js('(()=>{const e=document.querySelector('+q+');e.scrollIntoView({block:"center",behavior:"instant"});const r=e.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]})()');
+    await page.call('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]}); await sleep(90);
+    await page.call('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  }
+  await sleep(200);
 }
-async function tap(sel) { const [x, y] = await spot(sel); await sleep(80); adb('shell', 'input', 'tap', String(x), String(y)); }
 const shot = n => { if (shots) { fs.mkdirSync(shots, { recursive: true }); fs.writeFileSync(path.join(shots, n + '.png'), execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 1 << 26 })); } };
 const start = () => adb('shell', 'am', 'start', '-W', '-n', PKG + '/.MainActivity');
 const heads = async () => +(await js('MinoTest.mirror.last===null?-1:MinoTest.mirror.last'));
@@ -40,8 +48,11 @@ const heads = async () => +(await js('MinoTest.mirror.last===null?-1:MinoTest.mi
     page=await until(()=>Page.open(),35000,700);must('Android APK açıldı',page);
     must('APK gerçek sürümü 0.9.2',await js('MinoNative.version()')==='0.9.2');
     must('Gömülü Sanal Mino çalışıyor',await until(()=>js('MinoTest.stage==="on"&&MinoTest.kind==="demo"'),30000));
-    must('Aksesuar sayfası',await js('!!document.querySelector("nav [data-page=aksesuar]")'));await tap('nav [data-page="aksesuar"]');await tap('[data-acc-top="ears"]');
+    must('Aksesuar sayfası',await js('!!document.querySelector("nav [data-page=aksesuar]")'));await tap('nav [data-page="aksesuar"]');must('Aksesuar bölümü görünür',await js('!document.getElementById("p-aksesuar").hidden'));await tap('[data-acc-top="ears"]');
     must('Kedi kulağı seçildi',await js('document.querySelector("[data-acc-top=ears]").getAttribute("aria-pressed")==="true"'));shot('01_aksesuar');
+    await tap('[data-acc-top="antenna"]');must('Anten seçildi',await js('document.querySelector("[data-acc-top=antenna]").getAttribute("aria-pressed")==="true"'));shot('01b_anten');
+    await tap('[data-acc-top="hat"]');must('Şapka seçildi',await js('document.querySelector("[data-acc-top=hat]").getAttribute("aria-pressed")==="true"'));shot('01c_sapka');await tap("#acc-bow");must("Kurdele seçildi",await js('document.getElementById("acc-bow").getAttribute("aria-pressed")==="true"'));shot('01d_kurdele');
+    await tap('[data-acc-top="ears"]');
     await tap('nav [data-page="ayar"]');
     must('GitHub kontrol düğmesi mevcut',await js('!!document.getElementById("update-check")'));shot('02_guncelleme');
     await js('(()=>{document.getElementById("pin2").value="246813";document.getElementById("ip").value="10.0.2.2:'+PORT+'"})()');
