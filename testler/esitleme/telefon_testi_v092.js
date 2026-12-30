@@ -31,7 +31,7 @@ async function tap(sel) { const [x, y] = await spot(sel); await sleep(80); adb('
 const shot = n => { if (shots) { fs.mkdirSync(shots, { recursive: true }); fs.writeFileSync(path.join(shots, n + '.png'), execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 1 << 26 })); } };
 const start = () => adb('shell', 'am', 'start', '-W', '-n', PKG + '/.MainActivity');
 const heads = async () => +(await js('MinoTest.mirror.last===null?-1:MinoTest.mirror.last'));
-const same = () => until(async () => {
+(async () => {
   const server = spawn('python3',[path.join(root,'araclar/sanal_sunucu.py'),exe,'--port',String(PORT)],{stdio:['ignore','inherit','inherit']});
   const must = (name,ok,more) => {check(name,ok,more);if(!ok)throw Error(name);};
   try{

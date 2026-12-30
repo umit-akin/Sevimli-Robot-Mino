@@ -133,6 +133,7 @@ jobs:
           disable-animations: true
           script: |
             node testler/esitleme/telefon_testi_v092.js cikti/deneme.apk ./sanal goruntuler
+            test -s goruntuler/sonuc.json
             adb uninstall com.mino.companion
             adb install cikti/Mino-Apk-Android-v*.apk
             adb shell am start -W -n com.mino.companion/.MainActivity
