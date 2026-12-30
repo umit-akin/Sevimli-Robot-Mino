@@ -1,5 +1,79 @@
 # Değişiklikler
 
+## v0.9.2 — Android kaynak test yaması
+- Aksesuar kütüphanesi: kedi kulakları, anten, şapka (sanal), kurdele, sivri arkalık/dino sırtı ve renk; cihazda kalıcı seçim.
+- Açılış/ön plan ve elle GitHub Releases kontrolü, yeni sürüm uyarısı, test sürümü ve APK varlığı ayrımı.
+- Elle indirilen APK için HTTPS/GitHub yönlendirme sınırı, boyut, varsa SHA-256, paket, sürüm ve imza denetimi; Android kurulum onayı.
+- İndirme sırasında titreşim, doğrulamada ve kurulumdan sonraki açılışta sevinç dönüşü; gerçek robot profili/firmware değişmez.
+- GitHub Actions: yeni kontroller ve isteğe bağlı kalıcı özel imza.
+
+## v0.9.1 — 30.12.2026 (ayrı test yaması)
+
+- UTF-8, tamsayı sınırları, profil ve yerel IP/port doğrulamaları sıkılaştırıldı.
+- ESP32 profil, pet ve öğrenme kayıtlarını iki dönüşümlü CRC32 yuvasında tek bir nesil olarak yazar. NVS yazımı doğrulanmadan aktarım başarılı sayılmaz. İlk açılışta eski kayıt biçiminden okuma sürer; eski firmware’e dönüş güncel kayıtları kaybettirebilir.
+- Android profil istek kimliği, GATT işlem/kuyruk sınırları, ağ isteği ve yanıt boyutu sınırı, HTTPS erişim anahtarı, yönlendirme yasağı ve yaşam döngüsü korumaları.
+- Bozuk kayıt, kesilen yazma, gecikmiş yanıt, düşük MTU ve arka plan dönüşü senaryoları eklendi.
+- Sanal OLED’in kutu harfleri yerine gerçek Adafruit GFX klasik bitmap fontu eklendi (BSD lisansı kaynakta ve APK içinde).
+- Fiziksel kabul testleri yapılmadı; v0.9.1 henüz GitHub’da yayımlanmadı.
+
+## v0.9.0 — 30.12.2026 (test/ön sürüm)
+
+- Sanal Mino otomatik başlar, deneyim ve ayarları ile ayrı sanal ses modelini cihazda saklar.
+- Şifreli BLE profil aktarımı: Evet → telefon-robot, Hayır → robot-telefon; aktarım doğrulaması, iptal ve kopmada sanala dönüş.
+- Android ve OLED yükleme animasyonu; başarıdan sonra güvenli eksende uyanış/silkeleme.
+- PIN, Wi-Fi parolası, gerçek ses örnekleri ve kalibrasyon aktarılmaz.
+- Oyun tahmini 1200 ms kabul beklemesi. Fiziksel telefon ve robot kabul testi henüz yapılmadı.
+
+## v0.8.0 — 29.12.2026
+
+Bilgisayardaki denetimlerden geçti; gerçek robot ve gerçek telefon testi yapılmadı.
+
+**Yeni**
+- Robot ile uygulama eşzamanlı: robotun ekran görüntüsü, baş açısı, durumu ve olayları canlı gider ([ESITLEME.md](belgeler/ESITLEME.md)). Neden yüz uygulamada yeniden çizilmiyor: iki ayrı çizim zamanla birbirinden ayrılırdı.
+- Android uygulaması baştan yazıldı: üstte yalnız Mino'nun başı, dokunma ve okşama, sesli komutların yazısı, konuşma dökümü, ders sayfası, kendiliğinden yeniden bağlanma.
+- Uygulama bağlanınca simge ve sevinme; çıkınca veya kopunca uyku efektiyle bekleme; başına dokununca uygulamasız devam.
+- Sanal Mino: uygulamayı robotsuz, robotun gerçek yazılımıyla deneme (`testler/sanal_mino.cpp`, `araclar/sanal_sunucu.py`).
+- Eşitlik denetimleri (`testler/esitleme`): tutarlılık, bağlantı, çalışma süresi.
+
+**Değişen**
+- Bluetooth'ta canlı yayın özelliği (`2204`), Wi-Fi'de `/live`. Eski v0.3 uygulaması çalışmaya devam eder.
+- Android: eski tarama zamanlayıcısının yeni taramayı durdurması ve Android 15'te üst satırın saatle çakışması düzeltildi.
+
+**Uyumluluk**
+- Öğretilmiş sesler, profil ve kayıtlar değişmedi. Parçalar ve kablolama v0.6.0 ile aynı.
+
+**Denetimler**
+- Yazılım 17/17 grup; dört yapılı ESP32-C3 derlemesi uyarısız; tutarlılık %99,90, bağlantı %99,89, kopma ve çalışma süresi %100 (en zayıf gruplar). Bilerek konan 30 + 14 hatanın hepsi yakalandı.
+
+## v0.7.0 — 29.12.2026
+
+Bilgisayardaki denetimlerden geçti; gerçek donanım testi yapılmadı.
+
+**Yeni**
+- Açılış sahnesi: gözler aralanır, etrafa bakar, göz kırpar, merhaba der. Kapanış sahnesi: üzgün yüz, gözyaşı, ekranda sallanan el, veda melodisi. Neden: istenen açılış ve kapanış.
+- Vedalı kapanış ("yumuşak kapanış"): 4 saniye dokunma, menü, `off` veya Wi-Fi sayfası. Bilgiler sahneden önce kaydedilir. Neden derin uyku değil: adaptörlü robotta kazanç az, USB ve telefon bağlantısı koparıyor.
+- 26 yüz ifadesi (önce 11), aralarında yumuşak geçiş, Türkçe harfli ekran yazıları.
+- Sekiz dans, her biri kendi melodisiyle. Mino beğenilen dansı daha sık seçer.
+- Ders, sınav, "Bunu mu dedin?" sorusu, son örneği geri alma ve seviye. Neden: öğretmek için bilgisayar ve seri komut gerekiyordu.
+- Dokunmayla menü (3 dokunuş).
+- Komutlar: `lesson`, `quiz`, `undo`, `ask`, `dance`, `face`, `menu`, `off`, `on`; telefondan `dance1`–`dance8`, `faces`, `off`.
+
+**Değişen**
+- Uzun dokunma artık parmak kalkınca uyutur; tutmaya devam edersen kapanır.
+- Boyun, ekran çizimi yüzünden kaçan adımları telafi eder. Eski yazılımda baş, müziğin gerisinde kalırdı.
+- Ders, dans ve menüden hemen sonra kendiliğinden kıpırdamaz. Neden: baş oynarken mikrofon kapalı, ilk söz kaçıyordu.
+- `forget` de `undo` ile geri alınabilir.
+
+**Uyumluluk**
+- Öğretilmiş sesler, profil ve evcil hayvan durumu korunur; yeni bilgiler ayrı bir kayıttadır. Boyut değişirse derleme durur.
+- 20 baytlık durum metni değişmedi; eski telefon uygulaması çalışır.
+
+**Denetimler**
+- Yeni gruplar: yüz, dans, öğrenme ve programın tamamı (sahte kart, sanal saat, 900 rastgele işlem; 24,8 ve 49,7 günlük saat taşmasında da). Denetim sınamasına altı yeni hata eklendi.
+- `araclar/yuz_gorsel.py` ekran resimlerini robottaki kodla çizer.
+
+Parçalar, kablolama ve Android uygulaması v0.6.0 ile aynı.
+
 ## v0.6.0 — 29.12.2026
 
 Bilgisayardaki denetimlerden geçti; baskı ve gerçek donanım testi yapılmadı.

@@ -1,6 +1,43 @@
 # Mino'ya kelime öğretmek
 
-## Robotun üzerinde (internet gerekmez)
+Kısaca: Mino ekranda ne söyleyeceğini yazar, sen söylersin, o da öğrenir. Bilgisayar ve internet gerekmez.
+
+## En kolay yol: ders
+
+1. Mino'ya **3 kez dokun**, menüde DERS yazarken **2 kez dokun**. (Seri portta `lesson`.)
+2. İlk derste 5 kez "RASTGELE KELİME" ister: her seferinde komut olmayan farklı bir kelime söyle (masa, kapı, bugün...). Mino böylece komut olmayan sesi ayırt eder.
+3. Sonra üç kelimeyi üçer kez ister. Kelimeyi 15–40 cm'den, bir kez ve 1 saniyeden kısa söyle. Kelimenin altındaki çubuk kalan süreyi gösterir.
+4. Ders **sınavla** biter: 6 soru, sonunda yüzde ve seviye. Yanlış bildiği sesten de biraz öğrenir.
+5. Sonraki dersi Mino seçer: önce hiç bilmediği, sonra sınavda karıştırdığı, sonra az örnekli kelimeler. Beş ders 13 komutun hepsini tamamlar.
+
+Derste 1 dokunuş kelimeyi geçer, 2 dokunuş son örneği siler, uzun dokunuş dersi bitirir. İki kez süre dolarsa ders kendiliğinden biter. Kelime bitince kaydedilir; yarım kalan da kaybolmaz.
+
+Kelime bir öncekine hiç benzemezse "FARKLI GELDİ" der ve bir kez daha ister; aynı sesi tekrar edersen kabul eder. "DAHA YÜKSEK SESLE" veya "DAHA ALÇAK SESLE" yazarsa ona uy.
+
+Tek kelime çalışmak için `lesson kalp`, yalnız sınav için menüden SINAV veya `quiz`.
+
+## Kullanırken öğrenme
+
+Mino bir sesi tanıdı ama emin olamadıysa ekranda **"BUNU MU DEDİN?"** diye sorar:
+
+- **1 dokunuş evet:** o sesten öğrenir ve komutu yapar.
+- **2 dokunuş hayır:** varsa ikinci tahminini sorar; hiçbir şey öğrenmez.
+- **Dokunmazsan** 6 saniye sonra soru kapanır, hiçbir şey öğrenmez.
+
+En sık 45 saniyede bir sorar; iki soru cevapsız kalırsa 10 dakika susar. Yanlışlıkla "evet" dersen `undo` yaz. Onaylanan ses eski örneklerin yanında az ağırlık taşır, bu yüzden birkaç yanlış onay kelimeyi bozmaz. Soru istemezsen `ask off`.
+
+## Seviye
+
+| Seviye | Koşul |
+|---|---|
+| BEBEK | Başlangıç |
+| ÇOCUK | 3 komut öğrenildi |
+| GENÇ | 7 komut |
+| USTA | 12 komut ve sınavda en az %70 |
+
+Seviye yalnız göstergedir, hiçbir özelliği kilitlemez.
+
+## Seri monitörden, elle
 
 1. Seri monitörde `mic` yaz. İki yuvadan birinde ses görünmeli.
 2. `rms` yaz, konuş ve sus. Konuşurken `rms` değeri `esik` değerinin belirgin üstüne çıkmalı. Eşik oda gürültüsüne kendisi uyar; elle ayar gerekirse `vad 220` gibi bir taban değer ver.
@@ -18,14 +55,14 @@ Her etiket için öğretmede kullanmadığın 10 denemeyle doğruluğu say. Ayr�
 |---|---|---|
 | Merhaba | `merhaba` | Mutlu göz, baş sallama, bağ +1 |
 | Kırp | `gozkirp` | Göz kırpma |
-| Gülümse | `gulumse` | Mutlu göz |
+| Gülümse | `gulumse` | Kahkaha |
 | Üzül | `uzul` | Üzgün göz |
 | Şaşır | `sasir` | Büyük göz |
 | Uyu / Uyan | `uyu`, `uyan` | Uyku, uyanma |
-| Dans | `dans` | Baş dansı |
+| Dans | `dans` | 8 danstan biri; hangisini sevdiğini öğrenir |
 | Kalp | `kalp` | Kalp göz, bağ +1 |
 | Nasılsın | `nasilsin` | Bağa göre ifade |
-| Aferin | `aferin` | Sevgi, bağ +5 |
+| Aferin | `aferin` | Yıldız göz, bağ +5; danstan hemen sonra o dansı daha çok sever |
 | Dur | `dur` | Hareketi keser, bağ −1 |
 | Senin kelimen | `ozel1`, `ozel2` | `map ozel1 dans` ile seçtiğin tepki |
 | Hey Mino | `hey` | Uykudan uyandırır |

@@ -28,27 +28,84 @@
 | `PAN_TRIM_US`, `TILT_TRIM_US` | 0 | Baş tam ortada durmuyorsa |
 | `PAN_REVERSE`, `TILT_REVERSE` | false | Yön tersse |
 | `MIC_LEFT` | 0 | `mic` komutu "diğer yuvada" derse 1 |
+| `HOLD_SLEEP_MS` | 850 | Uyutmak için en kısa dokunma süresi (ms) |
+| `HOLD_OFF_MS` | 4000 | Kapatmak için dokunma süresi (ms) |
 
 Hatalı bir değer (örneğin sınırı aşan açı) derleme sırasında reddedilir.
 
 Bluetooth ve Wi-Fi için `net_secrets.example.h` dosyasını aynı klasörde `net_secrets.h` adıyla kopyala, 6 haneli PIN ve en az 12 karakterli AP parolası yaz. Bu dosya yoksa radyo hiç açılmaz. Dosyayı kimseyle paylaşma.
 
+## Açılış ve kapanış
+
+- **Açılış:** adaptör takılınca gözler aralanır, etrafa bakar, **göz kırpar** ve "Merhaba, ben Mino" der. Dokunursan sahne kısalır.
+- **Kapanış:** Mino'ya 4 saniye dokun (veya menüden KAPAT, seri portta `off`, Wi-Fi sayfasında "Kapat"). Önce bilgiler kaydedilir, sonra üzgün yüz, gözyaşı ve ekranda **sallanan el** görünür, ekran kapanır. Veda sırasında dokunursan vazgeçer.
+- Kapalıyken ekran, ses, mikrofon ve servolar durur; kart uyanık kalır ve az akım çeker. Tek dokunuş, `on` veya telefondaki "Uyan" yeniden açar.
+- **Adaptörü çekersen veda oynamaz**, çünkü o anda enerji kesilir. Önce kapat, sonra fişi çek.
+- El ekranda sallanır. Kolların motoru yoktur; başı yavaşça iki yana gider.
+
+## Dokunma
+
+| Dokunuş | Normalde | Menüde | Derste | "Bunu mu dedin?" sorusunda |
+|---|---|---|---|---|
+| 1 | Sevinir | Sonraki | Kelimeyi geç | Evet |
+| 2 | Âşık olur, bağ artar | Seç | Son örneği geri al | Hayır |
+| 3 | Menüyü açar | Kapat | – | – |
+| Uzun (1–4 sn) | Bırakınca uyur | Kapat | Dersi bitir | Soruyu kapat |
+| 4 sn | Veda edip kapanır | Aynı | Kaydedip kapanır | Aynı |
+
+Uzun basarken ekran, bırakınca ne olacağını ve kapanmaya ne kadar kaldığını gösterir. Ara vermeden 6 kez okşarsan başı döner. Dans ederken dokunmak dansı durdurur.
+
+Menü: DERS, SINAV, DANS, YÜZLER, SES, KAPAT, ÇIK. 8 saniye dokunmazsan kapanır.
+
+![Ekran kartları](resimler/ekran_kartlari.png)
+
+## Uygulama ve bekleme
+
+Telefon uygulaması bağlanınca bağlantı simgesi çıkar, Mino sevinir; sağ altta küçük telefon simgesi yanık kalır. Uygulamadan çıkınca veya bağlantı kopunca **bekleme**ye geçer: esner, uyur. Başına dokununca uygulamasız yaşamaya devam eder. Ayrıntı: [ESITLEME.md](ESITLEME.md).
+
+## Yüz ifadeleri
+
+26 ifade var; hepsini görmek için menüden YÜZLER'i seç veya `face tour` yaz. Tek ifade: `face kizgin`. Resim robottaki kodla bilgisayarda çizildi.
+
+![Yüz ifadeleri](resimler/yuz_ifadeleri.png)
+
+## Danslar
+
+| Ad | Hareket |
+|---|---|
+| `sallan` | Yumuşak sağa sola |
+| `robot` | Kesik kesik, köşeli |
+| `disko` | Güneş gözlüğüyle hızlı çapraz |
+| `vals` | Üç vuruşlu daire |
+| `halay` | Omuz omuza adım, gülerek |
+| `horon` | Hızlı ve küçük titreme |
+| `yilan` | Geniş ve kıvrılan |
+| `serbest` | Her seferinde farklı |
+
+Dans en çok 7 saniye sürer, kendi melodisi vardır. **Mino neyi sevdiğini öğrenir:** dans bittikten sonraki 6 saniyede okşarsan veya "aferin" dersen o dansı daha sık seçer, dansı yarıda kesersen daha az. Servolar kapalıyken (`MINO_NECK_ARMED` 0) yüz ve müzik yine oynar. Melodiler bu proje için yazıldı.
+
 ## Seri komutlar
 
 | Komut | İşlev |
 |---|---|
-| `help`, `stats` | Yardım; sahip, bağ, bellek ve öğrenilen örnek sayıları |
+| `help`, `stats` | Yardım; sahip, bağ, bellek, seviye, öğrenilen örnek ve dans beğenisi sayıları |
 | `mic` | Mikrofonun hangi yuvada ses verdiğini gösterir |
 | `rms` | Ses düzeyi, gürültü tabanı ve eşiği sürekli yazar; tekrar yazınca durur |
 | `neck status` / `neck center` | Boyun durumu / ortaya al |
 | `neck jog TILT PAN` | Derece olarak tek hareket, 1,5 sn sonra ortaya döner. Yalnız USB'den |
 | `cmd ETİKET` | Tepkiyi ses olmadan dener: `cmd kalp` |
 | `teach ETİKET`, `cancel`, `forget ETİKET` | Bir ses örneği öğret, vazgeç, unuttur |
+| `lesson`, `lesson ETİKET`, `quiz` | Ekranda yönlendirmeli ders, tek kelime dersi, sınav ([EGITIM.md](EGITIM.md)) |
+| `undo` | Son öğrenilen örneği veya `forget` işlemini geri al |
+| `ask on`, `ask off` | "Bunu mu dedin?" sorusunu aç, kapat |
+| `dance`, `dance halay`, `dance list` | Mino'nun seçtiği dans, belirli dans, liste |
+| `face kizgin`, `face list`, `face tour` | Tek ifade, liste, hepsi sırayla |
+| `menu`, `off`, `on` | Menüyü aç; veda edip kapan; uyan |
 | `map ozel1 kalp` | Özel kelimeyi bir tepkiye bağla |
 | `name`, `owner`, `volume`, `vad`, `mode calm` veya `mode play` | Ayarlar |
 | `mute`, `unmute`, `save` | Sesi kapat, aç; profili hemen kaydet |
 | `ble on/off`, `wifi ap/sta/off/forget` | Radyolar |
-| `phone feed/pet/game/g1/g2/g3` | Telefon düğmelerini USB'den dener |
+| `phone feed/pet/game/g1/g2/g3/faces/off` | Telefon düğmelerini USB'den dener |
 | `reset YES` | Profili, öğrenilenleri ve Wi-Fi kaydını siler |
 
 `dur` komutu acil durdurma değildir. Tehlikede adaptörü çek.
@@ -61,13 +118,19 @@ Bluetooth ve Wi-Fi için `net_secrets.example.h` dosyasını aynı klasörde `ne
 | `app.cpp` | Ana döngü, komutlar, tepkiler, kayıt |
 | `neck.h` | Boyun matematiği: ivme sınırlı izleyici, açı-darbe dönüşümü |
 | `behavior.h` | Jestler, servo ve dokunma sürücüsü |
+| `expr.h` | 26 yüz ifadesi, yumuşak geçişler, kartlar, sallanan el |
+| `scene.h` | Açılış ve kapanış sahnelerinin zaman çizelgesi |
+| `dance.h`, `tune.h` | Danslar ve hesaplanan melodiler |
+| `learn.h` | Ders, sınav, soru, dans beğenisi, seviye |
+| `menu.h` | Tek dokunma alanıyla menü |
 | `dsp.h` | Mikrofon DC süzgeci, kazanç, gürültü tabanı |
 | `audio.h` | Tek I2S biriminde sırayla dinleme ve konuşma |
 | `model.h` | Ses özelliği (FFT, log-mel) ve örnekle öğrenen sınıflandırıcı |
 | `factory_model.h` | Başlangıç modeli; boş gelir |
 | `voice_assets.h` | 17 kısa robot sesi |
-| `face.h` | OLED göz ve mimikler |
+| `face.h` | OLED sürücüsü: `expr.h` çizimini ekrana gönderir |
 | `pet.h` | Tokluk, enerji, tahmin oyunu |
+| `live.h` | Uygulamaya canlı yayın: durum, olaylar, ekran görüntüsü, oturum ([ESITLEME.md](ESITLEME.md)) |
 | `protocol.h`, `mino_net.h`, `net_config.h` | PIN, komut izin listesi, BLE, Wi-Fi |
 
 ## Nasıl çalışır
@@ -75,6 +138,8 @@ Bluetooth ve Wi-Fi için `net_secrets.example.h` dosyasını aynı klasörde `ne
 - Mikrofon 16 kHz örnekler. Ses eşiği aşınca 1,024 saniye kaydedilir, 512 sayılık bir ize çevrilir ve öğrenilen 16 etiketle karşılaştırılır. Benzerlik düşükse veya iki etiket birbirine yakınsa robot tepki vermez.
 - İnternet gerekmez. Serbest konuşmayı anlamaz, yalnız öğrettiğin kısa kelimeleri ayırt eder.
 - Robot konuşurken veya başı hareket ederken dinleme durur; C3'te tek I2S birimi var ve motor sesi yanlış tetikleme yapar.
+- Yüz, dans, ders, menü ve sahneler karttan bağımsız dosyalardadır; aynı kod bilgisayarda test edilir. Programın tamamı da sahte bir kart üstünde, sanal saatle çalıştırılır.
+- Öğrenme durumu ayrı bir kayıttadır. v0.5 ve v0.6'da öğrettiklerin güncellemeden sonra durur.
 - Servolar hareket bitince kesilir, böylece titreme ve ısınma olmaz.
 - "Mutluluk", "bağ" ve "enerji" 0–100 arası sayaçlardır; duygu değildir.
 
@@ -83,6 +148,8 @@ Bluetooth ve Wi-Fi için `net_secrets.example.h` dosyasını aynı klasörde `ne
 ```powershell
 python testler/run_tests.py
 ```
+
+Resimleri yeniden üretmek için: `python araclar/yuz_gorsel.py ADAFRUIT_GFX_SRC` (pillow gerekir).
 
 Python 3 ve g++ gerekir. Windows'ta [w64devkit](https://github.com/skeeto/w64devkit) klasörünün `bin` dizinini PATH'e eklemek yeterli.
 

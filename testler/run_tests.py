@@ -1,14 +1,22 @@
 #!/usr/bin/env python3
 """Donanimsiz yazilim testleri. Python 3 ve g++ gerekir (Windows'ta w64devkit veya MinGW, PATH'te).
 
-Kullanim:  python testler/run_tests.py [grup ...]     (gruplar: model dsp protokol boyun0 boyun1 boyun2 cdc egitim ses kopru)
+Kullanim:  python testler/run_tests.py [grup ...]     
+          gruplar: model dsp protokol yuz dans ogrenme canli uygulama cekirdek esitleme boyun0 boyun1 boyun2 cdc egitim ses kopru
 Derleme ve testler paralel calisir. Baska derleyici icin CXX ortam degiskenini ver.
+cekirdek ve esitleme Node.js ister. Node yoksa Arduino IDE 2'nin icindeki kullanilir; NODE ortam degiskeniyle baskasi verilebilir.
 """
-import array, concurrent.futures as cf, csv, json, math, os, pathlib, subprocess, sys, tempfile, time, wave
+import array, concurrent.futures as cf, csv, json, math, os, pathlib, shutil, subprocess, sys, tempfile, time, wave
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 TESTS = ROOT / "testler"
 CXX = os.environ.get("CXX", "g++")
 FLAGS = ["-std=c++17", "-O2", "-Wall", "-Wextra", "-Werror"]
+IDE = pathlib.Path("C:/Program Files/Arduino IDE/Arduino IDE.exe")
+NODE = [os.environ["NODE"]] if os.environ.get("NODE") else ["node"] if shutil.which("node") else [str(IDE)] if IDE.is_file() else []
+def node_env(): return dict(os.environ, ELECTRON_RUN_AS_NODE="1")
+def sanal_flags(root):
+    """Sanal Mino: iki radyo acik, PIN ve ag parolasi yalniz deneme icin."""
+    return [*FLAGS, "-DMINO_NECK_ARMED=2", "-DARDUINO_USB_CDC_ON_BOOT=1", '-DMINO_CONTROL_PIN="246813"', '-DMINO_AP_PASSWORD="sanal-mino-deneme"', "-I", str(root / "testler/mocks/kart")]
 sys.path.insert(0, str(ROOT / "araclar"))
 for stream in (sys.stdout, sys.stderr):
     stream.reconfigure(encoding="utf-8", errors="replace")
@@ -26,6 +34,23 @@ def cpp(t, name, src, *extra):
 
 def motion(t, armed):
     return cpp(t, f"motion{armed}", "test_motion.cpp", f"-DMINO_NECK_ARMED={armed}", "-DARDUINO_USB_CDC_ON_BOOT=1", "-I", TESTS / "mocks")
+
+def app(t):
+    """Butun program sahte kartta: basta, 24,8 gun ve 49,7 gun (millis tasmasi) sonrasinda ayni calismali."""
+    exe = t / "app.exe"
+    sh(CXX, *FLAGS, "-DMINO_NECK_ARMED=2", "-DARDUINO_USB_CDC_ON_BOOT=1", "-DMINO_ENABLE_BLE=0", "-DMINO_ENABLE_WIFI=0", "-I", TESTS / "mocks/kart", TESTS / "test_app.cpp", "-o", exe)
+    return "\n".join(sh(exe, start).stdout.strip() for start in ("0", "0x7FFFA000", "0xFFFF8000"))
+
+def node(script, *args):
+    assert NODE, "Node.js bulunamadi (NODE ortam degiskenini ver)"
+    r = subprocess.run([*NODE, str(TESTS / "esitleme" / script), *map(str, args)], cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace", env=dict(node_env(), KISA="1"))
+    if r.returncode: raise RuntimeError(r.stdout[-3000:] + r.stderr[-1500:])
+    return next((l for l in reversed(r.stdout.splitlines()) if l.startswith("GECTI")), "") or "KALDI cikti yok"
+
+def sync(t):
+    """Robot yazilimi ile uygulama karsilikli: iki denetimin kisa hali. Tamami belgeler/ESITLEME.md icinde."""
+    exe = t / "sanal.exe"; sh(CXX, *sanal_flags(ROOT), TESTS / "sanal_mino.cpp", "-o", exe)
+    return node("denetim_tutarlilik.js", exe, "hepsi") + "\n" + node("denetim_baglanti.js", exe, "hat") + "\n" + node("denetim_baglanti.js", exe, "kopma")
 
 def cdc_guard(t):
     """USB CDC kapaliyken GPIO20/21 kullanan yapi derlenmemeli; yalniz pan derlenmeli."""
@@ -72,11 +97,27 @@ def bridge(t):
     json.dumps(sanitize_reply({"reply": "ş"}))
     return "GECTI yapay zeka koprusu: girdi ve eylem denetimi"
 
+def portable_profile(t):
+    exe=t / "profil.exe";sh(CXX,*sanal_flags(ROOT),TESTS / "test_sync_profile.cpp","-o",exe)
+    return sh(exe).stdout.strip()
+
+def audit_input(t):
+    return cpp(t, "audit_input", "test_audit_input.cpp")
+def audit_store(t):
+    exe=t / "audit_store.exe";sh(CXX,*sanal_flags(ROOT),TESTS / "test_audit_store.cpp","-o",exe)
+    return sh(exe).stdout.strip()
+def audit_wire(t):
+    exe=t / "audit_wire.exe";sh(CXX,*sanal_flags(ROOT),TESTS / "test_audit_wire.cpp","-o",exe)
+    return node("test_audit_wire.js",exe)
+
 def main():
     start, failed = time.time(), 0
     with tempfile.TemporaryDirectory() as tmp:
         jobs = [("model", lambda t: cpp(t, "model", "test_model.cpp")), ("dsp", lambda t: cpp(t, "dsp", "test_dsp.cpp")),
-                ("protokol", lambda t: cpp(t, "protokol", "test_protocol.cpp")), *[(f"boyun{a}", lambda t, a=a: motion(t, a)) for a in (0, 1, 2)],
+                ("protokol", lambda t: cpp(t, "protokol", "test_protocol.cpp")),
+                ("yuz", lambda t: cpp(t, "yuz", "test_face.cpp")), ("dans", lambda t: cpp(t, "dans", "test_dance.cpp")),
+                ("ogrenme", lambda t: cpp(t, "ogrenme", "test_learn.cpp")), ("canli", lambda t: cpp(t, "canli", "test_live.cpp")), ("esitleme", sync), ("uygulama", app), ("profil", portable_profile),
+                ("cekirdek", lambda t: node("test_mino.js")), ("denetim_girdi",audit_input), ("denetim_kayit",audit_store), ("denetim_profil",audit_wire), *[(f"boyun{a}", lambda t, a=a: motion(t, a)) for a in (0, 1, 2)],
                 ("cdc", cdc_guard), ("egitim", training), ("ses", voices), ("kopru", bridge)]
         jobs = [j for j in jobs if len(sys.argv) < 2 or j[0] in sys.argv[1:]]; assert jobs, "bilinmeyen grup"
         with cf.ThreadPoolExecutor(max_workers=max(2, os.cpu_count() or 2)) as pool:

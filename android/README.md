@@ -1,55 +1,75 @@
-# MINO Companion Android (v0.3)
+# Mino Android uygulaması v0.9.2 (kaynak test yaması)
 
-Bu klasör v0.5 çalışmasında değiştirilmedi ve yeniden derlenmedi. v0.5 yazılımı aynı BLE/HTTP protokolünü konuşur.
-Bilinen eksikler `belgeler/ONERILER.md` içindedir.
+Mino'nun başı telefonda: robotun ekranını, hareketini ve duyduğu sesli komutları canlı gösterir; ekrandaki Mino'ya yaptığın dokunuşlar robota geçer. Nasıl eşitlendiği: [ESITLEME.md](../belgeler/ESITLEME.md).
 
-Android Studio ile bu android/ dizinini proje olarak aç. JDK 17, Android SDK 35
-ve Gradle 8.9 / Android Gradle Plugin 8.7.3 ile sync/build; ilk kurulum için
-geliştirme bilgisayarında internet gerekir. SDK araçlarıyla üretilmiş ve debug sertifikasıyla imzası doğrulanmış APK dist/ altında. Fiziksel telefon testi yapılmadı; Gradle wrapper dahil değil ve Gradle build burada denenmedi.
-Android Studio'nun uygun yerel Gradle dağıtımını kullan veya Gradle 8.9 kur.
-Build > Build APK(s), sonra telefona kur. Hazır debug APK yalnız bu projenin prototip testi içindir; bir sonraki farklı imzalı derleme önceki APK kaldırılmadan kurulmayabilir.
-Uygulama Java, platformun native BLE ve HTTP API'lerini kullanır; harici UI SDK yok.
+**Profil protokolü v0.9.0 ile uyumludur; kesilen yazma koruması için robotu da v0.9.1’e güncelle.** v0.8 yalnızca önceki canlı kontrolü sunabilir. Eski v0.3 APK bu kaynak paketinde yoktur.
+
+> Gerçek telefon ve gerçek robotla henüz denenmedi. Robotun gerçek yazılımı ile uygulamanın gerçek kodu bilgisayarda karşılıklı denendi.
+
+
+## v0.9.0 — otomatik sanal yaşam ve profil eşitleme
+
+Sanal Mino ilk açılışta kendiliğinden başlar. Bakım, oyun, eğitim kayıtları ve ayarlar telefonda kalıcı saklanır. Ayarlar bölümünde robot PIN'ini girip Bluetooth ile bağlan. Evet sanal profili robota yazar, Hayır robot profilini telefona alır, Vazgeç sanala döner. İki yönlü kalıcı profil için v0.9.0 firmware gerekir; v0.8 canlı kontrolü destekler, profil aktarımı yapamaz. Yükleme sırasında iki ekranda animasyon, doğrulanınca uyanış/silkeleme. V0.3 APK arşivden çıkarılmıştır. PIN, ağ bilgileri ve robotun gerçek ses örnekleri aktarılmaz.
+
+## v0.9.2 — Aksesuarlar ve GitHub güncellemesi
+
+- **Aksesuar** sekmesinde kedi kulakları, antenler, sanal şapka, kurdele, sivri arkalık ve dino sırtı seçilebilir. Renk de değişir. Çizimler mevcut başın dönüş/eğimine bağlıdır; seçimler cihazda kaydedilir. Kulak/anten/kurdele aynı yuvaları paylaştığı için aynı anda seçilmez. Şapka için fiziksel STL veya algılama eklenmemiştir. Otomatik mıknatıs algılaması mevcut değildir.
+- **Ayarlar → Uygulama güncellemesi → Kontrol et.** Android uygulaması her açılışta ve ön plana dönüşte GitHub'daki son 10 yayımlanmış sürümü kontrol eder. Sayısal `vX.Y.Z` (veya `X.Y.Z`) etiketleri karşılaştırılır; taslaklar atlanır, ön sürümler test etiketiyle gösterilir. Android gerçek yüklü paket sürümünü okur; JavaScript önizleme sabiti Android yayın sürümünü belirlemez. Sürüm notları gösterilir. Ağ yoksa uygulama ve Sanal Mino çalışmaya devam eder.
+- Yeni sürüm bulunduğunda üstte uyarı çıkar. **Güncelle** düğmesi ile yalnız doğrulanabilir Android APK indirilir; Mino heyecanla titrer ve paketin doğrulanması üzerine kendi etrafında döner. **Kurulumu aç** ile Android'in kendi onay ekranı açılır. Kurulumun tamamlanması ancak yeni uygulama sürümü açıldığında kutlanır. Ayarlarda animasyon azaltma tercihi etkinse hareket uygulanmaz.
+- APK boyutu, varsa GitHub SHA-256 özeti, paket adı, sürüm etiketi, daha büyük Android versionCode ve mevcut imza karşılaştırılır. HTTPS ve GitHub varlık sunucuları ile sınırlı. Dosya geçici uygulama önbelleğine iner. Kullanıcı onayı olmadan APK kurulmaz. Robot firmware'i ve BLE profil biçimi değiştirilmez.
+- GitHub'da `umit-akin/Sevimli-Robot-Mino` deposundaki Releases bölümüne örneğin `v0.9.3` etiketiyle yayımla. `versionName '0.9.3'` ve önceki sürümden büyük versionCode kullan (`0.9.2 = 7`). Sürümün Assets bölümüne `Mino-Apk-Android-v0.9.3.apk` dosyasını ekle. Firmware `.bin` veya kaynak ZIP otomatik kurulmaz. APK yoksa uygulama yeni sürümü bildirir, sürüm sayfasını açma seçeneği verir.
+
+### İmzalama — yerinde güncelleme için zorunlu
+
+Tüm dağıtılan APK'ları aynı imza anahtarıyla imzala. Eski Mino'nun imza anahtarı yoksa yeni APK, Android tarafından eski APK'nın üstüne kurulamaz. Mevcut test APK'sından özel anahtar çıkarılamaz. Veriyi yedeklemeden eski kurulumu kaldırma.
+
+Yerel Gradle için `MINO_KEYSTORE` (mutlak yol), `MINO_STORE_PASSWORD`, `MINO_KEY_ALIAS`, `MINO_KEY_PASSWORD` ortam değişkenlerini güvenli olarak ayarla. GitHub Actions için repository secrets'da `MINO_KEYSTORE_BASE64`, `MINO_STORE_PASSWORD`, `MINO_KEY_ALIAS`, `MINO_KEY_PASSWORD` kullan. Kalıcı imza verilmezse workflow yalnızca test amaçlı debug imzası üretir. Anahtarı veya şifreleri GitHub dosyalarına, Drive'a veya rapora koyma.
 
 ## İlk bağlantı
-1. ESP32-C3 Arduino 3.x + NimBLE-Arduino 2.x + Adafruit GFX/SSD1306/SH110X.
-   net_secrets.example.h dosyasını net_secrets.h olarak kopyala, **benzersiz 6 rakamlı PIN ve AP parolasını ayarla**; boş PIN ile BLE kapalıdır.
-2. Telefonda Bluetooth aç; Android 12+ Yakındaki cihazlar iznini ver.
-   Android 8-11 BLE taraması için konum izni/servisi gerekebilir; uygulama konum okumaz.
-3. MINO uygulamasını aç, yeni PIN'i gir, Bluetooth ile bağlan. OS eşleştirme sorarsa
-   aynı altı haneli PIN'i gir. BLE şifreleme + passkey authentication istenir;
-   eski (just-works) eşleştirme varsa unut ve yeniden eşleştir.
-4. Ayarlar oku: robot adı, bağ seviyesi, ses düzeyi, oyuncu/sakin, online izin,
-   Wi-Fi IP ve mod. Ayarlar kaydet bu alanları BLE üzerinden yollar ve C3 NVS'de saklar.
-5. SSID ve Wi-Fi şifresini gir, "Şifreyi BLE ile kaydet ve bağlan".
-   MTU 128 müzakere edilir; MTU yetersizse yeniden bağlan. Şifre yalnız
-   authenticated/encrypted BLE üzerinden kabul edilir. NVS flash şifreleme açık değil;
-   fiziksel erişimi olan biri flash verisini okuyabilir. Android şifreyi kaydetmez.
-   "Wi-Fi ağını unut" BLE veya USB seri komutu wifi forget kayıtlı Wi-Fi'yi siler.
-6. Robota besleme, okşama, uyku/dans, 1-3 tahmin oyunu; status ile gerçek durum okunur.
-7. Wi-Fi yerel mod: robot ve telefon aynı 2.4 GHz ağına bağlı. Ayarlar oku ile IP'yi al.
-   AP modunda Android Wi-Fi ayarlarından MINO-C3 ağına bağlan, IP 192.168.4.1.
-   Uygulamada Yerel Wi-Fi ile bağlan. Alternatif telefon tarayıcısı http://192.168.4.1.
-   Wi-Fi kontrol HTTP üzerinden sadece güvenilen yerel LAN içindir. Port yönlendirme yapma.
-   AP/STA, BLE ile birlikte denenebilir ama düşük bellek/performans durumunda
-   tek radyoya geçmek gerekebilir. USB seri "ble off" veya "wifi off".
 
-## Hava ve AI
-Çevrim içi mod varsayılan kapalı. BLE ayarından aç/kaydet. Enlem/boylamı kendin gir.
-"Al ve göster" telefonun HTTPS ile Open-Meteo'dan güncel koşulu alıp
-robotta hava ikonu ve °C gösterir (yalnız doğrulanmış BLE ve online izin). Telefon internetli olmalı.
-Open-Meteo'nun ücretsiz erişimi kullanım şartlarına bağlıdır; kaynak: https://open-meteo.com/en/docs .
-C3 tek başına doğrudan hava API'sini sorgulamaz; telefon/gateway ağ isteklerini taşır.
-Telefon MINO'nun internetsiz AP'sine bağlıysa internet erişimi sınırlanabilir; bu durumda
-BLE + telefonun normal internet bağlantısını öneririz.
+1. Robotta `net_secrets.example.h` dosyasını `net_secrets.h` adıyla kopyala, kendi 6 rakamlı PIN'ini ve AP parolanı yaz, yazılımı yükle. PIN yoksa Bluetooth açılmaz.
+2. Telefonda Bluetooth'u aç, Mino'yu aç, Ayarlar bölümünde PIN'i gir, **Bluetooth ile bağlan**. Android 12 ve sonrası "Yakındaki cihazlar", Android 8–11 konum izni ister; konumun okunmaz.
+3. Telefon eşleştirme sorarsa aynı PIN'i gir. Eski bir eşleştirme varsa önce Bluetooth ayarlarından "unut".
+4. Robotun yoksa Sanal Mino otomatik devreye girer.
 
-AI: telefon üzerinden açıkça seçtiğin HTTPS endpoint'e JSON POST {"message":"..."}.
-Yanıt {"reply":"Türkçe metin","action":"happy"}.
-Eylem izin listesi: happy,sad,surprise,heart,wink,dance,sleep,wake,none.
-Robot yalnız kısa seçili eylemi alır; mikrofon sesi, Wi-Fi şifresi veya model API tokenı
-robota/servise otomatik yüklenmez. AI yanıtı telefon ekranında; C3'te serbest konuşma
-sentezi yok. Endpoint ve koordinatlar isteğe bağlı telefonda saklanır; token saklanmaz.
-Ücretsiz bulut servisinin sürekli kullanılacağı garantisi yoktur. İstersen zaten
-kurduğun bir yerel Ollama modeli ile araclar/ai_bridge.py kullan (model/çalıştırıcı dahil değil).
-Örnek: python araclar/ai_bridge.py --model KURULU_MODEL --host PC_YEREL_IP.
-Tokenı telefonda gir. HTTP yerel IP'de şifrelenmez; sadece güvenilen özel ağ.
-Dış serviste HTTPS zorunlu, yönlendirmeler kapalı. Hiçbir sağlayıcıya otomatik kayıt yok.
+PIN yalnız "Bu telefonda hatırla" işaretliyse saklanır ve yedeklere girmez.
+
+## Sayfalar
+
+| Sayfa | İçerik |
+|---|---|
+| Mino | Tokluk, bağ, enerji; besle, sev, aferin, uyut; sekiz dans; tahmin oyunu; kapat |
+| Konuşma | Sesli komutların, yanıtların ve olayların dökümü; bütün komutların düğmesi |
+| Eğitim | Ders, sınav, tek kelime öğretme, kelime başına örnek sayısı |
+| Aksesuar | Baş aksesuarları, kurdele, arkalık, renk |
+| Ayarlar | GitHub güncellemesi, bağlantı, robot adı, ses, ev Wi-Fi'si, hava durumu, yapay zekâ sunucusu |
+
+Öğretme, ayarlar ve Wi-Fi parolası yalnız şifreli Bluetooth ile çalışır.
+
+## Yapı
+
+| Dosya | İşlev |
+|---|---|
+| `assets/mino.js` | Paket çözme, oturum, yeniden bağlanma, dokunuşlar, yazılar. Ekrandan bağımsız; testler aynı dosyayı kullanır |
+| `assets/bas.js`, `assets/aksesuar.js` | Baş ve mıknatıslı aksesuar çizimleri |
+| `assets/guncelleme.js`, `UpdateDownload.java`, `UpdatePolicy.java`, `UpdateProvider.java` | Sürüm karşılaştırması, güvenli indirme ve Android kurulum köprüsü |
+| `assets/app.js`, `index.html` | Ekran |
+| `assets/sanal.js` | Sanal Mino. `sanal_mino.js` (WebAssembly) GitHub'da derlenirken eklenir |
+| `BleLink.java` | Bluetooth: arama, eşleştirme, sıralı yazma |
+| `MainActivity.java` | WebView, izinler, ağ, uygulamadan çıkış |
+
+Sayfa yalnız APK'nin içinden açılır; WebView'ın ağ erişimi kapalıdır. Ağ istekleri yalnız HTTPS'e veya yerel IP'ye gider, yönlendirme izlenmez.
+
+## Derleme
+
+JDK 17, Android SDK 35, Gradle 8.9:
+
+```powershell
+gradle -p android assembleDebug
+```
+
+APK, kalıcı imza ayarlanmadığında deneme anahtarıyla imzalanır. Farklı bilgisayarda derlenen sürüm aynı imza anahtarı kullanılmadıkça eskisinin üzerine kurulamaz.
+
+## Hava durumu ve yapay zekâ
+
+İkisi de kapalı gelir; Ayarlar'dan izin ver ve kaydet. Hava için [Open-Meteo](https://open-meteo.com/en/docs) kullanılır, isteği telefon yapar. Yapay zekâ için kendi sunucunun adresini yazarsın; istek `{"message":"..."}`, yanıt `{"reply":"...","action":"happy"}`. Robota yalnız izinli kısa tepki gider. Erişim anahtarı saklanmaz.

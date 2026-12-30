@@ -14,8 +14,8 @@ static void protocol(){
   CHECK(extractCommand("739418|feed",11,pin,cmd,n)&&std::string(cmd,n)=="feed");
   CHECK(!extractCommand("739419|feed",11,pin,cmd,n)&&!extractCommand("739418|",7,pin,cmd,n)&&!extractCommand("739418feed",10,pin,cmd,n));
   const char bad[]={'7','3','9','4','1','8','|','f',0,'x'};CHECK(!extractCommand(bad,sizeof(bad),pin,cmd,n));
-  for(const char* s:{"config MINO|25|35|1|1","ai dance","wx 250 1","join TEST","wififorget","teachhey","reset YES",""})CHECK(!webAllowed(s));
-  CHECK(webAllowed("pet")&&webAllowed("stop"));
+  for(const char* s:{"config MINO|25|35|1|1","ai dance","wx 250 1","join TEST","wififorget","teachhey","lesson","quiz","dance0","dance9","dance1x","off ","reset YES",""})CHECK(!webAllowed(s));
+  for(const char* s:{"pet","stop","dance","dance1","dance8","faces","off","wake"})CHECK(webAllowed(s));
   Settings s{};
   CHECK(parseSettings("MINO|100|0|1|0",s)&&s.bond==100&&s.volume==0&&s.playful==1&&s.online==0);
   for(const char* b:{"MINO|101|0|1|0","MINO|0|0|1|2","MINO|0|0|1|0extra","bad\nname|0|0|1|0","MINO|0|0|1","123456789012345678901|0|0|1|0","MINO"})CHECK(!parseSettings(b,s));

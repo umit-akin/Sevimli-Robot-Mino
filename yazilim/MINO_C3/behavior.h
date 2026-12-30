@@ -17,12 +17,12 @@ struct Profile {
   uint32_t interactions=0,touches=0;
   char name[21]="Owner";
 };
-enum Gesture {STILL,NOD,SHAKE,LOOK,DANCE_MOVE,TILT_MOVE,NECK_JOG};
+enum Gesture {STILL,NOD,SHAKE,LOOK,TILT_MOVE,NECK_JOG,POSE};   // POSE: hedefi dans veya sahne verir
 class Motion {
   bool panOK=false,tiltOK=false;
   Neck::Axis pan,tilt;
-  int panTarget=0,tiltTarget=0,jogPitch=0,jogYaw=0;   // hedefler derece
-  uint32_t last=0,gestureStart=0,settled=0,noiseUntil=0,buzzUntil=0;
+  int panTarget=0,tiltTarget=0,jogPitch=0,jogYaw=0,posePan=0,poseTilt=0;   // hedefler derece
+  uint32_t last=0,gestureStart=0,settled=0,noiseUntil=0,buzzUntil=0,poseAt=0;
   Gesture active=STILL;
   void apply(){
     if(panOK)ledcWrite(Config::PAN,Neck::duty(Neck::pulse(pan.pos,Config::PAN_US10_PER_DEG,Config::PAN_TRIM_US,Config::PAN_REVERSE)));
@@ -33,6 +33,8 @@ class Motion {
     if(tiltOK)ledcWrite(Config::TILT,0);
   }
  public:
+  int8_t panHalf()const{return int8_t(panOK?pan.pos/50:0);}     // basin o anki konumu, yarim derece
+  int8_t tiltHalf()const{return int8_t(tiltOK?tilt.pos/50:0);}
   bool panReady()const{return panOK;}
   bool tiltReady()const{return tiltOK;}
   bool ready()const{return panOK||tiltOK;}
@@ -61,6 +63,12 @@ class Motion {
     if(!tiltOK&&(g==NOD||g==TILT_MOVE))return;   // yalniz pan asamasinda bas sallama yok
     active=g;gestureStart=millis();settled=0;
   }
+  // Dans ve sahneler her turda cagirir. Cagri kesilirse bas 1 sn sonra kendiliginden ortaya doner.
+  void pose(int p,int t){
+    if(!ready())return;
+    posePan=p;poseTilt=t;poseAt=millis();if(active!=POSE){active=POSE;settled=0;}
+  }
+  void endPose(){if(active==POSE)active=STILL;}
   void buzz(uint16_t ms){
     if(!Config::ENABLE_HAPTIC||!ms)return;
     ms=min(ms,(uint16_t)250);buzzUntil=millis()+ms;digitalWrite(Config::HAPTIC,HIGH);
@@ -85,22 +93,25 @@ class Motion {
     const uint32_t n=millis();
     if(buzzUntil&&(int32_t)(n-buzzUntil)>=0){digitalWrite(Config::HAPTIC,LOW);buzzUntil=0;noiseUntil=n+Config::QUIET_MS;}
     if(!ready()||n-last<(uint32_t)Neck::TICK_MS)return;
-    last=n;
+    // Ekran cizimi ve ses dongusu 20 ms'yi asabiliyor. Kacan adimlar (en cok 2) telafi edilir;
+    // yoksa bas yavaslar ve dans adimlarina yetisemez.
+    int turns=int((n-last)/Neck::TICK_MS);
+    if(turns>3){turns=1;last=n;}else last+=uint32_t(turns*Neck::TICK_MS);
     const uint32_t t=n-gestureStart;
     panTarget=tiltTarget=0;
     switch(active){
       case NOD: if(t<300)tiltTarget=8;else if(t<650)tiltTarget=-8;else if(t>950)active=STILL;break;
       case SHAKE: if(t<350)panTarget=-15;else if(t<800)panTarget=15;else if(t>1150)active=STILL;break;
       case LOOK: if(t<700)panTarget=18;else if(t<1500)panTarget=-16;else if(t>1900)active=STILL;break;
-      case DANCE_MOVE: if(t<2000){panTarget=(t/400%2)?14:-14;tiltTarget=(t/400%2)?-7:7;}else if(t>2350)active=STILL;break;
       case TILT_MOVE: if(t<900)tiltTarget=-8;else if(t>1250)active=STILL;break;
       case NECK_JOG: if(t<1500){tiltTarget=jogPitch;panTarget=jogYaw;}else if(t>1900)active=STILL;break;
+      case POSE: if(n-poseAt>1000)active=STILL;else {panTarget=posePan;tiltTarget=poseTilt;}break;
       case STILL:break;
     }
     panTarget=panOK?Neck::clamp(panTarget,-Config::PAN_LIMIT,Config::PAN_LIMIT):0;
     tiltTarget=tiltOK?Neck::clamp(tiltTarget,-Config::TILT_LIMIT,Config::TILT_LIMIT):0;
     if(active!=STILL||!pan.still(panTarget*100)||!tilt.still(tiltTarget*100)){
-      pan.follow(panTarget*100);tilt.follow(tiltTarget*100);
+      for(;turns>0;turns--){pan.follow(panTarget*100);tilt.follow(tiltTarget*100);}
       apply();
       settled=n+350;noiseUntil=n+Config::QUIET_MS;
     }else if(settled&&(int32_t)(n-settled)>=0){release();settled=0;}   // titreme ve isinma olmasin
@@ -109,22 +120,26 @@ class Motion {
 class Touch {
   bool raw=false,stable=false,longSent=false;
   uint32_t changed=0,down=0,up=0;
-  uint8_t taps=0;
+  uint8_t taps=0;bool offSent=false;
   static bool sample(){return digitalRead(Config::TOUCH)==(Config::TOUCH_ACTIVE_HIGH?HIGH:LOW);}
  public:
   // Ic direnc: bas kablosu cikikken pin havada kalip sahte dokunma uretmesin.
-  void begin(){pinMode(Config::TOUCH,Config::TOUCH_ACTIVE_HIGH?INPUT_PULLDOWN:INPUT_PULLUP);raw=stable=sample();longSent=stable;changed=down=millis();}
-  // 1 tek, 2 cift/coklu, 3 uzun
+  void begin(){pinMode(Config::TOUCH,Config::TOUCH_ACTIVE_HIGH?INPUT_PULLDOWN:INPUT_PULLUP);raw=stable=sample();longSent=offSent=stable;changed=down=millis();}
+  // Parmak kac ms'dir basili; uzun basma esigi gecilmediyse veya kapanis verildiyse 0
+  uint32_t held(uint32_t now)const{return stable&&longSent&&!offSent?now-down:0;}
+  // 1 tek, 2 cift, 3 uzun (birakinca), 4 uc ve fazlasi, 5 cok uzun (basiliyken)
   int tick(){
     const uint32_t n=millis();const bool r=sample();
     if(r!=raw){raw=r;changed=n;}
     if(stable!=raw&&n-changed>=40){
       stable=raw;
-      if(stable){down=n;longSent=false;}
-      else if(!longSent){if(taps<2)taps++;up=n;}
+      if(stable){down=n;longSent=offSent=false;}
+      else if(!longSent){if(taps<3)taps++;up=n;}
+      else if(!offSent){offSent=true;return 3;}              // uyku, parmak kalkinca; tutmaya devam eden kapatir
     }
-    if(stable&&!longSent&&n-down>=850){taps=0;longSent=true;return 3;}
-    if(!stable&&taps&&n-up>=320){int v=taps;taps=0;return v;}
+    if(stable&&!longSent&&n-down>=Config::HOLD_SLEEP_MS){taps=0;longSent=true;}
+    if(stable&&longSent&&!offSent&&n-down>=Config::HOLD_OFF_MS){offSent=true;return 5;}
+    if(!stable&&taps&&n-up>=320){int v=taps==3?4:taps;taps=0;return v;}
     return 0;
   }
 };

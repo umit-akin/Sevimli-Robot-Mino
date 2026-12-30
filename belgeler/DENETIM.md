@@ -1,16 +1,17 @@
-# Denetim raporu: v0.6.0
+# Denetim raporu: v0.8.0
 
-Tarih: 29.12.2026. Yazılım ve kablolama v0.5.0'dan beri değişmedi; mekanik ve belge denetimleri yeni parçalarla baştan yapıldı. Hepsi bilgisayarda yapıldı; **basılmış parça veya kurulmuş devre üzerinde hiçbir ölçüm yok**.
+Tarih: 29.12.2026. v0.8.0'da robotun yazılımı, Android uygulaması ve belgeler değişti; yazılım denetimleri genişletildi ve baştan yapıldı. Elektronik ve mekanik v0.7.0 ile aynı. Parçalar v0.6.0 ile aynı olduğu için mekanik sonuçlar o sürümdendir. Hepsi bilgisayarda yapıldı; **basılmış parça veya kurulmuş devre üzerinde hiçbir ölçüm yok**.
 Her denetim projedeki bir betiktir ve yeniden çalıştırılabilir.
 
 | Denetim | Betik | Sonuç |
 |---|---|---|
 | 1. Elektronik ve güç | `testler/elektronik_denetim.py` | Geçti, 73 kontrol |
-| 2a. Yazılım davranışı | `testler/run_tests.py` | Geçti, 10 grup |
-| 2b. Gerçek ESP32-C3 derlemesi | `testler/derleme_denetimi.py` | Geçti, 4 profil |
+| 2a. Yazılım davranışı | `testler/run_tests.py` | Geçti, 17 grup |
+| 2b. Gerçek ESP32-C3 derlemesi | `testler/derleme_denetimi.py` | Geçti, 4 yapı, 0 uyarı |
+| 2c. Robot ve uygulama eşitliği | `testler/esitleme/` | Geçti, en zayıf grup %99,89 ([ayrıntı](ESITLEME.md)) |
 | 3a. Mekanik | `testler/mekanik_denetim.py` | Geçti, 167 kontrol |
-| 3b. Belge tutarlılığı | `testler/belge_denetimi.py` | Geçti, 85 kontrol |
-| Denetimlerin sınanması | `testler/denetim_sinama.py` | Geçti, 24/24 hata yakalandı |
+| 3b. Belge tutarlılığı | `testler/belge_denetimi.py` | Geçti, 87 kontrol |
+| Denetimlerin sınanması | `testler/denetim_sinama.py` | Geçti, 30/30 hata yakalandı; eşitlik denetimlerinde 14 hatanın 14'ü yakalandı |
 
 ## 1. Elektronik ve güç
 
@@ -28,6 +29,12 @@ Akımlar üretici değerlerinden ve yaygın ölçümlerden alınmış tahminlerd
 
 Bilgisayarda, sahte Arduino ortamıyla:
 
+- **Programın tamamı** sahte bir kartta, sanal saatle çalıştırıldı: açılışta göz kırpma, dokunarak ders ve sınav, soru, dans, uyku, vedalı kapanış, yeniden açılış, sonra 900 rastgele işlem. Aynı deneme kart 24,8 ve 49,7 gün açık kalmış gibi de yapıldı (saat sayacının taştığı anlar). Servo sınırı aşılmadı, aynı anda iki ses kanalı açılmadı.
+- Kapalıyken 700 saniye boyunca telefon ve seri komutlar denendi: ses, servo, ekran ve mikrofon hiç açılmadı.
+- 26 yüz ifadesi ikişer ikişer karşılaştırıldı; en benzer ikisi 69 piksel farklı. Vedada el 17 piksel sallanıyor, 10 kez yön değiştiriyor.
+- Sekiz dansın her adımında baş hedefe en az 80 ms önce varıyor. Notalar en çok 0,1 sent sapıyor.
+- İlk derste 20 örnek, 4 flaş yazımı. Beş yanlış "evet"ten sonra kelimenin eski haline benzerliği 0,93.
+- v0.6'dan kalan kayıt yeni yazılımda okunuyor.
 - Ses özelliği bağımsız bir Fourier hesabıyla karşılaştırıldı: 3072 değerin hepsi aynı.
 - Öğrenme 32 örnekten sonra da sürüyor (ortalama hata 0,06).
 - Mikrofon kayması atılıyor, gürültüye uyum 0,4 sn.
@@ -39,10 +46,10 @@ Gerçek derleme (Arduino-ESP32 3.3.5, bütün uyarılar açık):
 
 | Profil | Program belleği | RAM | Taslakta uyarı |
 |---|---|---|---|
-| Varsayılan: servo kapalı, SH1106 | 1.599.014 bayt (%50) | 102.308 bayt (%31) | 0 |
-| Ağ açık, yalnız sağ-sol servo | 1.607.158 bayt (%51) | 102.332 bayt (%31) | 0 |
-| Ağ açık, iki servo, titreşim | 1.607.486 bayt (%51) | 102.332 bayt (%31) | 0 |
-| SSD1306 ekran | 1.598.418 bayt (%50) | 102.292 bayt (%31) | 0 |
+| Varsayılan: servo kapalı, SH1106 | 1.642.440 bayt (%52) | 106.012 bayt (%32) | 0 |
+| Ağ açık, yalnız sağ-sol servo | 1.650.576 bayt (%52) | 106.028 bayt (%32) | 0 |
+| Ağ açık, iki servo, titreşim | 1.650.906 bayt (%52) | 106.028 bayt (%32) | 0 |
+| SSD1306 ekran | 1.641.852 bayt (%52) | 105.996 bayt (%32) | 0 |
 
 Bu denetim, yalnız kodu okuyarak bulunamayan bir v0.4.1 hatasını da ortaya çıkardı: taslaktaki `network.h`, Windows'ta ESP32 çekirdeğinin `Network.h` dosyasının yerine geçiyordu (rapordaki Y14). Eski `app.cpp` aynı derleyiciyle olduğu gibi 17 hata verdi, yalnız dosya adı değişince 0.
 
@@ -78,6 +85,25 @@ Android işi v0.4.1'de de aynı nedenle kalıyordu (rapordaki B5). v0.5.1 bunu d
 
 ## Denetimlerin bulduğu ve düzeltilen hatalar
 
+### v0.8.0 hazırlanırken
+
+| Bulan | Sorun | Neden | Çözüm |
+|---|---|---|---|
+| Uygulamaya bakarken | Eğitim sayfasında kelime sayıları hiç görünmeyebiliyordu | Bilgi paketi yalnız değişince bir kez gidiyordu; kaybolursa gelmiyordu | 5 saniyede bir yinelenir |
+| Canlı yayın testi | Robot yeni açılmışken boş bir paket gidebiliyordu | Kelime bilgisi hazır olmadan yollanıyordu | Hazır olana kadar beklenir |
+| Uygulamaya bakarken | Telefondaki baş öne yerine arkaya eğiliyordu | Çizimde yön ters alınmıştı | Yön mekanik modelle aynı yapıldı |
+| Denetimin sınanması | Eşitlik denetimleri, bilerek konan 14 hatanın 5'ini kaçırıyordu | Oran yüzlerce kolay ölçümle yükseliyordu; bazı gerçek değerler yayının kendisinden okunuyordu | Davranış denemelerinde %100 kuralı; gerçek değerler bağımsız yerden okunuyor |
+
+### v0.7.0 hazırlanırken
+
+| Bulan | Sorun | Neden | Çözüm |
+|---|---|---|---|
+| Programın tamamı | Dersten sonra söylenen ilk kelime duyulmuyordu | Bekleyen boş zaman hareketi hemen başlıyordu; baş oynarken mikrofon kapalı | Ders, dans ve menüden sonra 6 saniye kıpırdamaz |
+| Programın tamamı | Sınavda bir kelime bazen eksik soruluyordu | İkinci tur, birincinin son kelimesiyle başlayınca o soru atlanıyordu | Atlanan kelime turun sonunda sorulur |
+| Yüz resimleri | Bazı ifadelerde ağız siliniyor, gözyaşı gözün üstüne biniyordu | Alt göz kapağı ağızdan sonra çiziliyordu | Ağız gözlerden sonra çizilir, damlaların yeri değişti |
+| Tasarım incelemesi | Baş dans adımlarına yetişemeyecekti | Ekran çizimi 20 ms'lik servo adımlarını kaçırtıyor | Kaçan adımlar telafi edilir |
+| Tasarım incelemesi | Kart 24,8 gün açık kalınca, dans hiç edilmemişken dokunmak "sevdim" sayılabilirdi | Saat sayacının taşması | Karşılaştırma düzeltildi, taşma anı test ediliyor |
+
 ### v0.6.0 hazırlanırken
 
 | Bulan | Sorun | Neden | Çözüm |
@@ -104,9 +130,10 @@ Bunlar v0.4.1'den kalma değil, yeni yapılan hatalardı. Hepsi yayından önce 
 
 ## Denetimler gerçekten hata yakalıyor mu?
 
-Geçici bir kopyaya 24 hata tek tek kondu; önce hatasız kopyanın geçtiği, sonra ilgili denetimin yeni bir hata verdiği doğrulandı. Hepsi yakalandı.
+Geçici bir kopyaya 30 hata tek tek kondu; önce hatasız kopyanın geçtiği, sonra ilgili denetimin yeni bir hata verdiği doğrulandı. Hepsi yakalandı.
 
 - **v0.4.1'de gerçekten bulunan hatalar (9):** öğrenme yine düz yuvarlıyor; mikrofon kayması atılmıyor; ses eşiği ortama uymuyor; aşama 0'da servoya darbe gidiyor; yanlış PIN bekletmiyor; vida listesi eksik; varsayılan yazılımda servo açık; belgede servo delik aralığı 33,4 mm; pan servosu 5,4 mm kaymış.
+- **v0.7.0 için eklenenler (6):** açılışta göz kırpılmıyor; dans boynun yetişemeyeceği kadar hızlı; uzun dokunma basılıyken uyutuyor; cevapsız kalan soru yine de öğretiyor; kapalıyken telefon komutları çalışıyor; profil kaydının boyutu değişti.
 - **Başka hatalar (15):** FFT sanal kısmı sıralamıyor; boyun geç frenliyor; hareket bitince servo kesilmiyor; USB CDC kilidi yok; SDA açılış pinine taşındı; mikrofona 5 V verildi; C1 küçük seçildi; kırık belge bağlantısı; pan durdurucu vidası yok; servo tablasının yolunda kart var; STL'de delik var; aksesuar tablosunda parça eksik; flex boyun başa değiyor; kol mıknatısının yeri dışarıdan belli oluyor; kulak kafanın içine giriyor.
 
 Bu sınama da iki zayıflık buldu ve düzeltildi: elektronik denetimi bir hatada düzgün uyarı vermek yerine çöküyordu; üç belge hatası ise ilk denemede yanlış nedenle yakalanmıştı.

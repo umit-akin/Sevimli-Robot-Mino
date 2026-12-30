@@ -1,7 +1,7 @@
 #pragma once
 #include <stdint.h>
 
-// MINO v0.5 ayarlari. Uc ana secenek derleme bayragiyla da verilebilir (-DMINO_NECK_ARMED=1 gibi).
+// MINO v0.9 ayarlari. Uc ana secenek derleme bayragiyla da verilebilir (-DMINO_NECK_ARMED=1 gibi).
 
 // Boyun servolari asamali acilir. Ilk kurulumda 0 kalmali.
 //   0 = servo cikisi yok (varsayilan)   1 = yalniz pan   2 = pan + tilt
@@ -62,6 +62,8 @@ constexpr int PAN_LIMIT=25, TILT_LIMIT=10;
 constexpr int SPEED_DEG_S=90;                   // en yuksek hiz
 constexpr int RAMP_MS=120;                      // bu hiza cikis suresi
 
+constexpr uint32_t HOLD_SLEEP_MS=850, HOLD_OFF_MS=4000;   // dokunma: birakinca uyku, tutmaya devam edince kapanis
+constexpr uint32_t FRAME_MS=60;                           // yuz cizim araligi; bir kare I2C'de yaklasik 25 ms surer
 constexpr uint32_t QUIET_MS=400, IDLE_SLEEP_MS=180000;
 constexpr uint32_t SAVE_INTERVAL=60000;
 

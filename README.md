@@ -1,58 +1,10 @@
-# Sevimli Robot Mino
+# Sevimli Robot Mino v0.9.1 (test yaması)
 
-## 🤖 Mino Android APK v0.9.0 — test / ön sürüm
+**v0.9.2 kaynak test yaması:** Android aksesuar kütüphanesi, GitHub sürüm kontrolü, onaylı APK indirme/kurulumu ve Mino sevinç animasyonu. Android SDK derlemesi ve fiziksel cihaz kabul testi gereklidir; robot firmware’i v0.9.1 düzeyinde değişmeden kalır. [Android açıklaması](android/README.md).
 
-**Mino artık robot yanında olmasa da telefonunda yaşıyor!** Sanal Mino'nun ilerleyişini, oyunlarını ve ayarlarını sakla; gerçek ESP32-C3 robot bağlandığında deneyimi hangi yönde eşitleyeceğini seç.
+**v0.9.1 test yaması:** doğrulanmış profil verisi, ESP32 çift yuvalı CRC32 kayıt günlüğü, Bluetooth zaman aşımı ve eski yanıt koruması, kısıtlı ağ erişimi. Sanal yaşam ve iki yönlü eşitleme v0.9 özelliklerini korur. Yeni kalıcılık korumaları için APK ve robot firmware birlikte güncellenmelidir. Fiziksel telefon/robot testi bekleniyor. Orijinal mekanik tasarım korunmuştur.
 
-<table>
-<tr>
-<td width="65%">
-
-### [⬇ Mino Android APK v0.9.0'ı indir](https://github.com/umit-akin/Sevimli-Robot-Mino/raw/main/android/yayin/v0.9.0/Mino-Android-v0.9.0-test.apk)
-
-Android 8.0+ · Paket: com.mino.companion · Gerçek robotla profil eşitlemesi için v0.9.0 firmware ve şifreli Bluetooth gerekir.
-
-- [Güncelleme sayfası ve tüm görseller](android/yayin/v0.9.0/README.md)
-- [ESP32-C3 v0.9.0 robot yazılımı](android/yayin/v0.9.0/kaynak/Mino-ESP32-C3-v0.9.0-kaynak.zip)
-- [Android kaynak kodu](android/yayin/v0.9.0/kaynak/Mino-Android-v0.9.0-kaynak.zip)
-- [Türkçe kurulum ve kullanım](android/yayin/v0.9.0/KULLANIM_KILAVUZU.md)
-- [Teknik analiz](android/yayin/v0.9.0/raporlar/ANALIZ_RAPORU.md) · [Test raporu](android/yayin/v0.9.0/raporlar/TEST_RAPORU.md)
-- [APK SHA-256](android/yayin/v0.9.0/SHA256.txt) · [Fiziksel kabul listesi](android/yayin/v0.9.0/FIZIKSEL_TEST_LISTESI.md)
-
-**Ön sürüm:** 18/18 yazılım grubu, 29/29 yeni profil senaryosu, 15/15 ek tarayıcı senaryosu ve 4/4 ESP32 derlemesi geçti. Gerçek telefon ve fiziksel robot testi bekleniyor. Test sertifikasıyla imzalıdır.
-
-</td>
-<td align="center">
-
-<a href="https://github.com/umit-akin/Sevimli-Robot-Mino/raw/main/android/yayin/v0.9.0/Mino-Android-v0.9.0-test.apk"><img src="android/yayin/v0.9.0/gorseller/qr-apk-indir.png" width="176" alt="Mino APK indirme karekodu"></a>
-
-**Telefonla tara ve indir**
-
-</td>
-</tr>
-</table>
-
-<p align="center">
-<img src="android/yayin/v0.9.0/gorseller/01_sanal_mino.png" width="30%" alt="Sanal Mino yaşam ekranı">
-<img src="android/yayin/v0.9.0/gorseller/05_esitleme_secimi.png" width="30%" alt="İki yönlü eşitleme seçimi">
-<img src="android/yayin/v0.9.0/gorseller/06_yukleme.png" width="30%" alt="Eşitleme sırasında yükleme">
-</p>
-
-*Sanal yaşam · Aktarım seçimi · Yükleme efekti. Görseller gerçek uygulama kodu ve iki bağımsız sanal firmware ile mobil tarayıcı görünümünden alınmıştır.*
-
-### Yeni sürümü kullan
-
-1. APK'yı telefona kur; Mino robotsuz otomatik açılır ve ilerleyişini saklar.
-2. Fiziksel robot varsa v0.9.0 robot yazılımını yükle. Ayarlar'dan PIN girip Bluetooth ile bağlan.
-3. **Evet:** telefonun deneyimi robota aktarılır. **Hayır:** robot deneyimi telefona alınır. Aktarım doğrulanınca yükleme biter ve Mino uyanır gibi silkelenecek şekilde çalışır. Koparsa sanal Mino devam eder.
-
-PIN, Wi-Fi parolaları, gerçek ses örnekleri ve fiziksel kalibrasyon aktarılmaz; Wi-Fi üzerinde kalıcı profil eşitlemesi yoktur.
-
----
-
-## Temel proje — Sevimli Robot Mino v0.6.0
-
-ESP32-C3 Super Mini ile çalışan, Türkçe konuşan, internet gerektirmeyen ve senin sesinle eğitilen masaüstü robotu. OLED gözleri var; başını çeviriyor, eğiyor ve dokunmaya tepki veriyor. Kulağı, kolu, kurdelesi mıknatısla takılıp çıkıyor.
+ESP32-C3 Super Mini ile çalışan, Türkçe konuşan, internet gerektirmeyen ve senin sesinle eğitilen masaüstü robotu. 26 yüz ifadesi ve sekiz dansı var; ekranda ders verdiriyor, sınav oluyor, neyi sevdiğini öğreniyor. Başını çeviriyor, eğiyor, dokunmaya tepki veriyor. Kulağı, kolu, kurdelesi mıknatısla takılıp çıkıyor.
 
 ![Mino ve aksesuarları](belgeler/resimler/mino_kapak.png)
 
@@ -60,7 +12,28 @@ ESP32-C3 Super Mini ile çalışan, Türkçe konuşan, internet gerektirmeyen ve
 |---|---|
 | ![Dans hareketi](belgeler/resimler/hareket_dans.gif) | ![Eğilme hareketi](belgeler/resimler/hareket_egilme.gif) |
 
-> **Durum:** bilgisayardaki bütün denetimlerden geçti, **henüz basılmadı ve kurulmadı**. Görseller ve animasyonlar 3B modelden çizilmiştir, fotoğraf veya video değildir. İlk iş üç küçük kuponu basıp kendi servonla denemek.
+> **Durum:** bilgisayardaki bütün denetimlerden geçti, **henüz basılmadı ve kurulmadı**. Robotun görselleri 3B modelden, ekran görüntüleri robottaki kodla bilgisayarda çizilmiştir; fotoğraf veya video değildir. İlk iş üç küçük kuponu basıp kendi servonla denemek.
+
+## v0.8.0 ile gelenler
+
+- **Telefondaki Mino gerçek Mino ile aynı anda oynuyor.** Uygulamanın üstündeki baş, robotun kendi ekranını ve başının açısını canlı gösterir ([nasıl](belgeler/ESITLEME.md)).
+- **Ekrandan dokunma.** Telefondaki Mino'ya vurunca veya okşayınca gerçek robot tepki verir.
+- **Sesli komutlar yazıyla.** Mino'nun ne duyduğu, ne kadar emin olduğu ve ne yanıtladığı uygulamada görünür.
+- **Bağlanınca sevinir, çıkınca bekler.** Bağlantı simgesi çıkar, yıldız gözlerle sevinir. Uygulamadan çıkınca uyku efektiyle beklemeye geçer; başına dokununca uygulamasız devam eder.
+- **Sanal Mino.** Robotun yokken uygulamayı robotun gerçek yazılımıyla dene.
+
+## v0.7.0 ile gelenler
+
+| Açılış: uyanır, göz kırpar | Kapanış: üzülür, el sallar |
+|---|---|
+| ![Açılış](belgeler/resimler/acilis.gif) | ![Kapanış](belgeler/resimler/kapanis.gif) |
+
+- **26 yüz ifadesi.** Kızgın, ağlayan, kahkaha atan, sersem, havalı, hayran, korkmuş... Aralarında yumuşak geçiş var ([hepsi](belgeler/YAZILIM.md)).
+- **Sekiz dans.** Sallan, robot, disko, vals, halay, horon, yılan ve her seferinde değişen serbest dans. Her birinin kendi melodisi var; Mino okşadığın dansı daha sık yapar.
+- **Ders ve sınav.** Mino'ya 3 kez dokun, DERS'i seç: ne söyleyeceğini ekranda yazar, öğrenir, sınav olur ve sonraki derste zayıf olduğu kelimeleri seçer. Bilgisayar gerekmez ([eğitim](belgeler/EGITIM.md)).
+- **"Bunu mu dedin?"** Emin olamadığı sesi sorar; onaylarsan ondan da öğrenir.
+- **Vedalı kapanış.** 4 saniye dokununca önce kaydeder, sonra vedalaşıp uyur. Tek dokunuşla açılır. Adaptör çekilirse veda oynamaz, çünkü enerji o anda kesilir.
+- Eski sürümde öğrettiklerin korunur. Parçalar ve kablolama v0.6.0 ile aynı.
 
 ## v0.6.0 ile gelenler
 
@@ -71,13 +44,7 @@ ESP32-C3 Super Mini ile çalışan, Türkçe konuşan, internet gerektirmeyen ve
 - **Görünmeyen yuvalar.** Yedi mıknatısın hepsi baş ve gövde kabuğunun içinde. Aksesuar çıkınca dışarıda delik, çıkıntı veya iz kalmıyor; bunu otomatik denetim de ölçüyor.
 - **Kapanan açıklık.** Başın altında, yan taraftaki küçük kare delik kapatıldı.
 - **Lisans.** Yazılım MIT, çizimler CC BY 4.0.
-- **Sıradaki fikir.** Mino takılan aksesuarı nasıl tanır? RF'li ve RF'siz yöntemlerin karşılaştırması: [araştırma](belgeler/AKSESUAR_ALGILAMA.md).
-
-Yazılım ve elektronik v0.5.1 ile aynı.
-
-## İsteğe bağlı güncellemeler
-
-- [Kayar boyun — Rev4](guncellemeler/kayar-boyun-rev4/README.md): v0.5.1 tabanlı deneysel, tek parça manşetli alternatif mekanizma; STL, firmware, yamalar, montaj kılavuzu ve animasyon. Ana v0.6.0 flex boyun ve mıknatıslı aksesuar tasarımının yerine otomatik olarak geçmez; yalnızca ayrı bir çalışma kopyasında uygulanır.
+- **Araştırma.** Mino takılan aksesuarı nasıl tanır? RF'li ve RF'siz yöntemlerin karşılaştırması: [araştırma](belgeler/AKSESUAR_ALGILAMA.md).
 
 ## Nereden başlamalı
 
@@ -120,12 +87,13 @@ Diğerleri: [Bluetooth, Wi-Fi ve telefon](belgeler/AG_VE_ANDROID.md) · [öneril
 | `elektronik` | Bağlantı, güç bütçesi ve malzeme tabloları |
 | `belgeler` | Kılavuzlar ve raporlar |
 | `testler`, `araclar` | Otomatik denetimler; STL, görsel, ses ve eğitim araçları |
-| `android` | Telefon uygulaması (v0.3'ten beri değişmedi) |
+| `android` | Telefon uygulaması ([kurulum](android/README.md)) |
 
 ## Denetimleri kendin çalıştır
 
 ```powershell
 python testler/run_tests.py
+python testler/esitleme/denetim_sinamasi.py
 python testler/elektronik_denetim.py
 python testler/belge_denetimi.py
 python testler/derleme_denetimi.py
@@ -134,13 +102,14 @@ python testler/mekanik_denetim.py gecici/ref
 python testler/denetim_sinama.py gecici/ref
 ```
 
-Gerekenler: Python 3, g++, arduino-cli, OpenSCAD 2021.01; mekanik denetim için `pip install numpy vtk`.
+Gerekenler: Python 3, g++, Node.js (Arduino IDE 2 kuruluysa gerekmez), arduino-cli, OpenSCAD 2021.01; mekanik denetim için `pip install numpy vtk`, ekran resimleri için `pip install pillow`.
 
 ## Sınırlar
 
 - Servo klonları farklıdır. İki kulak deliği arasını (27,8 mm) yazan resmî bir çizim bulunamadı; kumpasla ölç.
 - Robot serbest konuşmayı anlamaz, öğrettiğin kısa kelimeleri ayırt eder. Gerçek insan sesiyle başarısı henüz ölçülmedi.
-- Android uygulaması gerçek telefonda denenmedi.
+- Mino'nun el sallaması ekrandadır; kolların motoru yok.
+- Android uygulaması gerçek telefon ve robotla denenmedi; bilgisayarda robotun gerçek yazılımına bağlanarak denetlendi.
 - Mıknatısların çekme gücü hesaplandı, ölçülmedi. Önce bir yuva ve bir aksesuarla dene.
 - Neodim mıknatıs yutulursa tehlikelidir. Aksesuarları küçük çocuğa verme.
 

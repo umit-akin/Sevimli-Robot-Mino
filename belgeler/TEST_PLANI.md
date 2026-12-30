@@ -20,9 +20,13 @@ Bu listenin hiçbir maddesi henüz yapılmadı. Yeni kabloyu yalnız güç kapal
 - [ ] OLED net, doğru yönde; gözler ve mimikler doğru.
 - [ ] `mic` sol yuvada ses gösteriyor. `rms` sessizlikte düşük, konuşunca eşiği geçiyor.
 - [ ] Vantilatör açıkken de birkaç saniye içinde yeniden dinlemeye dönüyor.
-- [ ] Tek, çift ve uzun dokunma algılanıyor; baş fişi çıkıkken sahte dokunma yok.
+- [ ] Tek, çift, üç ve uzun dokunma algılanıyor; baş fişi çıkıkken sahte dokunma yok.
 - [ ] Hoparlör temiz çalıyor, sonra dinleme geri geliyor.
 - [ ] Üç `unknown`, üç komut örneği öğretildi; yeniden başlatınca sayılar korundu.
+- [ ] Açılışta gözler aralanıyor, Mino göz kırpıyor ve merhaba diyor.
+- [ ] `face tour`: 26 ifade ekranda düzgün; yazılar okunuyor, Türkçe harfler doğru.
+- [ ] 4 saniye dokununca üzgün yüz ve sallanan el görünüyor, melodi kesilmeden bitiyor, ekran kapanıyor; tek dokunuş açıyor.
+- [ ] Kapalıyken çekilen akım ölçüldü (beklenen: yalnız C3 ve ekranın bekleme akımı).
 
 ## D. Boyun
 
@@ -31,6 +35,7 @@ Bu listenin hiçbir maddesi henüz yapılmadı. Yeni kabloyu yalnız güç kapal
 - [ ] Aşama 1 ve 2'de yön doğru, durdurucuya çarpma ve sürtme yok.
 - [ ] Baş elle ±30° ve ±13°'ye getirildiğinde tel gerilmiyor.
 - [ ] 100 `cmd dans` sonunda vida gevşemedi, servo elle tutulabilecek sıcaklıkta.
+- [ ] Sekiz dansın hepsinde (`dance list`) baş müziğe yetişiyor, müzik kesilmiyor; dokununca dans duruyor.
 - [ ] Ses ve iki servo birlikte çalışırken `stats` yeniden başlama göstermiyor.
 
 - [ ] Baş ±10° eğilirken flex boyna değmiyor; aralık önden ve arkadan eşit görünüyor.
@@ -41,12 +46,23 @@ Bu listenin hiçbir maddesi henüz yapılmadı. Yeni kabloyu yalnız güç kapal
 - [ ] Her komut için, eğitimde kullanılmayan 10 örnekle doğru, yanlış ve tepkisiz sayıları yazıldı.
 - [ ] 5 dakika normal konuşma sırasında yanlış tetiklenme sayısı yazıldı.
 
+- [ ] Bir ders baştan sona yapıldı; ekrandaki yazılar yetişecek kadar kalıyor, sınav sonucu yazıldı.
+- [ ] "Bunu mu dedin?" sorusu günlük kullanımda rahatsız etmiyor; sık geliyorsa `ask off` ile karşılaştırıldı.
+- [ ] Beş dersten sonra 10'ar denemelik doğruluk, ilk dersten sonrakinden iyi.
+
 ## F. Telefon ve ağ (isteğe bağlı)
 
 - [ ] `net_secrets.h` yokken radyo açılmıyor.
 - [ ] BLE yanlış PIN'i reddediyor; besle, okşa, oyna çalışıyor; bağlantı kopunca yeniden bağlanıyor.
 - [ ] Wi-Fi sayfasında art arda yanlış PIN bekleme süresini uzatıyor.
 - [ ] Ayarlar güç kesilip gelince korunuyor.
+- [ ] Uygulama 3 kez kapatılıp açıldı; her seferinde kendisi bağlandı, robotta simge çıktı ve Mino sevindi.
+- [ ] Dans ederken telefondaki baş robotla aynı yöne, gözle fark edilmeyecek gecikmeyle dönüyor.
+- [ ] Ekrandaki Mino'ya bir, iki, üç dokunuş, okşama ve basılı tutma robotta doğru tepkiyi veriyor.
+- [ ] Söylenen her öğretilmiş kelime uygulamada yazıyla göründü.
+- [ ] Uygulamadan çıkınca robot 2 saniye içinde uyudu; başına dokununca uygulamasız uyandı.
+- [ ] Telefon odadan çıkarılınca (sinyal kopunca) robot uyudu, dönünce uygulama kendisi bağlandı.
+- [ ] 1 saat bağlı kaldı: kopma sayısı, telefonun pil harcaması ve `stats` belleği yazıldı.
 
 ## G. Kapalı gövde
 

@@ -1,0 +1,391 @@
+/* Mino uygulamasinin ekrani. Protokol mino.js, bas bas.js, Bluetooth ve ag MainActivity.java icindedir. */
+(function () {
+  'use strict';
+  const M = window.Mino, $ = id => document.getElementById(id), now = () => performance.now(), { E, F, A } = M;
+  let VERSION='0.9.2'; // Browser preview fallback; Android reports the actual installed package version.
+  try{const v=window.MinoNative&&typeof window.MinoNative.version==='function'?window.MinoNative.version():'';if(/^\d+\.\d+\.\d+$/.test(v))VERSION=v;}catch(_){}
+  const native = window.MinoNative ? { post: m => window.MinoNative.post(JSON.stringify(m)), load: () => window.MinoNative.load() } : null;
+  let port = native, demo = null, kind = '', wanted = false, stage = 'off', tries = 0, retry = 0, writeId = 0, headAtOpen = null, settings = null, prefs = { pin: '', keep: false, ip: '192.168.4.1', lat: '', lon: '', url: '', last: '', virtualProfile: '', virtualModels: '', accessories: '', pendingUpdate: '' };
+  const httpWait = new Map(); let httpId = 1;
+  try {
+    const stored=JSON.parse((native?native.load():localStorage.getItem('mino-v090'))||'{}');
+    if(stored&&typeof stored==='object')for(const k of Object.keys(prefs)){if(typeof stored[k]===typeof prefs[k])prefs[k]=stored[k];}
+    if(!prefs.keep||!/^\d{6}$/.test(prefs.pin))prefs.pin='';
+    if(!M.localAddress(prefs.ip))prefs.ip='192.168.4.1';
+    if(!M.validProfileWire(prefs.virtualProfile))prefs.virtualProfile='';
+    if(!/^[0-9a-f]{16416}$/.test(prefs.virtualModels))prefs.virtualModels='';
+  }catch(_){ /* bozuk kayit: varsayilan */ }
+
+  // --- Oturum ve hatlar ---
+  const blePipe = { send: c => port.post({ op: 'write', id: ++writeId, text: c }), dead: () => lost('Robottan ses yok') };
+  const session = new M.Session(blePipe), mirror = session.mirror;
+  const http = (o) => new Promise(res => {
+    if(!native||httpWait.size>=8){res({code:0,err:!native?'Android ağ köprüsü yok':'Ağ istekleri yoğun'});return;}
+    const id=httpId++,timer=setTimeout(()=>{if(httpWait.delete(id))res({code:0,err:'Ağ zaman aşımı'});},Math.max(1000,Math.min(30000,Number(o.timeout)||5000))+1000);
+    httpWait.set(id,{res,timer});native.post(Object.assign({op:'http',id},o));
+  });
+  const form = a => Object.keys(a).map(k => encodeURIComponent(k) + '=' + encodeURIComponent(a[k])).join('&');
+  const wifi = new M.WifiPipe((path, args) => http({ url: 'http://' + prefs.ip + path, method: 'POST', type: 'application/x-www-form-urlencoded', body: form(Object.assign({ pin: prefs.pin }, args)), timeout: 2500 }).then(r => ({ code: r.code || 0, body: r.body || '' })));
+  wifi.dead = () => { if (wanted && kind==='wifi') lost('Robota ulaşılamıyor'); };
+
+  // Local profile is independent of the optional remembered Bluetooth PIN.
+  let stopSave=Promise.resolve();
+  let syncPhase = '', profileWait = null, profileId = 0, epoch = 0, demoSaving = false, switching = false, lastProfileAt = 0, offered = false, nativeMtu = 23;
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const validWire=M.validProfileWire;
+  function save() { const s = Object.assign({}, prefs); if (!s.keep) { s.pin = ''; s.last = ''; } if (native) native.post({ op: 'save', data: JSON.stringify(s) }); else try { localStorage.setItem('mino-v090', JSON.stringify(s)); } catch (_) {} }
+  function remember(v) { if (validWire(v) && v !== prefs.virtualProfile) { prefs.virtualProfile = v; save(); } }
+  function rememberModels(v){if(typeof v==='string'&&/^[0-9a-f]{16416}$/.test(v)&&v!==prefs.virtualModels){prefs.virtualModels=v;save();}}
+  async function saveDemo(my){const v=await demo.snapshot(),models=await demo.models();if(my===epoch){remember(v);rememberModels(models);}}
+  function pinOk() { const p = $('pin2').value.trim() || $('pin').value.trim() || prefs.pin; if (!/^\d{6}$/.test(p)) { trouble('6 rakamlı PIN’i gir.'); show('ayar'); $('pin2').focus(); return false; } prefs.pin = p; save(); return true; }
+  for (const id of ['pin','pin2']) $(id).oninput = () => { $(id === 'pin' ? 'pin2' : 'pin').value = $(id).value; };
+  for (const id of ['keep','keep2']) $(id).onchange = () => { prefs.keep = $(id).checked; $('keep').checked = $('keep2').checked = prefs.keep; save(); };
+  function cancelProfile() { if (profileWait) { const p = profileWait; profileWait = null; clearTimeout(p.timer); p.resolve(''); } }
+  function queryProfile() {
+    if (profileWait) return Promise.resolve('');
+    return new Promise(resolve => { const p = { id: ++profileId, resolve, timer: setTimeout(() => { if (profileWait === p) { profileWait = null; resolve(''); } }, 4000) }; profileWait = p; port.post({op:'profile',id:p.id}); });
+  }
+  function closeDialog() { if ($('sync-dialog').open) $('sync-dialog').close(); }
+  function resetSync() { cancelProfile(); closeDialog(); syncPhase = ''; offered = false; }
+  async function connect(k, again) {
+    if (switching || (k === kind && stage === 'on' && !again)) return;
+    if (k !== 'demo' && !pinOk()) return;
+    if (k !== 'demo' && !native) { trouble('Bu sayfada Bluetooth yok. APK’yı telefona kur.'); return; }
+    if (k === 'wifi' && !M.localAddress($('ip').value)) { trouble('Yerel adres gir, örneğin 192.168.4.1'); return; }
+    switching = true; const my = ++epoch; clearTimeout(retry);
+    if (kind === 'demo' && demo) { try { await saveDemo(my); } catch (_) {} }
+    else if (kind === 'ble' && syncPhase === 'active' && stage === 'on' && !profileWait) { const v=await queryProfile();if(my===epoch)remember(v); }
+    if (my !== epoch) return;
+    const previous = port; const oldKind = kind;
+    resetSync(); wanted = false; session.close(); wifi.stop(); kind = ''; mirror.reset();
+    if (previous === demo && demo) await demo.leave();
+    else if (previous && oldKind) previous.post({op:'close'});
+    if (my !== epoch) return;
+    wanted = true; kind = k; headAtOpen = null; tries = 0; settings = null; lastProfileAt = 0;
+    if (k === 'demo') { await startDemo(my); if(my===epoch)switching=false; return; }
+    switching = false; port = native; prefs.last = k; save();
+    if (k === 'wifi') { const a = M.localAddress($('ip').value); prefs.ip = a; save(); session.pipe = wifi; wifi.start(session); native.post({ op: 'session', kind: 'wifi', pin: prefs.pin, url: 'http://' + a + '/cmd' }); $('sync-note').textContent = 'Profil eşitlemesi için şifreli Bluetooth ile bağlan.'; setStage('wait', 'Wi-Fi ile bağlanıyor…'); session.open(now(), true); return; }
+    syncPhase = 'pending'; session.pipe = blePipe; setStage('wait', 'Mino aranıyor…'); native.post({op:'connect',pin:prefs.pin,again:!!again});
+  }
+  async function startDemo(my) {
+    setStage('wait','Sanal Mino açılıyor…');
+    try {
+      if (!demo) { const exec = await window.sanalExec(); if (!exec) throw Error(); demo = new window.SanalPort(exec, m => { if (kind === 'demo' && port === demo) receive(m); }); }
+      if (my !== epoch || kind !== 'demo') return;
+      demo.restoreModels = /^[0-9a-f]{16416}$/.test(prefs.virtualModels||'') ? prefs.virtualModels : ''; demo.restore = validWire(prefs.virtualProfile) ? prefs.virtualProfile : ''; port = demo; session.pipe = blePipe; port.post({op:'connect'});
+      $('sync-note').textContent = 'Sanal Mino’nun deneyimi bu telefonda saklanır.';
+    } catch (_) { if(my!==epoch)return; trouble('Sanal Mino açılamadı. Uygulamayı yeniden başlat.'); setStage('off'); wanted = false; }
+  }
+  function hangup() { if (kind !== 'demo') connect('demo'); }
+  function lost(why) {
+    if (!wanted || switching) return;
+    if (kind === 'demo') { session.close(); setStage('off'); trouble(why); return; }
+    // The virtual companion is always available; preserve the latest verified profile.
+    toast(why + ' · Sanal Mino’ya dönülüyor'); connect('demo');
+  }
+  async function offerSync() {
+    if (offered || kind !== 'ble' || syncPhase !== 'pending' || switching) return;
+    offered = true; const my=epoch; const remote = await queryProfile();
+    if (my !== epoch || kind !== 'ble' || !wanted || switching) return;
+    if (!validWire(remote)) { syncPhase = 'unavailable'; $('sync-note').textContent = 'Profil eşitlemesi kullanılamıyor. Robotun v0.9.0 yazılımını ve Bluetooth bağlantısını kontrol et.'; toast('Eşitleme için v0.9.0 robot yazılımı gerekiyor'); return; }
+    syncPhase = 'choose'; $('sync-push').disabled = !validWire(prefs.virtualProfile) || nativeMtu < 119; $('sync-push').title = nativeMtu < 119 ? 'Bluetooth paket boyutu yetersiz. Yeniden bağlan.' : '';
+    $('sync-choose').hidden = false; $('sync-loading').hidden = true; $('sync-title').textContent = 'Mino ile eşitle';
+    $('sync-dialog').showModal();
+  }
+  function syncCommand(c) { return session.command(c,now()); }
+  async function runSync(push) {
+    if (syncPhase !== 'choose' || kind !== 'ble') return;
+    const my=epoch, source=prefs.virtualProfile; syncPhase='transfer';
+    $('sync-choose').hidden=true; $('sync-loading').hidden=false; $('sync-title').textContent='Deneyim aktarılıyor';
+    $('sync-progress').textContent=push?'Telefondan robota aktarılıyor.':'Robottan telefona aktarılıyor.';
+    try {
+      if(!syncCommand('syncshow')) throw Error('Kuyruk dolu');
+      await sleep(1600);
+      if(my!==epoch||kind!=='ble'||!wanted) return;
+      if(push) {
+        if(!validWire(source)||!syncCommand('sync '+source)) throw Error('Gönderilemedi');
+        let verified=false;
+        for(let i=0;i<3;i++) {
+          await sleep(800);
+          if(my!==epoch||kind!=='ble'||!wanted) return;
+          const actual=await queryProfile();
+          if(actual===source){verified=true;break;}
+        }
+        if(!verified) throw Error('Robot kaydı doğrulanamadı; aktarım durumunu kontrol et.');
+        remember(source);
+      } else {
+        const actual=await queryProfile();
+        if(my!==epoch||kind!=='ble'||!wanted) return;
+        if(!validWire(actual)) throw Error('Robot profili okunamadı');
+        remember(actual);
+      }
+      if(my!==epoch||kind!=='ble'||!wanted) return;
+      syncCommand('syncdone'); syncPhase='active'; closeDialog(); readSoon(1200);
+      $('sync-note').textContent='Profil eşitlendi. Yeni deneyim telefonda da saklanacak.';
+      $('head').classList.remove('wake-shake'); void $('head').offsetWidth; $('head').classList.add('wake-shake');
+      toast('Eşitleme tamamlandı · Mino uyanıyor!');
+    } catch(e) {
+      if(my!==epoch||kind!=='ble') return;
+      syncCommand('syncabort'); syncPhase='choose'; $('sync-title').textContent='Eşitleme doğrulanamadı';
+      $('sync-choose').hidden=false; $('sync-loading').hidden=true; $('sync-note').textContent=e.message; toast(e.message);
+    }
+  }
+  $('sync-push').onclick=()=>runSync(true); $('sync-pull').onclick=()=>runSync(false);
+  $('sync-cancel').onclick=()=>connect('demo'); $('sync-dialog').addEventListener('cancel',e=>{e.preventDefault(); if(syncPhase==='choose') connect('demo');});
+  // Stop profile polling while the choice or write verification is pending.
+  setInterval(async()=>{
+    if(switching||stage!=='on'||profileWait||!wanted)return;
+    if(kind==='demo'&&demo&&!demoSaving){demoSaving=true;const my=epoch;try{await saveDemo(my);}catch(_){}finally{demoSaving=false;}}
+    else if(kind==='ble'&&syncPhase==='active'){const my=epoch;const v=await queryProfile();if(epoch===my&&syncPhase==='active')remember(v);}
+  },1000);
+  function setStage(s, text) {
+    stage = s; $('pill').className = s; $('pill').lastElementChild.textContent = text || (s === 'on' ? (kind === 'demo' ? 'Sanal Mino' : kind === 'wifi' ? 'Wi-Fi’de bağlı' : 'Bağlı') : 'Bağlı değil');
+    $('link').textContent = s === 'on' ? (kind === 'demo' ? 'Sanal Mino’ya bağlı. Gerçek robot yok; ses ve motor çalışmaz.' : 'Mino’ya bağlı (' + (kind === 'wifi' ? 'yerel Wi-Fi' : 'şifreli Bluetooth') + ').') : text || 'Bağlı değil';
+    $('hello').hidden = s === 'on'; $('virtual-banner').hidden = !(s === 'on' && kind === 'demo'); $('side').hidden = !(s === 'on' && kind === 'demo'); $('bye').disabled = kind === 'demo' || s === 'off';
+    document.querySelectorAll('[data-ble]').forEach(b => { b.disabled = kind === 'wifi'; });
+    if (native) native.post({ op: 'awake', on: s === 'on' && !mirror.has(F.SLEEP) });
+  }
+  function trouble(t) { $('trouble').textContent = t; $('trouble').hidden = !t; if (t) $('link').textContent = t; }
+
+  // --- MainActivity veya Sanal Mino'dan gelen mesajlar ---
+  function receive(m) {
+    const t = now();
+    if (m.t === 'n') { for (const h of m.d) mirror.feed(M.fromHex(h), t); if (session.on && mirror.state && headAtOpen === null) headAtOpen = mirror.state.head; }
+    else if (m.t === 'ack') { if (m.id === writeId) session.acked(!!m.ok, t); if (!m.ok && m.code === 5) trouble('Eşleştirme tamamlanmadı. Telefon sorunca aynı PIN’i gir.'); }
+    else if (m.t === 'profile') { if (profileWait && m.id===profileWait.id) { const p=profileWait; profileWait=null; clearTimeout(p.timer); p.resolve(m.ok?m.text:''); } }
+    else if (m.t === 'read') takeSettings(m.ok ? M.parseSettings(m.text) : null);
+    else if (m.t === 'http') { const f=httpWait.get(m.id);httpWait.delete(m.id);if(f){clearTimeout(f.timer);f.res(m);} }
+    else if (m.t === 'update') updateEvent(m);
+    else if (m.t === 'insets') { const r = document.documentElement.style; r.setProperty('--top', m.top + 'px'); r.setProperty('--foot', m.bottom + 'px'); head.resize(); }
+    else if (m.t === 'life') {
+      if (m.s === 'stop') {
+        const my=++epoch; resetSync(); clearTimeout(retry); session.close(); wifi.stop();
+        if(kind==='demo'&&demo)stopSave=saveDemo(my).catch(()=>{}).then(()=>demo.leave());
+        wanted=false;kind='';setStage('off','Beklemede');
+      } else { const my=epoch;stopSave.then(()=>{if(my===epoch&&!wanted){switching=false;connect('demo');}}); checkUpdate(false); }
+    }
+    else if (m.t === 'ble') {
+      if (kind === 'wifi') return;
+      if (m.s === 'ready') { if(kind==='ble')nativeMtu=m.mtu||23; tries = 0; session.open(t, false); readSoon(1200); }
+      else if (m.s === 'closed') lost(m.msg || 'Bağlantı kesildi');
+      else if (m.s === 'error') lost(m.msg || 'Bağlantı kurulamadı');
+      else setStage('wait', { scan: 'Mino aranıyor…', connect: 'Bağlanıyor…', pair: 'Eşleştiriliyor: PIN’i gir', prepare: 'Hazırlanıyor…' }[m.s]);
+    }
+  }
+  window.fromNative = m => { if(kind==='demo' && ['n','ack','read','profile','ble'].includes(m.t)) return; if(!kind&&['n','ack','read','profile','ble'].includes(m.t))return; receive(m); };
+
+  // --- Komutlar ---
+  function send(c) {
+    if (switching || (kind==='ble' && ['pending','choose','transfer'].includes(syncPhase))) { toast('Önce eşitleme seçimini tamamla'); return false; }
+    if (!session.on || stage !== 'on') { toast('Önce Mino’ya bağlan'); show('mino'); return false; }
+    if (!session.command(c, now())) { toast('Mino hâlâ öncekileri yapıyor'); return false; }
+    return true;
+  }
+  document.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.cmd) send(b.dataset.cmd); else if (b.dataset.side && demo) demo.post({ op: 'side', line: b.dataset.side }); else if (b.dataset.page) show(b.dataset.page);
+  });
+  $('ble').onclick = $('again').onclick = () => connect('ble'); $('demo').onclick = () => connect('demo'); $('bye').onclick = hangup; $('wifi').onclick = () => connect('wifi');
+  $('pill').onclick = () => show(stage === 'on' ? 'ayar' : 'mino');
+
+
+  // --- Bas: robotun ekrani, robotun acisi ---
+  const head = new window.Bas.Head($('head')), canvas = $('head');
+  let clothes;try{clothes=window.Aksesuar.normalize(JSON.parse(prefs.accessories||'{}'));}catch(_){clothes=window.Aksesuar.normalize({});}
+  function wardrobe(next,write=true){
+    clothes=window.Aksesuar.normalize(next);head.accessories=clothes;
+    document.querySelectorAll('[data-acc-top]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.accTop===clothes.top)));
+    document.querySelectorAll('[data-acc-back]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.accBack===clothes.back)));
+    $('acc-bow').setAttribute('aria-pressed',String(clothes.bow));$('acc-bow').textContent=clothes.bow?'Kurdeleyi çıkar':'Kurdele tak';$('acc-color').value=clothes.color;
+    if(write){prefs.accessories=JSON.stringify(clothes);save();}
+  }
+  document.querySelectorAll('[data-acc-top]').forEach(b=>b.onclick=()=>wardrobe(window.Aksesuar.select(clothes,'top',b.dataset.accTop)));
+  document.querySelectorAll('[data-acc-back]').forEach(b=>b.onclick=()=>wardrobe(window.Aksesuar.select(clothes,'back',b.dataset.accBack)));
+  $('acc-bow').onclick=()=>wardrobe(window.Aksesuar.select(clothes,'bow',!clothes.bow));
+  $('acc-color').onchange=()=>wardrobe(window.Aksesuar.select(clothes,'color',$('acc-color').value));
+  $('acc-clear').onclick=()=>wardrobe({});
+  wardrobe(clothes,false);
+  const gesture = new M.Gesture(c => { if (send(c)) { if (native) native.post({ op: 'buzz', ms: c === 'stroke' ? 40 : 18 }); } });
+  const spot = e => { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  const onHead = (x, y) => { const b = head.box; return !b || (Math.abs(x - b.x) < b.w * .58 && Math.abs(y - b.y) < b.h * .6); };
+  canvas.addEventListener('pointerdown', e => { const [x, y] = spot(e); if (!onHead(x, y)) return; canvas.setPointerCapture(e.pointerId); head.tap(); gesture.down(x, y, now()); e.preventDefault(); });
+  canvas.addEventListener('pointermove', e => { const [x, y] = spot(e); gesture.move(x, y, now(), head.box ? head.box.w : 200); });
+  canvas.addEventListener('pointerup', () => gesture.up(now())); canvas.addEventListener('pointercancel', () => gesture.cancel());
+  canvas.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { head.tap(); send('t1'); e.preventDefault(); } });
+  const asleep = new Uint8Array(1024); for (const cx of [40, 88]) for (let i = -14; i <= 14; i++) for (let k = 0; k < 3; k++) { const x = cx + i, y = 30 - Math.round(i * i / 24) + k; asleep[(y >> 3) * 128 + x] |= 1 << (y & 7); }   // bagli degilken kapali gozler
+  // Local celebration face: never send a fake display frame back to the robot.
+  const joy = new Uint8Array(1024);
+  function joyPixel(x,y){if(x>=0&&x<128&&y>=0&&y<64)joy[(y>>3)*128+x]|=1<<(y&7);}
+  for(const ex of [40,88])for(let dx=-11;dx<=11;dx++)for(let k=0;k<3;k++)joyPixel(ex+dx,24+Math.round(dx*dx/28)+k);
+  for(let dx=-14;dx<=14;dx++)for(let k=0;k<3;k++)joyPixel(64+dx,48-Math.round(dx*dx/26)+k);
+  let last = now(), cheerStart=0;
+  (function frame() {
+    const t = now(), s = mirror.state, live = stage === 'on' && s; const joyful=$('stage').classList.contains('update-cheer')||$('stage').classList.contains('update-excited'); head.setScreen(joyful?joy:live?mirror.screen:asleep);
+    head.draw(Math.min(100, t - last), { pan: live ? s.pan : 0, tilt: live ? s.tilt : 0, asleep: !joyful&&(!live || mirror.has(F.SLEEP)), live: joyful||!!live, rear: $('stage').classList.contains('update-cheer')&&(!window.matchMedia||!window.matchMedia('(prefers-reduced-motion: reduce)').matches)&&t-cheerStart>=362&&t-cheerStart<1088, hold: gesture.held(t) }); last = t; requestAnimationFrame(frame);
+  })();
+  window.addEventListener('resize', () => head.resize());
+
+  // --- Yazilar ---
+  const talk = $('talk'); let bubbles = [];
+  function bubble(t) {
+    bubbles = bubbles.filter(b => b.who !== t.who); bubbles.push({ who: t.who, at: now() }); const old = talk.querySelector('.' + t.who); if (old) old.remove();
+    const d = document.createElement('div'); d.className = 'say pop ' + t.who; d.textContent = t.text; if (t.note) { const n = document.createElement('small'); n.textContent = t.note; d.appendChild(n); } talk.appendChild(d);
+  }
+  function log(t) {
+    const d = document.createElement('div'), c = document.createElement('time'), s = document.createElement('span'); d.className = t.who; c.textContent = new Date().toLocaleTimeString('tr-TR'); s.textContent = t.text;
+    if (t.note) { const n = document.createElement('small'); n.textContent = t.note; s.appendChild(n); }
+    d.append(c, s); $('log').prepend(d); while ($('log').childElementCount > 80) $('log').lastElementChild.remove(); $('nolog').hidden = true;
+  }
+  const robotName = () => settings ? settings.name : 'Mino';
+  mirror.onEvent = e => {
+    const t = M.tell(e, robotName()); if (!t) return;
+    const past = headAtOpen !== null && ((headAtOpen - e.seq) & 255) < 128;   // kopukken olanlar dokume girer, balon olmaz
+    log(past ? Object.assign({}, t, { note: (t.note ? t.note + ' · ' : '') + 'bağlı değilken' }) : t); if (t.big && !past) bubble(t);
+  };
+  let toastTimer = 0; function toast(s) { $('toast').textContent = s; $('toast').classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').classList.remove('on'), 2200); }
+  function show(p) { for (const b of document.querySelectorAll('nav button')) b.setAttribute('aria-selected', b.dataset.page === p); for (const s of document.querySelectorAll('main>section')) s.hidden = s.id !== 'p-' + p; document.querySelector('main').scrollTop = 0; if (p === 'ayar' && stage === 'on' && kind !== 'wifi') readSoon(0); }
+
+  M.DANCES.forEach((d, i) => { const b = document.createElement('button'); b.className = 'btn'; b.textContent = d; b.dataset.cmd = 'dance' + (i + 1); $('dances').appendChild(b); });
+  const cell = (l, cmd) => { const b = document.createElement('button'); b.className = 'word'; b.dataset.cmd = cmd; if (/^teach/.test(cmd)) b.dataset.ble = ''; b.innerHTML = '<b></b><small></small>'; b.firstChild.textContent = l === 0 ? 'Farklı sesler' : l === 15 ? 'Hey ' + robotName() : M.WORDS[l]; b.dataset.label = l; return b; };
+  for (let l = 1; l <= 12; l++) $('words').appendChild(cell(l, 'act ' + l));
+  for (const l of [0, 15, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]) $('teach').appendChild(cell(l, 'teach ' + l));
+  // Pet::accept (firmware) en az 1100 ms aralik ister. Ilk durum paketinden
+  // sonra 1200 ms bekleyerek erken tahminin sessizce reddedilmesini onle.
+  let lastGameState = 0, gameShownAt = 0;
+  function refresh() {
+    const s = mirror.state, i = mirror.info; $('caption').textContent = stage === 'on' ? M.caption(mirror, robotName()) : stage === 'wait' ? '' : 'Mino beklemede uyuyor'; $('stage').classList.toggle('night', stage !== 'on' || mirror.has(F.SLEEP) || mirror.has(F.OFF));
+    for (const k of ['food', 'bond', 'energy']) { $('m-' + k).style.width = (s ? s[k] : 0) + '%'; $('v-' + k).textContent = s ? s[k] : '–'; }
+    const down = s && (s.flags & (F.SLEEP | F.OFF)); $('bed').textContent = down ? 'Uyandır' : 'Uyut'; $('bed').dataset.cmd = down ? 'wake' : 'sleep';
+    const gameState = stage === 'on' && s ? s.game : 0;
+    if (gameState !== lastGameState) { lastGameState = gameState; gameShownAt = now(); }
+    const canGuess = gameState === 3 && now() - gameShownAt >= 1200;
+    document.querySelector('[data-cmd="game"]').disabled = stage !== 'on' || gameState === 3;
+    document.querySelectorAll('[data-cmd="g1"],[data-cmd="g2"],[data-cmd="g3"]').forEach(b => { b.disabled = !canGuess; });
+    if (s && stage === 'on') $('game').textContent = (gameState === 3 ? (canGuess ? 'Bir sayı tuttum: 1, 2 ya da 3?' : 'Mino sayı tutuyor…') : gameState === 1 ? 'Bildin!' : gameState === 2 ? 'Bu kez olmadı.' : 'Mino 1 ile 3 arasında bir sayı tutar.') + ' Kazandığın: ' + s.wins;
+    else $('game').textContent = 'Mino 1 ile 3 arasında bir sayı tutar.';
+    if (i) {
+      for (const b of document.querySelectorAll('.word')) { const n = i.counts[+b.dataset.label], known = n >= M.MIN_KNOWN; b.classList.toggle('known', known); b.lastChild.innerHTML = '<span class="dots">' + [0, 1, 2].map(k => '<i class="' + (k < n ? 'f' : '') + '"></i>').join('') + '</span>' + (known ? n + ' örnek' : n ? (M.MIN_KNOWN - n) + ' tane daha' : 'öğretilmedi'); }
+      const known = i.counts.slice(1).filter(n => n >= M.MIN_KNOWN).length; $('level').textContent = M.LEVELS[Math.max(0, i.level - 1)]; [...$('steps').children].forEach((x, k) => x.classList.toggle('f', k < i.level)); $('progress').textContent = known + ' kelime biliyor · ' + i.lessons + ' ders' + (i.accuracy ? ' · sınav başarısı %' + i.accuracy : '') + ' · en sevdiği dans ' + (M.DANCES[i.favourite] || '');
+    }
+    const t = now(); for (const b of bubbles) { const d = talk.querySelector('.' + b.who); if (d) d.classList.toggle('old', t - b.at > 7000); }
+  }
+
+  // --- Ayarlar ---
+  let reading = 0; function readSoon(ms) { clearTimeout(reading); reading = setTimeout(() => { if (stage === 'on' && kind !== 'wifi') port.post({ op: 'read' }); }, ms); }
+  function takeSettings(s) {
+    if (!s) { $('s-note').textContent = 'Ayarlar okunamadı; bağlantıyı kontrol et.'; return; }
+    settings = s; $('name').textContent = s.name; $('s-name').value = s.name; $('s-volume').value = s.volume; $('s-bond').value = s.bond; $('s-playful').checked = s.playful; $('s-online').checked = s.online; ranges();
+    $('s-note').textContent = 'Wi-Fi: ' + ({ off: 'kapalı', AP: 'kendi ağı açık', STA: 'eve bağlı', connecting: 'bağlanıyor' }[s.mode] || s.mode) + (s.ip !== '-' ? ' · ' + s.ip : ''); if (M.localAddress(s.ip)) $('ip').value = s.ip;
+    for (const b of document.querySelectorAll('.word[data-label="15"] b')) b.textContent = 'Hey ' + s.name;
+  }
+  const ranges = () => { $('o-volume').textContent = $('s-volume').value; $('o-bond').textContent = $('s-bond').value; }; $('s-volume').oninput = $('s-bond').oninput = ranges;
+  const bleOnly = f => () => { if (kind === 'wifi' && stage === 'on') { toast('Bu ayar için Bluetooth ile bağlan'); return; } f(); };
+  $('s-read').onclick = bleOnly(() => readSoon(0));
+  $('s-save').onclick = bleOnly(() => { const r = M.settingsCommand({ name: $('s-name').value, bond: $('s-bond').value, volume: $('s-volume').value, playful: $('s-playful').checked, online: $('s-online').checked }); if (r.error) { $('s-note').textContent = r.error; return; } if (send(r.cmd)) { toast('Kaydedildi'); readSoon(1300); } });
+  $('w-join').onclick = bleOnly(() => { const r = M.joinCommand($('w-ssid').value, $('w-pass').value); if (r.error) { toast(r.error); return; } if (send(r.cmd)) { $('w-pass').value = ''; toast('Gönderildi; 20 saniye içinde bağlanır'); readSoon(9000); } });
+  const online = () => { if (stage !== 'on' || !settings || !settings.online) { toast('Önce bağlan ve “Hava durumu ve yapay zekâ” iznini kaydet'); return false; } return true; };
+  $('weather').onclick = bleOnly(async () => {
+    if (!online()) return; const lat = parseFloat($('lat').value.replace(',', '.')), lon = parseFloat($('lon').value.replace(',', '.')); if (!(Math.abs(lat) <= 90 && Math.abs(lon) <= 180)) { $('wx').textContent = 'Geçerli enlem ve boylam gir.'; return; }
+    const my=epoch; prefs.lat = $('lat').value; prefs.lon = $('lon').value; save(); $('wx').textContent = 'Alınıyor…';
+    const r = await http({ url: 'https://api.open-meteo.com/v1/forecast?latitude=' + lat.toFixed(4) + '&longitude=' + lon.toFixed(4) + '&current=temperature_2m,weather_code&timezone=auto', method: 'GET', timeout: 10000 });
+    if(my!==epoch||!wanted){$('wx').textContent='Bağlantı değişti; istek iptal edildi.';return;}
+    try { const c = JSON.parse(r.body).current, t = Math.round(c.temperature_2m * 10), k = c.weather_code | 0; if (!isFinite(t)) throw 0; $('wx').textContent = (t / 10).toFixed(1).replace('.', ',') + ' °C'; send('wx ' + t + ' ' + k); } catch (e) { $('wx').textContent = 'Hava verisi alınamadı' + (r.err ? ': ' + r.err : '.'); }
+  });
+  $('ai-go').onclick = bleOnly(async () => {
+    const url = $('ai-url').value.trim(), q = $('ai-ask').value.trim(); if (!online()) return; if (!url || !q) { $('ai-out').textContent = 'Sunucu adresini ve sorunu yaz.'; return; }
+    const my=epoch; prefs.url = url; save(); $('ai-out').textContent = 'Soruluyor…'; const r = await http({ url: url, method: 'POST', type: 'application/json', body: JSON.stringify({ message: q }), bearer: $('ai-key').value, timeout: 20000 });
+    if(my!==epoch||!wanted){$('ai-out').textContent='Bağlantı değişti; istek iptal edildi.';return;}
+    try { const a = JSON.parse(r.body); $('ai-out').textContent = String(a.reply || 'Yanıt yok').slice(0, 1200); if (/^(happy|sad|surprise|heart|wink|dance|sleep|wake)$/.test(a.action)) send('ai ' + a.action); } catch (e) { $('ai-out').textContent = 'Yanıt alınamadı' + (r.err ? ': ' + r.err : '.'); }
+  });
+
+
+  // --- GitHub application updates (not robot firmware / no automatic installation) ---
+  const U=window.Guncelleme;
+  let release=null, checking=false, downloading=false, readyToInstall=false, cheerTimer=0, transferId=0, transferTimer=0;
+  $('update-current').textContent='Yüklü sürüm: v'+VERSION;
+  const status=t=>{$('update-status').textContent=t;};
+  const buttons=()=>{$('update-check').disabled=checking||downloading;
+    $('update-install').hidden=!release||!release.asset||!native;
+    $('update-install').disabled=downloading||checking;
+    $('update-install').textContent=readyToInstall?'Kurulumu aç':'Güncelle';
+    $('update-release').hidden=!release||!native;};
+  const progress=(n,show=true)=>{const p=$('update-progress');p.hidden=!show;if(n===null)p.removeAttribute('value');else p.value=n;};
+  function motion(type){
+    clearTimeout(cheerTimer);const el=$('stage');el.classList.remove('update-excited','update-cheer');void el.offsetWidth;
+    if(type){el.classList.add(type==='cheer'?'update-cheer':'update-excited');if(type==='cheer'){cheerStart=now();cheerTimer=setTimeout(()=>el.classList.remove('update-cheer'),1550);}}
+  }
+  function notifyRelease(r){
+    $('update-alert').hidden=false;$('update-alert-text').textContent='Yeni sürüm: '+r.tag+(r.prerelease?' · Test':'');
+    $('update-notes').hidden=!r.notes;$('update-notes').textContent=r.notes;
+  }
+  function clearRelease(){
+    release=null;readyToInstall=false;$('update-alert').hidden=true;$('update-notes').hidden=true;$('update-notes').textContent='';buttons();
+  }
+  async function checkUpdate(manual){
+    if(checking||downloading)return;
+    if(!native){if(manual)status('GitHub kontrolü Android uygulamasında çalışır.');return;}
+    checking=true;buttons();status('GitHub sürümleri kontrol ediliyor…');
+    try{
+      const r=await http({url:U.API,method:'GET',timeout:12000});
+      if(r.code!==200)throw Error(r.code===403||r.code===429?'GitHub istek sınırına ulaşıldı.':r.code===404?'GitHub sürüm listesi bulunamadı.':'GitHub’a ulaşılamadı.');
+      const found=U.choose(JSON.parse(r.body),VERSION);
+      if(!found){clearRelease();status('Uygulaman güncel.');}
+      else {
+        const changed=!release||release.tag!==found.tag||!release.asset||!found.asset||release.asset.url!==found.asset.url;
+        if(changed)readyToInstall=false;
+        release=found;notifyRelease(found);status(readyToInstall?'APK doğrulandı; Android kurulumu için hazır.':found.tag+(found.prerelease?' test sürümü':' hazır')+(found.asset?' · Android APK mevcut.':' · Android APK henüz eklenmemiş.'));
+        if(changed){motion('cheer');toast('Mino sevindi! '+found.tag+' yayımlandı.');}
+        else if(manual)toast('Yeni sürüm hazır.');
+      }
+    }catch(e){status('Güncelleme kontrol edilemedi. '+(e.message||'Daha sonra tekrar dene.'));if(manual)toast('Güncelleme kontrolü başarısız.');}
+    finally{checking=false;buttons();}
+  }
+  function updateEvent(m){
+    if(m.id!==transferId)return;
+    if(m.s==='progress'&&downloading){const n=Number.isFinite(m.percent)?Math.max(0,Math.min(100,m.percent)):null;progress(n);status(n===null?'Mino heyecanla indiriyor…':'Mino heyecanla indiriyor… %'+Math.floor(n));}
+    else if(m.s==='ready'){
+      clearTimeout(transferTimer);downloading=false;readyToInstall=true;progress(100,false);status('APK doğrulandı! Mino seviniyor. Kurulumu açmak için düğmeye dokun.');motion('cheer');buttons();
+    }else if(m.s==='install'){
+      clearTimeout(transferTimer);status('Android kurulum ekranı açıldı. Kurulumu orada onayla.');buttons();
+    }else if(m.s==='permission'){
+      clearTimeout(transferTimer);status('Android ayarlarında bu kaynaktan uygulama yüklemeye izin ver; sonra Kurulumu aç düğmesine tekrar dokun.');buttons();
+    }else if(m.s==='error'){
+      clearTimeout(transferTimer);downloading=false;readyToInstall=false;progress(0,false);motion('');status(m.msg||'Güncelleme tamamlanamadı. Tekrar dene.');buttons();
+    }
+  }
+  $('update-alert-open').onclick=()=>{show('ayar');$('update-card').scrollIntoView({block:'start'});};
+  $('update-check').onclick=()=>checkUpdate(true);
+  $('update-release').onclick=()=>{if(native&&release)native.post({op:'updateRelease',tag:release.tag});};
+  $('update-install').onclick=()=>{
+    if(!native||!release||!release.asset||downloading||checking)return;
+    if(readyToInstall){native.post({op:'updateInstall',id:transferId});return;}
+    downloading=true;const id=++transferId;progress(0);buttons();status('Mino heyecanla güncellemeyi indiriyor…');motion('shake');
+    prefs.pendingUpdate=release.version;save();
+    native.post({op:'buzz',ms:40});native.post({op:'updateDownload',id,url:release.asset.url,size:release.asset.size,digest:release.asset.digest});
+    transferTimer=setTimeout(()=>{if(downloading&&id===transferId)updateEvent({id,s:'error',msg:'İndirme zaman aşımına uğradı. Tekrar dene.'});},190000);
+  };
+  buttons();
+  function installedCelebration(){
+    if(U.compare(VERSION,prefs.pendingUpdate)!==null&&U.compare(VERSION,prefs.pendingUpdate)>=0){
+      prefs.pendingUpdate='';save();motion('cheer');toast('Mino güncellendi! v'+VERSION+' 🎉');
+    }
+  }
+
+  // --- Dongu ---
+  setInterval(() => {
+    const t = now(); gesture.tick(t); session.tick(t); if (kind === 'wifi') wifi.tick(t, now);
+  }, 30);
+  setInterval(() => {
+    if (session.live && stage !== 'on') { trouble(''); if (headAtOpen === null) headAtOpen = mirror.state.head; setStage('on'); if(kind==='ble')offerSync(); }
+    else if (stage === 'on' && session.on && session.weak) setStage('wait', 'Sinyal zayıf…');
+    if (kind === 'wifi' && session.on && wifi.trouble && stage !== 'on') { const p = { pin: 'PIN hatalı.', kilit: 'Çok fazla hatalı PIN; biraz bekle.', eski: 'Robotun yazılımı eski. v0.8 veya sonrası gerekir.', yok: 'Adrese ulaşılamadı. Telefon ve robot aynı ağda mı?' }[wifi.trouble]; trouble(p); if (wifi.trouble !== 'yok') lost(p || 'Wi-Fi bağlantısı kurulamadı'); }
+    refresh();
+  }, 150);
+  $('keep').checked = $('keep2').checked = prefs.keep; $('ip').value = prefs.ip; $('lat').value = prefs.lat; $('lon').value = prefs.lon; $('ai-url').value = prefs.url; if (prefs.keep && prefs.pin) $('pin').value = $('pin2').value = prefs.pin; ranges();
+  $('about').textContent = 'Mino Apk Android ' + VERSION + ' · Sanal Mino çevrimdışı devam eder; gerçek robot bağlanınca aktarım yönünü seçersin.';
+  setStage('off'); refresh();
+  window.MinoTest = { session, mirror, connect, send, get stage() { return stage; }, get kind() { return kind; } };
+  if (native) native.post({ op: 'hello' });
+  connect('demo');
+  installedCelebration();checkUpdate(false);
+})();

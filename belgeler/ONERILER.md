@@ -22,7 +22,8 @@ Sıra, faydaya ve riske göre. İlk iki madde bitmeden diğerlerine geçme.
 
 | Öneri | Neden | Emek |
 |---|---|---|
-| Android uygulamasını yenile | Eski tarama zamanlayıcısı yeni taramayı erken durdurabiliyor; Android 15'te içerik üst çubuğun altına taşabilir | Orta |
+| Gerçekten sallanan kol | Şimdi el ekranda sallanıyor. Robot kolu için üçüncü bir SG90 ve boş bir PWM bacağı gerekir; C3'te titreşimin GPIO21 bacağı kullanılabilir. Güç bütçesi ve gövde yeniden denetlenmeli | Orta |
+| Uygulamada sabit imza anahtarı | Şimdi APK deneme anahtarıyla imzalı; başka yerde derlenen sürüm eskisinin üstüne kurulmayabilir | Az |
 | Kablosuz güncelleme (OTA) | Gövdeyi açmadan yazılım yükleme. 4 MB flaşta iki uygulama bölümüne yer açmak için kütüphaneleri küçültmek gerekir | Orta |
 | Home Assistant bağlantısı | Robotun durumu evde görünür, "biri geldi" gibi olaylara tepki verir. Yalnız yerel MQTT ile | Orta |
 | Takılan aksesuarı algılama | Gizli mıknatısların arkasına I2C'li Hall algılayıcısı; hangi aksesuar olduğunu bilmek için kafanın arkasına NFC. RF şart değil ([araştırma](AKSESUAR_ALGILAMA.md), 2-4. adım) | Orta |
@@ -33,7 +34,7 @@ Sıra, faydaya ve riske göre. İlk iki madde bitmeden diğerlerine geçme.
 | Öneri | Neden | Dikkat |
 |---|---|---|
 | ESP32-S3'e geçiş | Kayan nokta birimi, yapay zeka komutları ve iki I2S birimi: aynı anda dinleme ve konuşma, gerçek uyandırma kelimesi | Kart, pin ve güç düzeni değişir; ayrı sürüm (v1.x) olmalı |
-| Pil | Taşınabilirlik | Korumalı pil, hazır şarj ve yükseltici modül, 3 A tepe akımı ve ısı denetimi gerekir. Adaptörlü sürüm iyice oturmadan başlama |
+| Pil | Taşınabilirlik | Korumalı pil, hazır şarj ve yükseltici modül, 3 A tepe akımı ve ısı denetimi gerekir. Kapanışa derin uyku da eklenmeli; dokunma bacağı GPIO1, C3'ü derin uykudan uyandırabilir. Adaptörlü sürüm iyice oturmadan başlama |
 | Kamera veya mesafe algılayıcı | Yüze dönme | Boyundan geçen tel sayısı artar; VL53L0X gibi I2C algılayıcı mevcut hatta bağlanabilir |
 
 ## Bilerek yapılmayanlar

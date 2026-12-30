@@ -6,8 +6,23 @@ android {
         applicationId 'com.mino.companion'
         minSdk 26
         targetSdk 35
-        versionCode 3
-        versionName '0.3'
+        versionCode 7
+        versionName '0.9.2'
+    }
+    signingConfigs {
+        // Use the same private signing key for every distributed version. Never commit it.
+        if (System.getenv('MINO_KEYSTORE')) {
+            minoRelease {
+                storeFile file(System.getenv('MINO_KEYSTORE'))
+                storePassword System.getenv('MINO_STORE_PASSWORD')
+                keyAlias System.getenv('MINO_KEY_ALIAS')
+                keyPassword System.getenv('MINO_KEY_PASSWORD')
+            }
+        }
+    }
+    buildTypes {
+        // Without a supplied persistent key this is a test APK, not an upgrade-safe distribution.
+        release { signingConfig = System.getenv('MINO_KEYSTORE') ? signingConfigs.minoRelease : signingConfigs.debug; minifyEnabled false }
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17

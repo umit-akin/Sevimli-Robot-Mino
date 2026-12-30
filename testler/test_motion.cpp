@@ -37,7 +37,7 @@ static void locked(int failed,int attaches){
   CHECK(arduino.duty[Config::PAN]==0&&arduino.duty[Config::TILT]==0);
   const int before=arduino.positiveWrites;
   CHECK(!m.jog(1,1)&&!m.jog(0,5)&&!m.center());
-  for(Gesture g:{NOD,SHAKE,LOOK,DANCE_MOVE,TILT_MOVE,NECK_JOG}){m.gesture(g);CHECK(!m.noisy());advance(m,3000);}
+  for(Gesture g:{NOD,SHAKE,LOOK,TILT_MOVE,NECK_JOG,POSE}){m.gesture(g);m.pose(20,8);CHECK(!m.noisy());advance(m,3000);}
   CHECK(arduino.positiveWrites==before);
 }
 static void touchTests(){
@@ -46,11 +46,15 @@ static void touchTests(){
   CHECK(run(LOW,500)==0);
   run(HIGH,100);CHECK(run(LOW,500)==1);
   run(HIGH,100);run(LOW,120);run(HIGH,100);CHECK(run(LOW,500)==2);
-  CHECK(run(HIGH,1000)==3);CHECK(run(LOW,600)==0);
+  for(int n:{3,4,6}){for(int i=0;i<n;i++){run(HIGH,100);if(i<n-1)CHECK(run(LOW,120)==0);}CHECK(run(LOW,500)==4);}   // uc ve fazlasi: menu
+  CHECK(run(HIGH,1000)==0&&t.held(arduino.now)>=Config::HOLD_SLEEP_MS);CHECK(run(LOW,600)==3&&!t.held(arduino.now));   // uzun: parmak kalkinca
+  CHECK(run(HIGH,Config::HOLD_OFF_MS-100)==0&&t.held(arduino.now));CHECK(run(HIGH,300)==5&&!t.held(arduino.now));       // cok uzun: basiliyken
+  CHECK(run(HIGH,3000)==0&&run(LOW,600)==0);                   // kapanistan sonra birakmak uyku sayilmaz
+  run(HIGH,100);run(LOW,120);CHECK(run(HIGH,1000)==0&&run(LOW,600)==3);   // kisa + uzun: yalniz uzun
   run(HIGH,20);CHECK(run(LOW,600)==0);                         // 40 ms alti parazit
   arduino={};arduino.touchLevel=HIGH;Touch s;s.begin();int r=0;  // acilista basili kalmis sensor
-  for(int e=0;e<3000;e+=5){arduino.now+=5;if(int v=s.tick())r=v;}CHECK(r==0);
-  std::printf("GECTI dokunma: tek, cift, uzun, parazit, acilista takili\n");
+  for(int e=0;e<9000;e+=5){arduino.now+=5;if(int v=s.tick())r=v;}CHECK(r==0);
+  std::printf("GECTI dokunma: tek, cift, uc, uzun, 4 sn kapanis, parazit, acilista takili\n");
 }
 int main(){
   touchTests();
@@ -79,9 +83,9 @@ int main(){
   uint32_t seed=99;int loP=9999,hiP=0,loT=9999,hiT=0;
   for(int k=0;k<4000;k++){
     seed=seed*1664525u+1013904223u;
-    m.gesture(Gesture(1+(seed>>9)%5));if((seed>>20)%7==0)m.stop();
+    const bool dance=(seed>>24)%3==0;if(!dance)m.gesture(Gesture(1+(seed>>9)%5));if((seed>>20)%7==0)m.stop();
     const uint32_t ms=20*(1+(seed>>12)%130);
-    for(uint32_t e=0;e<ms;e+=20){arduino.now+=20;m.tick();
+    for(uint32_t e=0;e<ms;e+=20){arduino.now+=20;if(dance)m.pose(int(seed>>8)%90-45,int(seed>>18)%50-25);m.tick();   // sinir disi dans pozu
       if(arduino.duty[Config::PAN]){loP=std::min(loP,us(Config::PAN));hiP=std::max(hiP,us(Config::PAN));}
       if(arduino.duty[Config::TILT]){loT=std::min(loT,us(Config::TILT));hiT=std::max(hiT,us(Config::TILT));}
     }
@@ -90,5 +94,11 @@ int main(){
   CHECK(loP>=1500-dp&&hiP<=1500+dp);
   if(MINO_NECK_ARMED==2)CHECK(loT>=1500-dt&&hiT<=1500+dt);
   advance(m,3500);CHECK(!m.noisy()&&arduino.duty[Config::PAN]==0&&arduino.duty[Config::TILT]==0);
-  std::printf("GECTI asama %d: kilit, jog, 4000 rastgele hareket; pan %d-%d us, tilt %d-%d us\n",MINO_NECK_ARMED,loP,hiP,loT==9999?0:loT,hiT);
+  // Dans pozu: cagrildikca tutulur; cagri kesilirse 1 sn sonra bas kendiliginden ortaya doner ve servo birakilir
+  for(int i=0;i<60;i++){m.pose(20,0);advance(m,20);}CHECK(us(Config::PAN)>=1500+20*Config::PAN_US10_PER_DEG/10-3&&m.noisy());
+  advance(m,900);CHECK(us(Config::PAN)>1550);advance(m,2500);CHECK(arduino.duty[Config::PAN]==0&&!m.noisy());
+  // Yavas dongu (ekran cizimi 60 ms): kacan adimlar telafi edilir, bas ayni surede varir ve sinirda kalir
+  int slow=0;for(;slow<2000&&(!arduino.duty[Config::PAN]||us(Config::PAN)<1500+20*Config::PAN_US10_PER_DEG/10-3);slow+=60){m.pose(20,0);arduino.now+=60;m.tick();}
+  CHECK(slow<=720);advance(m,4000);CHECK(arduino.duty[Config::PAN]==0);
+  std::printf("GECTI asama %d: kilit, jog, dans pozu, 4000 rastgele hareket; pan %d-%d us, tilt %d-%d us\n",MINO_NECK_ARMED,loP,hiP,loT==9999?0:loT,hiT);
 }

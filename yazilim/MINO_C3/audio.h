@@ -3,6 +3,7 @@
 #include <driver/i2s_std.h>
 #include "config.h"
 #include "dsp.h"
+#include "tune.h"
 #include "voice_assets.h"
 
 // C3'te tek I2S birimi var: dinleme (RX) ve konusma (TX) sirayla calisir.
@@ -14,6 +15,7 @@ class Audio {
   uint32_t length=0,pos=0,retryAt=0;
   uint16_t tail=0;
   int volume=35;
+  Tune::Synth synth;bool melody=false;
   Dsp::DcBlock dc;
   int32_t span[2]={0,0};              // son bloktaki tepe-tepe, sol/sag yuva
   void stop(){
@@ -46,6 +48,7 @@ class Audio {
   bool listening()const{return mode==RX;}
   bool refreshRx(){return open(RX);}
   bool playing()const{return mode==TX;}
+  bool speaking()const{return mode==TX&&!melody;}
   void setVolume(int v){volume=constrain(v,0,100);}
   int32_t slotSpan(int slot)const{return span[slot&1];}
   // Mikrofon bir kez acilamazsa eskiden yeniden baslatana kadar sagir kaliyordu.
@@ -58,10 +61,17 @@ class Audio {
     if(!Config::ENABLE_AMP||volume==0)return;
     if(id<0||id>=17)return;
     if(!open(TX)){Serial.println("I2S TX hatasi");open(RX);return;}
-    clip=voiceClips[id].data;length=voiceClips[id].len;pos=0;tail=0;
+    clip=voiceClips[id].data;length=voiceClips[id].len;pos=0;tail=0;melody=false;
     if(!clip||!length){clip=nullptr;length=1600;} // kayit yoksa kisa bip
   }
+  // Melodi; ms verilirse o sure dolana kadar tekrarlar (dans muzigi).
+  void tune(const Tune::Song& s,uint32_t ms=0){
+    if(!Config::ENABLE_AMP||volume==0)return;
+    if(!open(TX)){Serial.println("I2S TX hatasi");open(RX);return;}
+    synth.start(s,ms);melody=true;clip=nullptr;length=pos=0;tail=0;
+  }
   void cancel(){if(playing())open(RX);}
+  void off(){stop();}                 // kapanis: ne dinler ne calar; refreshRx ile geri acilir
   int read(int16_t* dst){
     if(mode!=RX)return 0;
     size_t got=0;
@@ -83,7 +93,8 @@ class Audio {
     uint32_t next=pos;
     for(int i=0;i<Config::BLOCK;i++){
       int32_t s=0;
-      if(next<length){
+      if(melody)s=synth.next()*volume/100;
+      else if(next<length){
         if(clip)s=(int32_t(pgm_read_byte(clip+next))-128)*256;
         else { // yumusak baslayip biten bip
           const int env=min((int)next,min((int)(length-1-next),160));
@@ -99,7 +110,7 @@ class Audio {
       Serial.println("I2S TX yazma hatasi; ses durduruldu");open(RX);return;
     }
     pos=next;
-    if(pos>=length&&++tail>=8){ // DMA kuyrugunu bosaltacak kadar sessiz blok
+    if((melody?synth.done():pos>=length)&&++tail>=8){ // DMA kuyrugunu bosaltacak kadar sessiz blok
       if(!open(RX))Serial.println("I2S RX yeniden acilamadi");
     }
   }

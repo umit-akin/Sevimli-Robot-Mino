@@ -1,0 +1,147 @@
+name: Mino APK - iki protokol
+on:
+  push:
+    branches: [test/v0.9.2-iki-protokol]
+  workflow_dispatch:
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash
+jobs:
+  denetim:
+    needs: apk
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: apk
+          path: cikti
+      - name: Derlenmiş APK içeriği ile kaynak eşitliği
+        run: |
+          mkdir -p rapor apk-acik
+          (cd cikti && sha256sum -c SHA256.txt)
+          unzip -q cikti/Mino-Apk-Android-v0.9.2.apk 'assets/*' -d apk-acik
+          for f in android/app/src/main/assets/*; do cmp "$f" "apk-acik/assets/$(basename "$f")"; done
+          cp apk-acik/assets/* android/app/src/main/assets/
+          echo "Release APK assets: kaynak ile birebir eşleşti." | tee rapor/apk-icerik.txt
+      - run: python3 testler/run_tests.py | tee rapor/regresyon.txt
+      - run: node testler/esitleme/test_guncelleme.js | tee rapor/guncelleme.txt; node testler/esitleme/test_guncelleme_arayuz.js | tee rapor/arayuz.txt
+      - name: Güncelleme adresi güvenlik testi
+        run: |
+          mkdir -p rapor/java
+          javac -encoding UTF-8 -d rapor/java android/app/src/main/java/com/mino/companion/UpdatePolicy.java testler/java/com/mino/companion/TestUpdatePolicy.java
+          java -cp rapor/java com.mino.companion.TestUpdatePolicy | tee rapor/java-guvenlik.txt
+          javac -encoding UTF-8 -d rapor/java android/app/src/main/java/com/mino/companion/NetPolicy.java android/app/src/main/java/com/mino/companion/OpWatchdog.java testler/java/com/mino/companion/TestAudit.java
+          java -cp rapor/java com.mino.companion.TestAudit | tee rapor/java-ag.txt
+      - name: Sanal Mino'yu derle
+        run: |
+          mkdir -p rapor
+          python3 -c "import sys;sys.path.insert(0,'testler');import run_tests as r;r.sh(r.CXX,*r.sanal_flags(r.ROOT),'testler/sanal_mino.cpp','-o','sanal')"
+      - name: Bluetooth BLE/GATT protokolü (simüle edilmiş taşıyıcı)
+        run: node testler/esitleme/denetim_tutarlilik.js ./sanal ble rapor/bluetooth.json | tee rapor/bluetooth.log
+      - name: Wi-Fi HTTP protokolü (simüle edilmiş taşıyıcı)
+        run: node testler/esitleme/denetim_tutarlilik.js ./sanal wifi rapor/wifi.json | tee rapor/wifi.log
+      - run: node testler/esitleme/denetim_baglanti.js ./sanal hat rapor/hat.json
+      - run: node testler/esitleme/denetim_baglanti.js ./sanal kopma rapor/kopma.json
+      - run: node testler/esitleme/denetim_baglanti.js ./sanal uzun rapor/uzun.json
+      - run: python3 testler/esitleme/denetim_sinamasi.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: denetim-raporlari
+          path: rapor
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Gömülü sanal firmware
+        run: test -s android/app/src/main/assets/sanal_mino.js
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      # sdkmanager GitHub makinesinde komut yolunda degil; tam yoluyla cagrilir.
+      - run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"'
+      - name: Kalıcı imza anahtarını kullan (varsa)
+        env:
+          MINO_KEYSTORE_BASE64: ${{ secrets.MINO_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$MINO_KEYSTORE_BASE64" ]; then
+            printf '%s' "$MINO_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/mino-release.keystore"
+            chmod 600 "$RUNNER_TEMP/mino-release.keystore"
+            echo "MINO_KEYSTORE=$RUNNER_TEMP/mino-release.keystore" >> "$GITHUB_ENV"
+          else
+            echo "::warning::Kalıcı imza anahtarı yok. APK sadece test içindir; önceki kurulumla imzası uyuşmayabilir."
+          fi
+      - run: gradle -p android assembleDebug assembleRelease
+        env:
+          MINO_STORE_PASSWORD: ${{ secrets.MINO_STORE_PASSWORD }}
+          MINO_KEY_ALIAS: ${{ secrets.MINO_KEY_ALIAS }}
+          MINO_KEY_PASSWORD: ${{ secrets.MINO_KEY_PASSWORD }}
+      - run: |
+          mkdir -p cikti
+          VERSION="$(sed -n "s/.*versionName '\([^']*\)'.*/\1/p" android/app/build.gradle)"
+          test -n "$VERSION"
+          cp android/app/build/outputs/apk/release/app-release.apk "cikti/Mino-Apk-Android-v${VERSION}.apk"
+          cp android/app/build/outputs/apk/debug/app-debug.apk cikti/deneme.apk
+          cp android/app/src/main/assets/sanal_mino.js cikti/
+          (cd cikti && sha256sum *.apk > SHA256.txt && cat SHA256.txt)
+          TOOLS="$ANDROID_HOME/build-tools/35.0.0"
+          for f in cikti/*.apk; do
+            echo "----- $f -----"
+            "$TOOLS/aapt" dump badging "$f" | sed -n "1,3p"
+            "$TOOLS/apksigner" verify --verbose --print-certs "$f"
+            "$TOOLS/zipalign" -c -P 16 4 "$f"
+            unzip -t "$f" | tail -n 1
+          done | tee cikti/APK-DENETIM.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk
+          path: cikti
+  telefon:
+    needs: apk
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: apk
+          path: cikti
+      - run: python3 -c "import sys;sys.path.insert(0,'testler');import run_tests as r;r.sh(r.CXX,*r.sanal_flags(r.ROOT),'testler/sanal_mino.cpp','-o','sanal')"
+      - name: Emulator icin KVM ac
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          disable-animations: true
+          script: |
+            node testler/esitleme/telefon_testi_v092.js cikti/deneme.apk ./sanal goruntuler
+            adb uninstall com.mino.companion
+            adb install cikti/Mino-Apk-Android-v*.apk
+            adb shell am start -W -n com.mino.companion/.MainActivity
+            sleep 8
+            adb shell pidof com.mino.companion
+            adb shell dumpsys package com.mino.companion | grep -E 'versionCode=7|versionName=0.9.2'
+            adb exec-out screencap -p > goruntuler/Release-APK-acilis.png
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: goruntuler
+          path: goruntuler

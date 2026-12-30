@@ -13,7 +13,7 @@ struct Prototype {
   uint8_t count;
   int8_t v[DIM];
 };
-struct Match {int label;float score, margin;};
+struct Match {int label;float score, margin;int best=-1, runner=-1;};   // best/runner: esigi gecemeyen adaylar da gorunur
 inline int find(const char* s) { for(int i=0;i<CLASSES;i++)if(!strcmp(s,names[i]))return i;return -1;}
 class Features {
   float re[N],im[N],pw[2][N/2+1],window[N],cs[N/2],sn[N/2],bands[BANDS+2],logmel[DIM];
@@ -79,9 +79,10 @@ inline float cosine(const int8_t* a,const int8_t* b){
   if(!aa||!bb)return -1;
   return ab/sqrtf(float(aa)*float(bb));
 }
-inline void learn(Prototype& p,const int8_t* x){
+// soft: ornegin agirligini 1/(soft+1) ile sinirlar; emin olunmayan ornek prototipi az kaydirir.
+inline void learn(Prototype& p,const int8_t* x,int soft=0){
   if(!p.count){memcpy(p.v,x,DIM);p.count=1;return;}
-  const int n=p.count<32?p.count:31;
+  int n=p.count<32?p.count:31;if(n<soft)n=soft;
   // Duz yuvarlama, ornek sayisi artinca kucuk farklari hep sifira yuvarliyor ve ogrenme duruyordu.
   // Kalan kismi olasilikla yukari yuvarlamak ortalamayi yansiz tutar.
   static uint32_t seed=0x4D494E4F;
@@ -94,12 +95,12 @@ inline void learn(Prototype& p,const int8_t* x){
   if(p.count<32)p.count++;
 }
 inline Match predict(const Prototype* p,const int8_t* x,float minScore,float minMargin,uint8_t minCount){
-  int best=-1;float hi=-2,second=-2;
+  int best=-1,runner=-1;float hi=-2,second=-2;
   if(p[UNKNOWN].count<minCount)return {-1,-1,0};
   for(int i=0;i<CLASSES;i++)if(p[i].count>=minCount){
-    float s=cosine(p[i].v,x);if(s>hi){second=hi;hi=s;best=i;}else if(s>second)second=s;
+    float s=cosine(p[i].v,x);if(s>hi){second=hi;runner=best;hi=s;best=i;}else if(s>second){second=s;runner=i;}
   }
   float margin=hi-second;
-  return {best>UNKNOWN&&hi>=minScore&&margin>=minMargin?best:-1,hi,margin};
+  return {best>UNKNOWN&&hi>=minScore&&margin>=minMargin?best:-1,hi,margin,best,runner};
 }
 }
