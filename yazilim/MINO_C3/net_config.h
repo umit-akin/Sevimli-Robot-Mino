@@ -48,7 +48,8 @@
 #ifndef MINO_GITHUB_CA
 #define MINO_GITHUB_CA ""
 #endif
-#define MINO_FW_VERSION "0.9.5"
+#define MINO_FW_VERSION "0.9.6"
+#define MINO_FW_CODE 9006u
 
 #ifndef MINO_AI_URL
 #define MINO_AI_URL ""

@@ -14,6 +14,7 @@
 #include "scene.h"
 #include "live.h"
 #include "mino_net.h"
+#include "ota_policy.h"
 #include "sync_profile.h"
 #include "state_store.h"
 static_assert(Learn::MIN_KNOWN==Config::MIN_EXAMPLES,"ders ve tanima ayni ornek sayisini beklemeli");
@@ -42,6 +43,7 @@ Mood mood=NEUTRAL;
 SleepClock sleepClock;uint32_t sleepAt=0;bool attentionBuzz=false;
 // v0.7: sahneler, dans, ders, soru, menu
 Scene::Player scene;Learn::Brain brain;Learn::GrowthClock growth;Learn::Ask ask;Learn::Lesson lesson;Menu menu;
+bool updatedBoot=false;
 bool off=false,brainDirty=false,growthDirty=false,lessonEvidence=false;             // off: yumusak kapanis; dongu calisir, geri kalan susar
 int dance=-1,danceWait=-1,nextDance=-1,lastDance=-1,tour=-1;
 uint32_t danceAt=0,danceSeed=0,likeUntil=0,tourAt=0,yawnUntil=0,pokeAt=0;uint8_t pokes=0;
@@ -647,6 +649,10 @@ void setup(){
 #endif
   Serial.begin(115200);delay(300);
   loadData();
+  uint32_t otaBoot=0;
+  if(nvsOK&&prefs.getBytesLength("otaBoot")==sizeof(otaBoot)&&prefs.getBytes("otaBoot",&otaBoot,sizeof(otaBoot))==sizeof(otaBoot)){
+    updatedBoot=otaBoot==MINO_FW_CODE;prefs.remove("otaBoot");
+  }
   randomSeed(esp_random());
   touch.begin();motion.begin();
   if(!face.begin())Serial.println("OLED bulunamadi: SDA=4, SCL=5, 3V3, GND ve MINO_OLED_SH1106 secimini kontrol et");
@@ -654,7 +660,7 @@ void setup(){
   audio.setVolume(profile.volume);
   lastActivity=millis();nextIdle=lastActivity+16000;nextVoice=lastActivity+1100;
   network.attach(&live,&phone);
-  Serial.println("MINO v0.9.4 | Gelisim etkin gunluk iletisime bagli; ders COCUK evresinde acilir.");
+  Serial.println("MINO v" MINO_FW_VERSION " | Gelisim etkin gunluk iletisime bagli; ders COCUK evresinde acilir.");
   pet.begin(millis());network.begin();
   help();stats();
   scene.begin(Scene::HELLO,millis());                         // gozlerini acar, goz kirpar, merhaba der
@@ -672,7 +678,7 @@ void sceneTick(uint32_t now){
   if(!scene.over(now))return;
   motion.endPose();
   if(scene.id==Scene::BYE){powerOff();return;}
-  scene.end();lastActivity=now;nextVoice=now+Config::QUIET_MS;setMood(JOY,1500);
+  scene.end();lastActivity=now;nextVoice=now+Config::QUIET_MS;setMood(JOY,updatedBoot?6000:1500);if(updatedBoot){updatedBoot=false;chirp(Tune::OK);}
 }
 void danceTick(uint32_t now){
   if(danceWait>=0&&!audio.playing()){                         // "Haydi dans!" bitti
@@ -746,7 +752,7 @@ void render(uint32_t now){
   static char newFirmware[16]={};static uint32_t fwCardUntil=0;
   if(!sleeping&&scene.id==Scene::NONE&&!lesson.active()&&!ask.active()&&!menu.open&&dance<0&&teaching<0){
     if(network.firmwareNotice(newFirmware,sizeof(newFirmware)))fwCardUntil=now+5000u;
-    if(fwCardUntil&&(int32_t)(fwCardUntil-now)>0){Expr::Card c;c.cap="YENI YAZILIM";c.word=newFirmware;c.foot="ONAY / USB KURULUM";c.eyes=JOY;face.card(c);return;}
+    if(fwCardUntil&&(int32_t)(fwCardUntil-now)>0){Expr::Card c;c.cap="YENI YAZILIM";c.word=newFirmware;c.foot="USB / APP KONTROL";c.eyes=JOY;face.card(c);return;}
   }
   if(scene.id==Scene::HELLO){const Scene::Key& k=scene.key(now);o.bond=0;o.gaze=k.gaze;o.open=k.open;face.draw(k.mood,o);return;}
   if(linkCardUntil){if((int32_t)(linkCardUntil-now)>0&&!sleeping){face.link(now-linkAt);return;}linkCardUntil=0;}
@@ -788,7 +794,32 @@ void liveTick(uint32_t now){
   network.pump(now);
 }
 void loop(){
-  uint32_t now=millis();sleepClock.tick(now);const uint8_t previous=brain.level;
+  uint32_t now=millis();sleepClock.tick(now);network.otaTick(now);
+  static bool otaWas=false,otaMarker=false;
+  static MinoOTA::TouchDecision decision;
+  const bool pressed=digitalRead(Config::TOUCH)==(Config::TOUCH_ACTIVE_HIGH?HIGH:LOW);
+  if(network.otaBusy()){
+    if(!otaWas){otaWas=true;otaMarker=false;decision.reset(pressed,now);syncUntil=syncWakeUntil=weatherUntil=linkCardUntil=0;growth.pause();closeAll();if(lesson.active())endLesson();teaching=-1;scene.end();resetCapture();audio.cancel();motion.suspend();touch.begin();profileDirty=petDirty=brainDirty=true;saveProfile();}
+    if(network.otaWaiting()){
+      const auto answer=decision.tick(pressed,now);
+      if(answer==MinoOTA::TouchDecision::YES||network.otaAppApproval())network.otaApprove(nvsOK&&!profileDirty&&!petDirty&&!brainDirty);
+      else if(answer==MinoOTA::TouchDecision::NO)network.otaDecline();
+    }
+    if(network.otaDeclined()){setMood(SADNESS,4500);face.setLinked(false);Expr::Opts o;face.draw(SADNESS,o);}
+    else {
+      Expr::Card c;c.eyes=network.otaWaiting()?CURIOUS:JOY;
+      if(network.otaWaiting()){c.cap="GÜNCELLEME";c.word="Güncelleme Yükle";c.foot="(1) HAYIR - (2) EVET";if(decision.awaitingSecond())c.bar=decision.remaining(now);}
+      else if(network.otaInstalling()){c.cap="LÜTFEN BEKLEYİNİZ";c.word="KURULUM";c.foot="YENİDEN BAŞLAYACAK";}
+      else{c.cap="GÜNCELLEME";c.word="İNDİRİLİYOR";c.foot="GÜCÜ KESME";c.bar=int8_t(network.otaPercent());}
+      face.power(true);face.setLinked(false);face.card(c);
+    }
+    if(network.otaCommitted()&&!otaMarker&&nvsOK){const uint32_t v=network.otaVersion();prefs.putBytes("otaBoot",&v,sizeof(v));otaMarker=true;}
+    NetCommand ignored;while(network.pop(ignored)){}
+    if(phone.on())if(const uint8_t* frame=face.buffer())live.capture(now,frame);
+    network.pump(now);delay(5);return;
+  }
+  if(otaWas){otaWas=false;growth.pause();lastActivity=millis();touch.begin();if(network.otaDeclined()){sleeping=false;off=false;syncUntil=syncWakeUntil=weatherUntil=linkCardUntil=0;nextIdle=now+6000;setMood(SADNESS,4500);}}
+  const uint8_t previous=brain.level;
   if(growth.tick(now,phone.on()&&!sleeping&&!off&&!syncUntil&&scene.id==Scene::NONE,brain,Learn::milestoneReady(brain,Learn::known(proto),pet.s.rounds))){
     brainDirty=growthDirty=true;
     if(previous!=brain.level){

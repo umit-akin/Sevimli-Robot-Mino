@@ -21,3 +21,8 @@ demo_dataset/
 !sesler/demo/*.wav
 !android/dist/
 !android/dist/MINO_Companion_v0.3_debug.apk
+
+# Public key is generated from the pinned Actions variable during builds.
+yazilim/MINO_C3/ota_public.h
+*.p12
+mino-release-keys/

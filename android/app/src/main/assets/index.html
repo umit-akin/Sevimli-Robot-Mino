@@ -122,7 +122,7 @@ nav button[aria-selected=true]{color:var(--mint);background:#1a363e}
 #p-aksesuar .btn{min-height:52px}
 #p-aksesuar select{width:100%;margin-top:6px;background:#0d2228;border:1px solid var(--line);border-radius:12px;padding:10px}
 #update-notes{white-space:pre-wrap;overflow-wrap:anywhere;max-height:160px;overflow:auto}
-#update-progress{width:100%;accent-color:var(--mint)}
+#update-progress,#firmware-progress{width:100%;accent-color:var(--mint)}
 #stage.update-excited #head{animation:update-shake .55s linear infinite}
 #stage.update-cheer #head{animation:update-spin 1.45s linear both}
 #stage.update-excited,#stage.update-cheer{filter:none}
@@ -134,6 +134,7 @@ nav button[aria-selected=true]{color:var(--mint);background:#1a363e}
 <body>
 <header id="stage">
   <div id="bar"><span id="name">Mino</span><button id="pill"><i></i><span>Bağlı değil</span></button></div>
+  <div id="firmware-decision" hidden class="card" style="margin:0 14px 8px" role="status"><strong>Güncelleme Yükle</strong><p id="firmware-decision-note" class="note">Mino’nun başına bir kez veya 3 saniye içinde iki kez dokun.</p><div class="grid two"><button class="btn warn" id="firmware-no">(1) HAYIR</button><button class="btn main" id="firmware-yes">(2) EVET</button></div></div>
   <div id="update-alert" hidden role="status"><span id="update-alert-text"></span><button class="btn main" data-page="ayar" id="update-alert-open">Güncelleme</button></div>
   <canvas id="head" tabindex="0" role="button" aria-label="Mino'nun başı. Dokun: selamla. Kaydır: sev. Basılı tut: uyut."></canvas>
   <div id="zzz" aria-hidden="true"><b>z</b><b>z</b><b>Z</b></div>
@@ -229,7 +230,16 @@ nav button[aria-selected=true]{color:var(--mint);background:#1a363e}
       <p id="update-notes" class="note" hidden></p>
       <div class="grid two"><button id="update-check" class="btn">Kontrol et</button><button id="update-install" class="btn main" hidden>Güncelle</button></div>
       <button id="update-release" class="btn wide" hidden>GitHub sürümünü aç</button>
-      <p class="note">APK yalnızca sen onayladığında indirilir ve Android kurulum ekranı açılır. Robot firmware'i otomatik yüklenmez.</p>
+      <p class="note">APK yalnızca sen onayladığında indirilir ve Android kurulum ekranı açılır. Robot güncellemesi ayrı onay gerektirir.</p>
+    </div>
+    <h2>Gerçek robot güncellemesi</h2>
+    <div class="card" id="firmware-card">
+      <p class="note" id="firmware-current">Robot sürümü için şifreli Bluetooth ile bağlan.</p>
+      <p id="firmware-status" role="status" aria-live="polite">Sanal Mino'ya firmware yüklenmez.</p>
+      <progress id="firmware-progress" max="100" hidden></progress>
+      <div class="grid two"><button class="btn" id="firmware-check">Kontrol et</button><button class="btn main" id="firmware-install" hidden>İndir</button></div>
+      <button class="btn warn wide" id="firmware-cancel" hidden>İptal et</button>
+      <p class="note">İlk OTA kurulumu USB ile yapılır. Sonrasında GitHub'dan imzalı, donanımına uygun dosya indirilir. Bluetooth aktarımı ve robotun/uygulamanın menüsünde 1 dokunuş (HAYIR) veya 3 saniye içinde 2 dokunuş (EVET) gerekir. Gücü kesme.</p>
     </div>
     <h2>Bağlantı</h2>
     <div class="card"><p id="link">Bağlı değil</p>

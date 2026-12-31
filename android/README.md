@@ -34,6 +34,9 @@ Güncel APK'nın Android emülatörü ve sanal robot ile yapılan kabul testinde
 
 **v0.9.4:** Gerçek robotun eksiksiz OLED karesi önceliklidir; bağlantı zayıfladığında son doğrulanmış kare karartılarak korunur. Yerel APK kutlama animasyonu fiziksel robotun yüzünü değiştirmez. Güncel firmware ile birlikte kullanılması önerilir. [Eşitleme denetimleri](../belgeler/ESITLEME.md).
 
+## v0.9.6
+Uygulama ve bağlı robot için ayrı imzalı güncelleme denetimi: [OTA rehberi](../belgeler/OTA.md).
+
 Mino'nun başı telefonda: robotun ekranını, hareketini ve duyduğu sesli komutları canlı gösterir; ekrandaki Mino'ya yaptığın dokunuşlar robota geçer. Nasıl eşitlendiği: [ESITLEME.md](../belgeler/ESITLEME.md).
 
 **v0.9.3 yaşam döngüsü:** robot firmware’i en az v0.9.3 olmalıdır; ekran yaması için v0.9.4 önerilir. Eski v1 profil biçimi okunur, yeni yaş ve günlük kota için v2 profil ve uygun BLE MTU gerekir. v0.8 yalnızca önceki canlı kontrolü sunabilir. Eski v0.3 APK bu kaynak paketinde yoktur. [Yaşam döngüsü](../belgeler/YASAM_V093.md).

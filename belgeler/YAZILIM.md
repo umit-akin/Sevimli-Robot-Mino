@@ -12,7 +12,7 @@
 | Kart | ESP32C3 Dev Module |
 | USB CDC On Boot | **Enabled** (kapalıysa tilt servosu olan yapı derlenmez) |
 | Flash Size | 4MB |
-| Partition Scheme | Huge APP (3MB No OTA/1MB SPIFFS) |
+| Partition Scheme | Minimal SPIFFS (4MB, iki OTA uygulama bölümü) — OTA için [geçiş rehberi](OTA.md) |
 
 5. Yükle. Kart görünmezse BOOT düğmesine basılı tutup USB'yi tak.
 6. Seri monitör: 115200 baud, satır sonu "Yeni satır". `help` yaz.

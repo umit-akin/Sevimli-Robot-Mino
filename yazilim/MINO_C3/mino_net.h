@@ -6,6 +6,7 @@
 #include "protocol.h"
 #include "live.h"
 #include "pairing.h"
+#include "ota_receiver.h"
 #include <Arduino.h>
 #include <Preferences.h>
 #include <freertos/FreeRTOS.h>
@@ -65,6 +66,35 @@ class MinoNetwork {
   std::atomic<uint32_t> generation{0},passkey{0},connectedAt{0};
   std::atomic<bool> gone{false};
   std::mutex authMutex;
+#if defined(ARDUINO_ARCH_ESP32)
+  OtaReceiver ota; QueueHandle_t oq=nullptr;bool otaAppYes=false;
+  uint32_t otaGeneration=0;
+  struct OtaPacket{uint16_t peer,n;uint32_t generation;uint8_t data[MinoOTA::MAX_FRAME];};
+  NimBLECharacteristic* otaStatus=nullptr;
+  char otaText[100]={};
+  // Stock releases deliberately do not contain owner-specific remotely accessible services.
+  bool otaStock()const{return strlen(MINO_MQTT_HOST)==0&&strlen(MINO_AI_URL)==0&&strlen(MINO_GITHUB_CA)==0;}
+  class OtaCallbacks:public NimBLECharacteristicCallbacks{
+    MinoNetwork* self;
+   public:
+    explicit OtaCallbacks(MinoNetwork* n):self(n){}
+    void onWrite(NimBLECharacteristic* c,NimBLEConnInfo& i) override{
+      const uint16_t h=i.getConnHandle();
+      std::lock_guard<std::mutex> lock(self->authMutex);
+      if(!i.isEncrypted()||!i.isAuthenticated()||h!=self->connected||h!=self->authorized||!self->oq)return;
+      const auto v=c->getValue();if(v.size()<1||v.size()>MinoOTA::MAX_FRAME)return;
+      OtaPacket f{};f.peer=h;f.generation=self->generation;f.n=v.size();memcpy(f.data,v.data(),f.n);xQueueSend(self->oq,&f,0);
+    }
+    void onRead(NimBLECharacteristic* c,NimBLEConnInfo& i) override{
+      std::lock_guard<std::mutex> lock(self->authMutex);
+      const uint16_t h=i.getConnHandle();set(c,i.isEncrypted()&&i.isAuthenticated()&&h==self->connected&&h==self->authorized?self->otaText:"");
+    }
+  } otaRx{this};
+  void publishOta(){
+    std::lock_guard<std::mutex> lock(authMutex);
+    ota.status(otaText,sizeof(otaText),otaStock()&&owner[0]); // The read callback checks owner authorization.
+  }
+#endif
   bool ble=false;
   char owner[65]={},nonce[33]={},reply[80]={};
   static uint32_t randomWord(){return esp_random();}
@@ -148,6 +178,9 @@ class MinoNetwork {
   void attach(Live::Sender* s,Live::Link* l){live=s;link=l;}
   void begin(){
     q=xQueueCreate(8,sizeof(NetCommand));
+#if defined(ARDUINO_ARCH_ESP32) && MINO_ENABLE_BLE
+    oq=xQueueCreate(2,sizeof(OtaPacket)); 
+#endif
 #if MINO_ENABLE_WIFI
     loadWifi();
 #endif
@@ -225,7 +258,7 @@ class MinoNetwork {
     if(ESP.getFreeHeap()<65000)return;
     char name[18];snprintf(name,sizeof(name),"MINO-%.12s",identity);
     if(!NimBLEDevice::init(name))return;
-    passkey=randomWord()%1000000u;NimBLEDevice::setMTU(160);
+    passkey=randomWord()%1000000u;NimBLEDevice::setMTU(247);
     NimBLEDevice::setSecurityAuth(true,true,true);NimBLEDevice::setSecurityPasskey(passkey);NimBLEDevice::setSecurityIOCap(BLE_HS_IO_DISPLAY_ONLY);
     server=NimBLEDevice::createServer();server->setCallbacks(&callbacks,false);server->advertiseOnDisconnect(true);
     auto* svc=server->createService(MINO_SVC_UUID);
@@ -237,11 +270,19 @@ class MinoNetwork {
     authChar=svc->createCharacteristic(MINO_AUTH_UUID,read|NIMBLE_PROPERTY::WRITE|NIMBLE_PROPERTY::WRITE_ENC|NIMBLE_PROPERTY::WRITE_AUTHEN,140);
     for(auto* c:{stateChar,cfgChar,profileChar,authChar})c->setCallbacks(&rx);
     liveChar=svc->createCharacteristic(MINO_LIVE_UUID,NIMBLE_PROPERTY::NOTIFY,Live::MAX_PACKET);
+#if defined(ARDUINO_ARCH_ESP32)
+    auto* otaCmd=svc->createCharacteristic("ea2c2208-7816-437e-8bd8-e2f04c39c501",NIMBLE_PROPERTY::WRITE|NIMBLE_PROPERTY::WRITE_ENC|NIMBLE_PROPERTY::WRITE_AUTHEN,MinoOTA::MAX_FRAME);
+    otaCmd->setCallbacks(&otaRx);
+    otaStatus=svc->createCharacteristic("ea2c2209-7816-437e-8bd8-e2f04c39c501",read,100);otaStatus->setCallbacks(&otaRx);publishOta();
+#endif
     if(!server->start()){NimBLEDevice::deinit(true);server=nullptr;return;}
     auto* adv=NimBLEDevice::getAdvertising();adv->enableScanResponse(true);adv->addServiceUUID(MINO_SVC_UUID);adv->setName(name);adv->start();ble=true;
 #endif
   }
   void stopBLE(){
+#if defined(ARDUINO_ARCH_ESP32) && MINO_ENABLE_BLE
+    ota.disconnected(); otaAppYes=false;otaStatus=nullptr;
+#endif
 #if MINO_ENABLE_BLE
     if(ble){window.cancel();disconnect();NimBLEDevice::deinit(true);server=nullptr;stateChar=cfgChar=profileChar=liveChar=authChar=nullptr;ble=false;}
 #endif
@@ -333,6 +374,89 @@ class MinoNetwork {
     std::lock_guard<std::mutex> lock(authMutex);
 #endif
     strncpy(portable,s,sizeof(portable)-1);portable[120]=0;}
+  bool otaBusy()const{
+#if defined(ARDUINO_ARCH_ESP32) && MINO_ENABLE_BLE
+    return ota.busy();
+#else
+    return false;
+#endif
+  }
+  bool otaWaiting()const{
+#if defined(ARDUINO_ARCH_ESP32) && MINO_ENABLE_BLE
+    return ota.waiting();
+#else
+    return false;
+#endif
+  }
+  bool otaAppApproval(){
+#if defined(ARDUINO_ARCH_ESP32) && MINO_ENABLE_BLE
+    const bool yes=otaAppYes&&ota.waiting();otaAppYes=false;return yes;
+#else
+    return false;
+#endif
+  }
+  bool otaInstalling()const{
+#if defined(ARDUINO_ARCH_ESP32) && MINO_ENABLE_BLE
+    return ota.installing();
+#else
+    return false;
+#endif
+  }
+  bool otaCommitted()const{
+#if defined(ARDUINO_ARCH_ESP32) && MINO_ENABLE_BLE
+    return ota.committed();
+#else
+    return false;
+#endif
+  }
+  bool otaDeclined()const{
+#if defined(ARDUINO_ARCH_ESP32) && MINO_ENABLE_BLE
+    return ota.declined();
+#else
+    return false;
+#endif
+  }
+  uint32_t otaVersion()const{
+#if defined(ARDUINO_ARCH_ESP32) && MINO_ENABLE_BLE
+    return ota.version();
+#else
+    return 0;
+#endif
+  }
+  void otaDecline(){
+#if defined(ARDUINO_ARCH_ESP32) && MINO_ENABLE_BLE
+    ota.decline();publishOta();
+#endif
+  }
+  uint8_t otaPercent()const{
+#if defined(ARDUINO_ARCH_ESP32) && MINO_ENABLE_BLE
+    return ota.percent();
+#else
+    return 0;
+#endif
+  }
+  void otaApprove(bool saved){
+#if defined(ARDUINO_ARCH_ESP32) && MINO_ENABLE_BLE
+    ota.approve(millis(),saved);publishOta();
+#else
+    (void)saved;
+#endif
+  }
+  void otaTick(uint32_t now){
+#if defined(ARDUINO_ARCH_ESP32) && MINO_ENABLE_BLE
+    const uint32_t gen=generation;
+    if(ota.busy()&&(otaGeneration!=gen||authorized==NONE)){ota.disconnected();otaAppYes=false;}
+    OtaPacket f{};
+    if(oq&&xQueueReceive(oq,&f,0)==pdTRUE&&f.peer==authorized&&f.peer!=NONE&&f.generation==generation){
+      if(f.n==1&&f.data[0]==6&&ota.waiting())otaAppYes=true;
+      else {if(f.data[0]==1&&!ota.busy()){otaGeneration=f.generation;otaAppYes=false;}ota.packet(f.data,f.n,now,otaStock()&&owner[0]);}
+    }
+    if(link&&otaGeneration==generation&&authorized!=NONE&&ota.busy())link->seen(now);
+    ota.tick(now);publishOta();
+#else
+    (void)now;
+#endif
+  }
   void tick(const char* s){
 #if MINO_ENABLE_WIFI
     if(wifiRunning&&WiFi.status()!=WL_CONNECTED&&millis()-wifiAttempt>=60000u){stopStation();if(wifiEnabled)startStation();}

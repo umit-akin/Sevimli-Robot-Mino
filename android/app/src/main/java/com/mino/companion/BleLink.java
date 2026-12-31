@@ -19,7 +19,7 @@ final class BleLink {
         void read(boolean ok, String text);
         void profile(int id, boolean ok, String text);
     }
-    private static final UUID SVC = id("ea2c2200"), CMD = id("ea2c2201"), CFG = id("ea2c2203"), LIVE = id("ea2c2204"), PROFILE = id("ea2c2205"), AUTH = id("ea2c2206"), CCCD = UUID.fromString("00002902-0000-1000-8000-00805f9b34fb");
+    private static final UUID SVC = id("ea2c2200"), CMD = id("ea2c2201"), CFG = id("ea2c2203"), LIVE = id("ea2c2204"), PROFILE = id("ea2c2205"), AUTH = id("ea2c2206"), OTA_CMD=id("ea2c2208"), OTA_STATUS=id("ea2c2209"), CCCD = UUID.fromString("00002902-0000-1000-8000-00805f9b34fb");
     private static UUID id(String s) { return UUID.fromString(s + "-7816-437e-8bd8-e2f04c39c501"); }
 
     private final Context ctx;
@@ -31,12 +31,13 @@ final class BleLink {
     private BluetoothLeScanner scanner;
     private BluetoothDevice device;
     private BluetoothGatt gatt;
-    private BluetoothGattCharacteristic cmd, cfg, live, profile, auth;
+    private BluetoothGattCharacteristic cmd, cfg, live, profile, auth, otaCmd, otaStatus;
     private final PairStore owners;
     private PairStore.Owner saved;
     private String target="", code="", serverNonce="", clientNonce="", key="", expected="";
     private boolean pairing, authWriting, authAnswer;
     private int authReads;
+    private java.util.function.BiConsumer<Boolean,String> otaRead; private java.util.function.Consumer<Boolean> otaWrite;
     private boolean busy, discovering, isReady, receiver;
     private int mtu = 23, writing = -1, epoch;                     // epoch: eski zamanlayici yeni baglantiya karismasin
     private Runnable afterWrite;
@@ -93,7 +94,7 @@ final class BleLink {
         if (b == BluetoothDevice.BOND_BONDING) { out.state("pair", ""); return; }
         discovering = true; out.state("prepare", "");
         gatt.requestConnectionPriority(BluetoothGatt.CONNECTION_PRIORITY_HIGH);
-        if (!gatt.requestMtu(160)) discover(); else later(1500, this::discover);   // yanit gelmezse de devam et
+        if (!gatt.requestMtu(247)) discover(); else later(1500, this::discover);   // yanit gelmezse de devam et
     }
     private boolean searched;
     private void discover() { if (gatt == null || searched) return; searched = true; if (!gatt.discoverServices()) fail("Servisler okunamadı"); }
@@ -117,7 +118,7 @@ final class BleLink {
             on(g, () -> {
                 BluetoothGattService s = g.getService(SVC);
                 if (st != 0 || s == null) { fail("Mino servisi bulunamadı"); return; }
-                cmd = s.getCharacteristic(CMD); cfg = s.getCharacteristic(CFG); live = s.getCharacteristic(LIVE); profile = s.getCharacteristic(PROFILE); auth=s.getCharacteristic(AUTH);
+                cmd = s.getCharacteristic(CMD); cfg = s.getCharacteristic(CFG); live = s.getCharacteristic(LIVE); profile = s.getCharacteristic(PROFILE); auth=s.getCharacteristic(AUTH);otaCmd=s.getCharacteristic(OTA_CMD);otaStatus=s.getCharacteristic(OTA_STATUS);
                 if(cmd==null||cfg==null||live==null||auth==null||mtu<115){fail("Güvenli eşleştirme için robotun v0.9.5 yazılımını ve Bluetooth MTU desteğini kontrol et.");return;}
                 if(!g.readCharacteristic(auth))fail("Robot kimliği okunamadı");
             });
@@ -126,7 +127,7 @@ final class BleLink {
         @Override public void onCharacteristicChanged(BluetoothGatt g, BluetoothGattCharacteristic c) { if (Build.VERSION.SDK_INT < 33) { byte[] v = c.getValue(); if (v != null && isReady && LIVE.equals(c.getUuid())) { byte[] k = v.clone(); on(g, () -> out.packet(k)); } } }
         @Override public void onCharacteristicChanged(BluetoothGatt g, BluetoothGattCharacteristic c, byte[] v) { if(LIVE.equals(c.getUuid())) { byte[] copy=v.clone();on(g, () -> {if(isReady)out.packet(copy);}); } }
         @Override public void onCharacteristicWrite(BluetoothGatt g, BluetoothGattCharacteristic c, int st) {
-            on(g, () -> { if(AUTH.equals(c.getUuid())&&authWriting){authWriting=false;if(st!=0){fail("Güvenli yazma başarısız.");return;}authAnswer=true;authReads=0;later(300,BleLink.this::readAuth);return;} if(!busy||!CMD.equals(c.getUuid())||(writing<0&&afterWrite==null))return; int w = writing; writing = -1; Runnable r = afterWrite; afterWrite = null; if (r != null) {r.run();return;} else if (w >= 0) out.written(w, st == 0, st); done(); });
+            on(g, () -> { if(AUTH.equals(c.getUuid())&&authWriting){authWriting=false;if(st!=0){fail("Güvenli yazma başarısız.");return;}authAnswer=true;authReads=0;later(300,BleLink.this::readAuth);return;} if(busy&&OTA_CMD.equals(c.getUuid())&&otaWrite!=null){var cb=otaWrite;otaWrite=null;done();cb.accept(st==0);return;} if(!busy||!CMD.equals(c.getUuid())||(writing<0&&afterWrite==null))return; int w = writing; writing = -1; Runnable r = afterWrite; afterWrite = null; if (r != null) {r.run();return;} else if (w >= 0) out.written(w, st == 0, st); done(); });
         }
         @Override public void onCharacteristicRead(BluetoothGatt g, BluetoothGattCharacteristic c, int st) { if (Build.VERSION.SDK_INT < 33) { byte[] v = c.getValue(); finishRead(g, c, v == null ? null : v.clone(), st); } }
         @Override public void onCharacteristicRead(BluetoothGatt g, BluetoothGattCharacteristic c, byte[] v, int st) { finishRead(g, c, v, st); }
@@ -134,6 +135,7 @@ final class BleLink {
             if(AUTH.equals(c.getUuid())&&!isReady){handleAuthRead(st,v);return;}
             if(!busy||reading==null||!reading.equals(c.getUuid()))return;
             boolean ok=st==0&&v!=null;String text=v==null?"":new String(v,StandardCharsets.UTF_8);
+            if(OTA_STATUS.equals(reading)&&otaRead!=null){var cb=otaRead;otaRead=null;reading=null;done();cb.accept(ok,text);return;}
             if(PROFILE.equals(reading))out.profile(profileReadId,ok,text);else out.read(ok,text);
             reading=null;profileReadId=-1;done();
         }); }
@@ -186,6 +188,14 @@ final class BleLink {
     private boolean put(byte[] data) {
         return putTo(cmd,data);
     }
+    int otaMtu(){return Math.min(244,mtu-3);}
+    boolean otaAvailable(){return isReady&&otaCmd!=null&&otaStatus!=null&&otaMtu()>=126;}
+    void otaRead(java.util.function.BiConsumer<Boolean,String> cb){
+        if(!otaAvailable()||!run(()->{otaRead=cb;reading=OTA_STATUS;if(!gatt.readCharacteristic(otaStatus)){reading=null;otaRead=null;done();cb.accept(false,"");}}))cb.accept(false,"");
+    }
+    void otaWrite(byte[] data,java.util.function.Consumer<Boolean> cb){
+        if(!otaAvailable()||data==null||data.length>otaMtu()||!run(()->{otaWrite=cb;if(!putTo(otaCmd,data)){otaWrite=null;done();cb.accept(false);}}))cb.accept(false);
+    }
     void write(int id, String text) {
         byte[] data = text.getBytes(StandardCharsets.UTF_8);
         if (!isReady || data.length > Math.min(140, mtu - 3)) { out.written(id, false, -1); return; }
@@ -206,7 +216,8 @@ final class BleLink {
     private final Runnable leaving = this::close;
     private void fail(String why) { close(); out.state("closed", why); }
     void close() {
-        epoch++;watchdog.finish();reading=null;profileReadId=-1;leavingNow=false;main.removeCallbacks(leaving); stopScan(); ops.clear(); busy = discovering = searched = isReady = false; writing = -1; afterWrite = null; mtu = 23; cmd = cfg = live = profile = auth = null;pairing=authWriting=authAnswer=false;target=code=key=expected=serverNonce=clientNonce="";saved=null;authReads=0;
+        epoch++;watchdog.finish();reading=null;profileReadId=-1;leavingNow=false;main.removeCallbacks(leaving); stopScan(); ops.clear(); busy = discovering = searched = isReady = false; writing = -1; afterWrite = null; mtu = 23; cmd = cfg = live = profile = auth = otaCmd = otaStatus = null;pairing=authWriting=authAnswer=false;target=code=key=expected=serverNonce=clientNonce="";saved=null;authReads=0;
+        var readCb=otaRead;var writeCb=otaWrite;otaRead=null;otaWrite=null;if(readCb!=null)readCb.accept(false,"");if(writeCb!=null)writeCb.accept(false);
         BluetoothGatt g = gatt; gatt = null; if (g != null) try { g.disconnect(); g.close(); } catch (Exception ignored) { }
     }
     void destroy() { close(); if (receiver) try { ctx.unregisterReceiver(bonds); } catch (Exception ignored) { } receiver = false; }

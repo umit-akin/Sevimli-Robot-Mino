@@ -1,5 +1,7 @@
 # Sevimli Robot Mino
 
+> **v0.9.6 — OTA:** İmzalı Android ve gerçek robot güncellemeleri, kullanıcı onayı ve ilk kurulum: [OTA rehberi](belgeler/OTA.md).
+
 ## Android uygulamasını indir
 
 **📱 [Mino Android v0.9.4 — APK indir](https://github.com/umit-akin/Sevimli-Robot-Mino/releases/download/v0.9.4/Mino-Apk-Android-v0.9.4.apk)**

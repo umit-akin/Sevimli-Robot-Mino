@@ -72,7 +72,7 @@ class OnlineServices {
         for(JsonObject release:releases){
           const char* tag=release["tag_name"]|"";
           unsigned n=0;if((release["draft"]|true)||!version(tag,n)||n<=installed||n<=best||strlen(tag)>=sizeof(candidate))continue;
-          bool fw=false;JsonArray assets=release["assets"].as<JsonArray>();for(JsonObject asset:assets){const char* name=asset["name"]|"";if(strstr(name,"ESP32")||strstr(name,"firmware")){fw=true;break;}}
+          bool fw=false;JsonArray assets=release["assets"].as<JsonArray>();for(JsonObject asset:assets){const char* name=asset["name"]|"";if(strstr(name,"ESP32")||strstr(name,"firmware")||(!strncmp(name,"Mino-C3-",8)&&strstr(name,"-ota-")&&strstr(name,".mino"))){fw=true;break;}}
           if(fw){best=n;strncpy(candidate,tag,sizeof(candidate)-1);}
         }
         if(best){std::lock_guard<std::mutex> lock(mutex);if(strcmp(lastTag,candidate)){strcpy(lastTag,candidate);strcpy(newTag,candidate);newNotice=true;}}
