@@ -42,12 +42,20 @@ inline bool day(const char* s,uint32_t& out){
   if(v<20000||v>60000)return false;
   out=v;return true;
 }
+// Saat, yerel HHMMSS. PIN + ayirici ile birlikte BLE 20 bayta sigar.
+inline bool clock(const char* s,uint32_t& out){
+  if(!s||strncmp(s,"clock ",6)||strlen(s)!=12)return false;
+  for(int i=6;i<12;i++)if(s[i]<'0'||s[i]>'9')return false;
+  const unsigned h=(s[6]-'0')*10+s[7]-'0',m=(s[8]-'0')*10+s[9]-'0',v=(s[10]-'0')*10+s[11]-'0';
+  if(h>=24||m>=60||v>=60)return false;
+  out=h*3600u+m*60u+v;return true;
+}
 inline bool webAllowed(const char* s){
   static const char* const allowed[]={"status","feed","pet","game","g1","g2","g3","sleep","wake","dance","heart","wink","happy","sad","surprise","stop",
     "dance1","dance2","dance3","dance4","dance5","dance6","dance7","dance8","faces","off",
     "link","unlink","ping","stroke","t1","t2","t3","t4","t5"};
   for(const char* a:allowed)if(!strcmp(s,a))return true;
-  uint32_t d;if(day(s,d))return true;
+  uint32_t d;if(day(s,d)||clock(s,d))return true;
   int n;if(number(s,"act ",n)&&n>=1&&n<=12)return true;       // sesli komutlarin yazili hali: act 1 = merhaba
   // Online weather/AI actions are only relayed from authenticated BLE.
   return false;

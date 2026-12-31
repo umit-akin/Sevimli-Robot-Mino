@@ -2,6 +2,7 @@
 // Acilis ve kapanis sahnelerinin zaman cizelgesi. Cizim expr.h, ses ve servo app.cpp icinde.
 #include <stdint.h>
 #include "expr.h"
+#include "config.h"
 namespace Scene {
 enum Id:uint8_t{NONE,HELLO,BYE};
 enum Cue:uint8_t{NO_CUE,CHIME,VOICE,TUNE};
@@ -20,14 +21,15 @@ constexpr Key OPENING[]={
 };
 constexpr uint32_t OPENING_MS=4700,WINK_AT=2850,WINK_END=3900;
 // Veda: uzgun yuz, sallanan el, one egik bas yavasca iki yana gider.
+constexpr int8_t BYE_BOW=MINO_WIDE_TILT?14:9;
 constexpr Key CLOSING[]={
-  {0,   SADNESS,100,0,-7,6,VOICE},
-  {700, SADNESS,100,0, 7,6,NO_CUE},
-  {1200,SADNESS,100,0, 7,6,TUNE},
-  {1400,SADNESS,100,0,-7,6,NO_CUE},
-  {2100,SADNESS,100,0, 7,6,NO_CUE},
-  {2800,SADNESS,100,0,-7,6,NO_CUE},
-  {3500,SADNESS,100,0, 7,6,NO_CUE},
+  {0,   SADNESS,100,0,-7,BYE_BOW,VOICE},
+  {700, SADNESS,100,0, 7,BYE_BOW,NO_CUE},
+  {1200,SADNESS,100,0, 7,BYE_BOW,TUNE},
+  {1400,SADNESS,100,0,-7,BYE_BOW,NO_CUE},
+  {2100,SADNESS,100,0, 7,BYE_BOW,NO_CUE},
+  {2800,SADNESS,100,0,-7,BYE_BOW,NO_CUE},
+  {3500,SADNESS,100,0, 7,BYE_BOW,NO_CUE},
   {4200,SLEEPY, 0,  0, 0,0,NO_CUE},
 };
 constexpr uint32_t CLOSING_MS=Expr::BYE_MS;

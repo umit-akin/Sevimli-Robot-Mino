@@ -29,6 +29,7 @@ let passed=0;function check(name,fn){fn();passed++;console.log('GECTI '+name);}
 (async()=>{
   await flush();assert(fakePort);const t=context.MinoTest;assert.equal(t.kind,'demo');
   fakePort.state(1);refresh();assert.equal(t.stage,'on');
+  check('Saat komutu yerel HHMMSS biçiminde, tek gönderim',()=>{assert.equal(posted.filter(m=>m.op==='write'&&/^clock [0-9]{6}$/.test(m.text)).length,1);refresh();assert.equal(posted.filter(m=>m.op==='write'&&/^clock [0-9]{6}$/.test(m.text)).length,1);});
   check('Sanal mikrofon sadece sanal bağlantıda ve Bebek kilidi',()=>{
     assert.equal(get('demo-training').hidden,false);assert.equal(get('demo-word').disabled,true);assert.equal(get('demo-say').disabled,true);assert.equal(get('demo-prompt').disabled,true);
     get('demo-word').value='8';get('demo-say').onclick();get('demo-prompt').onclick();assert.deepEqual(spoken,[]);
@@ -68,5 +69,8 @@ let passed=0;function check(name,fn){fn();passed++;console.log('GECTI '+name);}
     get('stage').classList.add('update-cheer');raf();assert.deepEqual([...painted],[...oled]);assert.equal(pose.rear,false);
     t.session.weak=true;refresh();raf();assert.equal(t.stage,'wait');assert.deepEqual([...painted],[...oled]);assert.equal(pose.pan,10);assert.equal(pose.live,false);assert.match(get('caption').textContent,/Son alınan ekran/);
   });
+  context.fromNative({t:'life',s:'stop'});assert.equal(t.kind,'');
+  context.fromNative({t:'life',s:'start'});await flush();await flush();
+  check('Ön plana dönünce önceki gerçek Wi-Fi bağlantısı denenir',()=>assert.equal(t.kind,'wifi'));
   console.log('GECTI '+passed+'/'+passed+' sanal mikrofon ve gerçek OLED arayüz grubu');
 })().catch(e=>{console.error(e);process.exitCode=1;});

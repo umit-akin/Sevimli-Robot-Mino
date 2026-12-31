@@ -15,7 +15,7 @@ Uygulama Mino'nun yüzünü taklit etmez. Robot, **kendi ekranının görüntüs
 | Bağlantı kopar | 4 saniye bekler, dönmezse beklemeye geçer | Kendisi yeniden bağlanır |
 | Beklerken başına dokunursun | Uyanır, uygulamasız yaşamaya devam eder | Tekrar açınca yine bağlanır |
 
-Uzun uykuda ekran 10 dakika sonra kapanır (OLED pikselleri yıpranmasın); dokununca açılır.
+31.12.2026 kaynak yamasında uyku animasyonundan sonra düşük kontrastlı, konumu kayan dijital saat görünür; dokununca veya gerçek uygulama bağlantısı yeniden kurulunca uyanır. Telefonun yerel saati eşitlenir. Önceki v0.9.4 APK bu yamayı içermez. [Yama](YAMA_BOYUN_UYKU_TITRESIM.md).
 
 ## Hat
 

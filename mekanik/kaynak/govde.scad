@@ -2,7 +2,9 @@
 // part = on | arka | taban | sasi | servo_tablasi | donen_tabla | boyun_flex | klips
 // referans: pan_servo_govde | pan_boynuz | pan_durdurucu | vida_govde | vida_tabla | kartlar | miknatis | dis
 include <olculer.scad>
+use <titresim_yuvasi.scad>
 part="sasi"; $fn=48;
+WIDE_TILT=false;
 WALL=1.8;
 // [z, genislik, derinlik]
 DIS=[[0,64,54],[2,70,59],[7,75,64],[17,76,66],[29,75,65],[40,73.5,62],[49,72,60],[55,72,56],[59,69,51],[63,52,43],[66,39,38]];
@@ -118,11 +120,11 @@ module donen_tabla(){                                   // z=55.4..66.4; govde a
  }
 }
 // Bombeli boyun: siyah flex (TPU). Tabla ve direkle birlikte doner, basa degmez; servoya yuk bindirmez.
-function boyun_z(r)=BOYUN_ALT+.6+(BOYUN_TEPE-BOYUN_ALT-.6)*pow(max(0,1-pow(r/BOYUN_R,2)),.72);
+function boyun_z(r)=BOYUN_ALT+.6+(BOYUN_TEPE-(WIDE_TILT?1.8:0)-BOYUN_ALT-.6)*pow(max(0,1-pow(r/BOYUN_R,2)),.72);
 module boyun_flex(){
  rs=concat([for(r=[1:1:18])r],[for(i=[0:9])18.8+(BOYUN_R-18.8)*sin(i*10)]);
  difference(){
-  rotate_extrude($fn=120)polygon(concat([[0,BOYUN_ALT],[0,BOYUN_TEPE]],[for(r=rs)[r,boyun_z(r)]],[[BOYUN_R,BOYUN_ALT]]));
+  rotate_extrude($fn=120)polygon(concat([[0,BOYUN_ALT],[0,BOYUN_TEPE-(WIDE_TILT?1.8:0)]],[for(r=rs)[r,boyun_z(r)]],[[BOYUN_R,BOYUN_ALT]]));
   // Diregin ayagi flexi asagida tutar; vida veya yapistirici gerekmez.
   translate([DX0-.15,0,0])rotate([90,0,90])linear_extrude(height=DX1-DX0+.3)polygon([[-9.15,60],[6.15,60],[6.15,67.75],[-.2,68.95],[-.2,90],[-9.15,90]]);
   hull(){translate([-7.4,-9.6,60])cylinder(r=4,h=30);translate([1.5,-9.6,60])cylinder(r=4,h=30);}  // 12 tel
@@ -150,6 +152,11 @@ module kartlar(){                                       // referans zarflar: C3,
 if(part=="on")yari(true);
 else if(part=="arka")yari(false);
 else if(part=="taban")taban();
+else if(part=="taban_titresim")union(){
+  taban();
+  // Hoparlor ve vida yuvalarinin disinda, altta simetrik. Kablo cikislari arkaya bakar.
+  for(x=[-22.4,22.4])translate([x,0,2.1])coin_yuva();
+}
 else if(part=="sasi")sasi();
 else if(part=="servo_tablasi")servo_tablasi();
 else if(part=="donen_tabla")donen_tabla();

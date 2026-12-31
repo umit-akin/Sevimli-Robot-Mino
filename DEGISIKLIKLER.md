@@ -1,5 +1,11 @@
 # Değişiklikler
 
+## 31.12.2026 — Boyun, saatli uyku ve çift titreşim kaynak yaması
+- Alternatif kafa kabukları, sağ OLED adaptörü ve flex boyun; stok STL ve varsayılan sınırlar korunur.
+- Saatli uyku, dokunma ve gerçek bağlantıyla uyanma, telefon yerel saat komutu.
+- 10×3 mm 3 V coin motorlar için simetrik taban yuvaları ve MX1508 desenleri; varsayılan kapalı.
+- [Montaj, bağlantı, sınırlar ve denetimler](belgeler/YAMA_BOYUN_UYKU_TITRESIM.md).
+
 ## v0.9.4 — OLED eşitleme ve grafik akışı (ön sürüm)
 - OLED'e gerçekten sunulan son kare ve mimik, çizimden sonra canlı duruma alınır; görüntü zamanlaması fiziksel ekranla uyumlu kalır.
 - Bluetooth aktarımı bir kareyi sabit tutup bitirir; kuyruğa birikmek yerine en yeni kareye geçer. Wi-Fi yoklaması Bluetooth'un yarım kalan karesini iptal etmez. MTU değişiminde parçalara baştan başlanır.

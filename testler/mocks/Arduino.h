@@ -13,14 +13,14 @@ struct ArduinoMock {
   int failedPin=-1, attachCount=0, positiveWrites=0, touchLevel=LOW;
   bool attached[22]{};
   uint32_t duty[22]{}, attachAt[22]{};
-  int mode[22]{};
+  int mode[22]{}, level[22]{};
 };
 inline ArduinoMock arduino;
 
 inline uint32_t millis(){return arduino.now;}
 inline void delay(uint32_t ms){arduino.now+=ms;}
 inline void pinMode(int pin, int m){arduino.mode[pin]=m;}
-inline void digitalWrite(int, int){}
+inline void digitalWrite(int pin, int v){arduino.level[pin]=v;}
 inline int digitalRead(int){return arduino.touchLevel;}
 inline bool ledcAttach(int pin, int, int){
   ++arduino.attachCount;arduino.attachAt[pin]=arduino.now;

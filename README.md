@@ -1,5 +1,8 @@
 # Sevimli Robot Mino v0.9.4 (OLED eşitleme ve grafik akışı test sürümü)
 
+> **31.12.2026 — Mekanik, uyku saati ve çift titreşim motoru kaynak yaması:** isteğe bağlı geniş boyun, taban motor yuvaları, MX1508 bağlantısı, uyku/uyanma ve telefon saat eşitlemesi. [Güncelleme ayrıntıları, baskı dosyaları ve testler](belgeler/YAMA_BOYUN_UYKU_TITRESIM.md). Aşağıdaki v0.9.4 APK, QR ve görseller önceki yayımlanmış sürüme aittir.
+
+
 **📱 [Mino Android uygulamasını indir — v0.9.4 (APK)](https://github.com/umit-akin/Sevimli-Robot-Mino/releases/download/v0.9.4/Mino-Apk-Android-v0.9.4.apk)**
 
 Android 8 ve üzeri · Test sürümü · [Sürüm notları](https://github.com/umit-akin/Sevimli-Robot-Mino/releases/tag/v0.9.4) · [Tüm sürümler](https://github.com/umit-akin/Sevimli-Robot-Mino/releases)

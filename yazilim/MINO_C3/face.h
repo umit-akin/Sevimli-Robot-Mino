@@ -18,11 +18,21 @@ class Face {
 #else
   Adafruit_SSD1306 d{128,64,&Wire,-1};
 #endif
-  bool ok=false,lit=true,linked=false;
+  bool ok=false,lit=true,linked=false,clockMode=false;
+  uint32_t clockKey=0;
   uint32_t last=0;
   Expr::Animator anim;
   Mood presented=NEUTRAL;
-  void present(Mood mood){d.display();presented=mood;}
+  void contrast(bool clock){
+    if(clock==clockMode)return;
+    clockMode=clock;
+#if MINO_OLED_SH1106
+    d.oled_command(0x81);d.oled_command(clock?0x20:0x80);
+#else
+    d.ssd1306_command(0x81);d.ssd1306_command(clock?0x20:0xCF);
+#endif
+  }
+  void present(Mood mood,bool clock=false){contrast(clock);d.display();presented=mood;}
   bool frame(uint32_t now,uint32_t every){if(!ok||!lit||now-last<every)return false;last=now;d.clearDisplay();return true;}
  public:
   const uint8_t* buffer(){return ok?d.getBuffer():nullptr;}      // uygulamaya giden goruntu, ekrana gidenin aynisidir
@@ -55,6 +65,16 @@ class Face {
     d.ssd1306_command(on?SSD1306_DISPLAYON:SSD1306_DISPLAYOFF);
 #endif
     if(!on){d.clearDisplay();presented=SLEEPY;}                                  // uygulamadaki goruntu de kararsin
+  }
+  void clock(bool known,uint16_t minute,uint32_t slot){
+    // Dusuk kontrast + dakika basina 1-4 piksel kaydirma; saat kadar az piksel yakar.
+    const uint32_t key=(known?minute:1440u)*16u+(slot%16u);
+    if(!ok||!lit||(clockMode&&key==clockKey))return;
+    clockKey=key;last=millis();d.clearDisplay();
+    char b[6]="--:--";
+    if(known){const unsigned h=minute/60,m=minute%60;b[0]='0'+h/10;b[1]='0'+h%10;b[3]='0'+m/10;b[4]='0'+m%10;}
+    Expr::centered(d,64+int(slot%4)*2-3,18+int(slot/4%4)*2,b,3);
+    present(SLEEPY,true);
   }
   void drawWeather(int t10,int code){
     if(!frame(millis(),150))return;

@@ -8,6 +8,10 @@ Her STL, baskiya uygun yone cevrilip z=0'a oturtulur. --referans, denetim icin m
 import argparse, concurrent.futures as cf, math, os, pathlib, re, shutil, struct, subprocess, tempfile, time
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 SRC, OUT, AKS = ROOT / "mekanik/kaynak", ROOT / "mekanik/STL", ROOT / "aksesuarlar/STL"
+WIDE = ROOT / "mekanik/STL_genis_boyun"
+HAPTIC = ROOT / "mekanik/STL_titresim"
+HAPTIC_PARTS = {"taban_titresim": ("govde", "taban_titresim", ""), "titresim_yuvasi_x2": ("titresim_yuvasi", "yuva", "")}
+WIDE_PARTS = {"bas_on", "bas_arka", "bas_arka_izgarasiz", "oled_adaptor_sag", "boyun_flex"}
 # ad: (kaynak, part, baski donusu)   donus: x90 = x ekseni cevresinde +90 vb.
 PARTS = {
     "govde_on": ("govde", "on", ""), "govde_arka": ("govde", "arka", ""), "taban": ("govde", "taban", ""),
@@ -44,8 +48,8 @@ def openscad():
         raise SystemExit("OpenSCAD bulunamadi. OPENSCAD ortam degiskenine openscad.com yolunu yaz.")
     return exe
 
-def render(exe, src, part, out):
-    r = subprocess.run([exe, "-o", str(out), "-D", f'part="{part}"', str(SRC / f"{src}.scad")], capture_output=True, text=True, encoding="utf-8", errors="replace")
+def render(exe, src, part, out, wide=False):
+    r = subprocess.run([exe, "-o", str(out), "-D", f'part="{part}"', *(["-D", "WIDE_TILT=true"] if wide and src in ("bas","govde") else []), str(SRC / f"{src}.scad")], capture_output=True, text=True, encoding="utf-8", errors="replace")
     bad = [l for l in r.stderr.splitlines() if "WARNING" in l or "ERROR" in l]
     if r.returncode or bad:
         raise RuntimeError(f"{src}:{part}\n" + "\n".join(bad or r.stderr.splitlines()[-8:]))
@@ -69,7 +73,7 @@ TURN |= {k: up(k) for k in ("KULAK", "GOGUS", "KOL")}
 
 def write_binary(tris, out, turn=""):
     f = TURN[turn]; tris = [[f(v) for v in t] for t in tris]
-    if turn is not None and out.parent in (OUT, AKS):
+    if turn is not None and out.parent in (OUT, AKS, WIDE, HAPTIC):
         lo = [min(v[k] for t in tris for v in t) for k in range(3)]; hi = [max(v[k] for t in tris for v in t) for k in range(3)]
         d = (-(lo[0] + hi[0]) / 2, -(lo[1] + hi[1]) / 2, -lo[2])
         tris = [[tuple(v[k] + d[k] for k in range(3)) for v in t] for t in tris]
@@ -82,19 +86,24 @@ def write_binary(tris, out, turn=""):
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("parca", nargs="*"); ap.add_argument("--referans", type=pathlib.Path)
+    ap.add_argument("--genis", action="store_true"); ap.add_argument("--titresim", action="store_true"); ap.add_argument("--workers", type=int, default=min(4, os.cpu_count() or 1))
     a = ap.parse_args(); exe = openscad(); OUT.mkdir(parents=True, exist_ok=True); AKS.mkdir(parents=True, exist_ok=True)
+    if a.titresim: HAPTIC.mkdir(parents=True, exist_ok=True)
+    if a.genis: WIDE.mkdir(parents=True, exist_ok=True)
     if a.referans: a.referans.mkdir(parents=True, exist_ok=True)
     jobs = {k: v for k, v in PARTS.items() if not a.parca or k in a.parca}
-    if a.referans: jobs.update({k: (*v, None) for k, v in REFS.items() if not a.parca or k in a.parca})
-    if unknown := set(a.parca) - set(PARTS) - set(REFS): raise SystemExit(f"Bilinmeyen parca: {sorted(unknown)}")
+    if a.titresim: jobs = {k:v for k,v in HAPTIC_PARTS.items() if not a.parca or k in a.parca}
+    if a.genis and not a.referans: jobs = {k:v for k,v in jobs.items() if k in WIDE_PARTS}
+    if a.referans and not a.titresim: jobs.update({k: (*v, None) for k, v in REFS.items() if not a.parca or k in a.parca})
+    if unknown := set(a.parca) - set(PARTS) - set(REFS) - set(HAPTIC_PARTS): raise SystemExit(f"Bilinmeyen parca: {sorted(unknown)}")
     start = time.time(); failed = 0
-    with tempfile.TemporaryDirectory() as t, cf.ThreadPoolExecutor(max(1, os.cpu_count() or 1)) as pool:
+    with tempfile.TemporaryDirectory() as t, cf.ThreadPoolExecutor(max(1, a.workers)) as pool:
         def one(name):
             src, part, turn = jobs[name]; t0 = time.time(); tmp = pathlib.Path(t) / f"{name}.stl"
-            render(exe, src, part, tmp); tris = read_ascii(tmp)
+            render(exe, src, part, tmp, a.genis); tris = read_ascii(tmp)
             for k in ("sag", "sol") if name in AYNA else (None,):
                 n = AYNA[name] if k == "sol" else name; flip = lambda ts: [[(-v[0], v[1], v[2]) for v in (t[0], t[2], t[1])] for t in ts] if k == "sol" else ts
-                if turn is not None: write_binary(flip([[TURN[turn](v) for v in t] for t in tris]), (AKS if name in AKSESUAR else OUT) / f"{n}.stl")
+                if turn is not None and (not a.genis or name in WIDE_PARTS): write_binary(flip([[TURN[turn](v) for v in t] for t in tris]), (HAPTIC if a.titresim else WIDE if a.genis else AKS if name in AKSESUAR else OUT) / f"{n}.stl")
                 if a.referans: write_binary(flip(tris), a.referans / f"{n}.stl")
             return f"{name:22s} {len(tris):6d} ucgen {time.time() - t0:5.0f} sn"
         for name, fut in [(n, pool.submit(one, n)) for n in jobs]:

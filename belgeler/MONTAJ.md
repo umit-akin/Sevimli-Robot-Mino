@@ -4,6 +4,8 @@ Sıra önemli: **ölç → kupon bas → masada dene → boynu kur → gövdeyi 
 
 ![Parçalar](resimler/mino_patlak.png)
 
+> İsteğe bağlı geniş boyun ve çift titreşim yuvalarını kullanacaksan [yeni yama kılavuzunu](YAMA_BOYUN_UYKU_TITRESIM.md) oku; bu belgedeki stok baskılar ve aşamalı servo güvenliği geçerlidir.
+
 ## 1. Servoyu ölç
 
 SG90 klonları birbirinden farklıdır. Kumpasla ölç; fark varsa `mekanik/kaynak/olculer.scad` içindeki değeri değiştirip STL'leri yeniden üret ([mekanik/README.md](../mekanik/README.md)).

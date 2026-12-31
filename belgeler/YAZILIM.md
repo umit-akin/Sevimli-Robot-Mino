@@ -23,7 +23,9 @@
 |---|---|---|
 | `MINO_NECK_ARMED` | 0 | Boyun aşamaları: 0 servo yok, 1 yalnız sağ-sol, 2 ikisi. [MONTAJ.md](MONTAJ.md) sırasıyla |
 | `MINO_OLED_SH1106` | 1 | Ekran kayık veya karlıysa 0 yap (SSD1306) |
-| `MINO_HAPTIC` | 0 | Titreşim devresini kurduysan 1 |
+| `MINO_HAPTIC` | 0 | MX1508/MOSFET devresini güvenli şekilde kurup ölçtüysen 1 |
+| `MINO_WIDE_TILT` | 0 | Yalnız bütün geniş boyun takımı ve fiziksel kalibrasyon doğrulandıysa 1 |
+| `MINO_KAPAN_OZEL2` | 0 | Yalnız temizlenip kapan sözüyle yeniden eğitilmiş özel2 için 1 |
 | `PAN_US10_PER_DEG`, `TILT_US10_PER_DEG` | 56 | Servo kalibrasyonunda ölçtüğün değer |
 | `PAN_TRIM_US`, `TILT_TRIM_US` | 0 | Baş tam ortada durmuyorsa |
 | `PAN_REVERSE`, `TILT_REVERSE` | false | Yön tersse |
@@ -34,6 +36,8 @@
 Hatalı bir değer (örneğin sınırı aşan açı) derleme sırasında reddedilir.
 
 Bluetooth ve Wi-Fi için `net_secrets.example.h` dosyasını aynı klasörde `net_secrets.h` adıyla kopyala, 6 haneli PIN ve en az 12 karakterli AP parolası yaz. Bu dosya yoksa radyo hiç açılmaz. Dosyayı kimseyle paylaşma.
+
+[Boyun, uyku saati ve çift titreşim yamasının uygulama kılavuzu](YAMA_BOYUN_UYKU_TITRESIM.md).
 
 ## Açılış ve kapanış
 

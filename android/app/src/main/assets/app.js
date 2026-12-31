@@ -2,6 +2,7 @@
 (function () {
   'use strict';
   const M = window.Mino, $ = id => document.getElementById(id), now = () => performance.now(), { E, F, A } = M;
+  let windowAwake=null;
   let VERSION='0.9.4'; // Browser preview fallback; Android reports the actual installed package version.
   try{const v=window.MinoNative&&typeof window.MinoNative.version==='function'?window.MinoNative.version():'';if(/^\d+\.\d+\.\d+$/.test(v))VERSION=v;}catch(_){}
   const native = window.MinoNative ? { post: m => window.MinoNative.post(JSON.stringify(m)), load: () => window.MinoNative.load() } : null;
@@ -31,7 +32,7 @@
 
   // Local profile is independent of the optional remembered Bluetooth PIN.
   let stopSave=Promise.resolve();
-  let syncPhase = '', profileWait = null, profileId = 0, epoch = 0, demoSaving = false, switching = false, lastProfileAt = 0, offered = false, nativeMtu = 23, activeProfileWire='', remoteWire='', lastDaySent=0, lastDayAt=-1e9, curiosityTurn=0, storyTurn=0;
+  let syncPhase = '', profileWait = null, profileId = 0, epoch = 0, demoSaving = false, switching = false, lastProfileAt = 0, offered = false, nativeMtu = 23, activeProfileWire='', remoteWire='', lastDaySent=0, lastDayAt=-1e9, lastClockAt=-1e9, resumeKind='', curiosityTurn=0, storyTurn=0;
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const validWire=M.validProfileWire;
   function save() { const s = Object.assign({}, prefs); if (!s.keep) { s.pin = ''; s.last = ''; } if (native) native.post({ op: 'save', data: JSON.stringify(s) }); else try { localStorage.setItem('mino-v090', JSON.stringify(s)); } catch (_) {} }
@@ -45,8 +46,13 @@
   }
   function dayTick(){
     const s=mirror.state, d=M.localDay(), t=now();
-    if(stage!=='on'||!session.on||!s||s.growth===null||s.growth===undefined||switching||d<20000||d>60000)return;
-    if(kind==='ble'&&syncPhase!=='active')return;
+    if(stage!=='on'||!session.on||!s||switching)return;
+    if(kind==='ble'&&['pending','choose','transfer'].includes(syncPhase))return;
+    if(t-lastClockAt>30000){
+      const date=new Date(), hhmmss=[date.getHours(),date.getMinutes(),date.getSeconds()].map(x=>String(x).padStart(2,'0')).join('');
+      if(session.command('clock '+hhmmss,t))lastClockAt=t;
+    }
+    if(s.growth===null||s.growth===undefined||d<20000||d>60000)return;
     if(d!==lastDaySent||t-lastDayAt>30000){if(session.command('day '+d,t)){lastDaySent=d;lastDayAt=t;}}
   }
   function rememberModels(v){if(typeof v==='string'&&/^[0-9a-f]{16416}$/.test(v)&&v!==prefs.virtualModels){prefs.virtualModels=v;save();}}
@@ -71,7 +77,7 @@
     else if (kind === 'ble' && syncPhase === 'active' && stage === 'on' && !profileWait) { const v=await queryProfile();if(my===epoch)remember(v); }
     if (my !== epoch) return;
     const previous = port; const oldKind = kind;
-    resetSync(); wanted = false; session.close(); wifi.stop(); kind = ''; mirror.reset(); activeProfileWire='';lastDaySent=0;lastDayAt=-1e9;curiosityTurn=storyTurn=0;$('life-question').textContent='Mino’nun merakını keşfet.';$('life-story').textContent='';$('life-story-speak').hidden=true;$('life-story-stop').hidden=true;$('life-speech-status').textContent='';if(native)native.post({op:'stopStory'});
+    resetSync(); wanted = false; session.close(); wifi.stop(); kind = ''; mirror.reset(); activeProfileWire='';lastDaySent=0;lastDayAt=lastClockAt=-1e9;curiosityTurn=storyTurn=0;$('life-question').textContent='Mino’nun merakını keşfet.';$('life-story').textContent='';$('life-story-speak').hidden=true;$('life-story-stop').hidden=true;$('life-speech-status').textContent='';if(native)native.post({op:'stopStory'});
     if (previous === demo && demo) await demo.leave();
     else if (previous && oldKind) previous.post({op:'close'});
     if (my !== epoch) return;
@@ -90,7 +96,8 @@
       $('sync-note').textContent = 'Sanal Mino’nun deneyimi bu telefonda saklanır.';
     } catch (_) { if(my!==epoch)return; trouble('Sanal Mino açılamadı. Uygulamayı yeniden başlat.'); setStage('off'); wanted = false; }
   }
-  function hangup() { if (kind !== 'demo') connect('demo'); }
+  function chooseDemo(){prefs.last='';resumeKind='';save();connect('demo');}
+  function hangup() { if (kind !== 'demo') chooseDemo(); }
   function lost(why) {
     if (!wanted || switching) return;
     if (kind === 'demo') { session.close(); setStage('off'); trouble(why); return; }
@@ -151,7 +158,7 @@
     }
   }
   $('sync-push').onclick=()=>runSync(true); $('sync-pull').onclick=()=>runSync(false);
-  $('sync-cancel').onclick=()=>connect('demo'); $('sync-dialog').addEventListener('cancel',e=>{e.preventDefault(); if(syncPhase==='choose') connect('demo');});
+  $('sync-cancel').onclick=chooseDemo; $('sync-dialog').addEventListener('cancel',e=>{e.preventDefault(); if(syncPhase==='choose') chooseDemo();});
   // Stop profile polling while the choice or write verification is pending.
   setInterval(async()=>{
     if(switching||stage!=='on'||profileWait||!wanted)return;
@@ -165,8 +172,9 @@
     $('link').textContent = s === 'on' ? (kind === 'demo' ? 'Sanal Mino’ya bağlı. Gerçek robot yok; ses ve motor çalışmaz.' : 'Mino’ya bağlı (' + (kind === 'wifi' ? 'yerel Wi-Fi' : 'şifreli Bluetooth') + ').') : text || 'Bağlı değil';
     $('hello').hidden = s === 'on'; $('virtual-banner').hidden = !(s === 'on' && kind === 'demo'); $('side').hidden = !(s === 'on' && kind === 'demo'); $('demo-training').hidden = !(s === 'on' && kind === 'demo'); $('bye').disabled = kind === 'demo' || s === 'off';
     document.querySelectorAll('[data-ble]').forEach(b => { b.disabled = kind === 'wifi'; });
-    if (native) native.post({ op: 'awake', on: s === 'on' && !mirror.has(F.SLEEP) });
+    updateWindowAwake();
   }
+  function updateWindowAwake(){const on=stage==='on'&&!mirror.has(F.SLEEP)&&!mirror.has(F.OFF);if(native&&on!==windowAwake){windowAwake=on;native.post({op:'awake',on});}}
   function trouble(t) { $('trouble').textContent = t; $('trouble').hidden = !t; if (t) $('link').textContent = t; }
 
   // --- MainActivity veya Sanal Mino'dan gelen mesajlar ---
@@ -182,10 +190,11 @@
     else if (m.t === 'insets') { const r = document.documentElement.style; r.setProperty('--top', m.top + 'px'); r.setProperty('--foot', m.bottom + 'px'); head.resize(); }
     else if (m.t === 'life') {
       if (m.s === 'stop') {
+        if(kind==='ble'||kind==='wifi')resumeKind=kind;else if(kind==='demo')resumeKind='';
         const my=++epoch; resetSync(); clearTimeout(retry); session.close(); wifi.stop();
         if(kind==='demo'&&demo)stopSave=saveDemo(my).catch(()=>{}).then(()=>demo.leave());
         wanted=false;kind='';setStage('off','Beklemede');
-      } else { const my=epoch;stopSave.then(()=>{if(my===epoch&&!wanted){switching=false;connect('demo');}}); checkUpdate(false); }
+      } else { const my=epoch;stopSave.then(()=>{if(my===epoch&&!wanted){switching=false;const target=resumeKind||'demo';resumeKind='';connect(target);}}); checkUpdate(false); }
     }
     else if (m.t === 'ble') {
       if (kind === 'wifi') return;
@@ -209,7 +218,7 @@
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.cmd) send(b.dataset.cmd); else if (b.dataset.side && demo && kind === 'demo' && stage === 'on' && !switching) demo.post({ op: 'side', line: b.dataset.side }); else if (b.dataset.page) show(b.dataset.page);
   });
-  $('ble').onclick = $('again').onclick = () => connect('ble'); $('demo').onclick = () => connect('demo'); $('bye').onclick = hangup; $('wifi').onclick = () => connect('wifi');
+  $('ble').onclick = $('again').onclick = () => connect('ble'); $('demo').onclick = chooseDemo; $('bye').onclick = hangup; $('wifi').onclick = () => connect('wifi');
   $('pill').onclick = () => show(stage === 'on' ? 'ayar' : 'mino');
 
 
@@ -348,7 +357,7 @@
       for (const b of document.querySelectorAll('.word')) { const n = i.counts[+b.dataset.label], known = n >= M.MIN_KNOWN; b.classList.toggle('known', known); b.lastChild.innerHTML = '<span class="dots">' + [0, 1, 2].map(k => '<i class="' + (k < n ? 'f' : '') + '"></i>').join('') + '</span>' + (known ? n + ' örnek' : n ? (M.MIN_KNOWN - n) + ' tane daha' : 'öğretilmedi'); }
       const known = i.counts.slice(1).filter(n => n >= M.MIN_KNOWN).length; $('progress').textContent = known + ' kelime biliyor · ' + i.lessons + ' ders' + (i.accuracy ? ' · sınav başarısı %' + i.accuracy : '') + ' · en sevdiği dans ' + (M.DANCES[i.favourite] || '');
     }
-    refreshLife(); dayTick();
+    refreshLife(); dayTick(); updateWindowAwake();
     const t = now(); for (const b of bubbles) { const d = talk.querySelector('.' + b.who); if (d) d.classList.toggle('old', t - b.at > 7000); }
   }
 
@@ -473,6 +482,6 @@
   setStage('off'); refresh();
   window.MinoTest = { session, mirror, connect, send, get stage() { return stage; }, get kind() { return kind; }, get life() { return M.lifeView(stage==='on'?mirror.state:null,currentProfile()); }, get profile(){return currentProfile();} };
   if (native) native.post({ op: 'hello' });
-  connect('demo');
+  connect(native&&prefs.keep&&prefs.pin&&['ble','wifi'].includes(prefs.last)?prefs.last:'demo');
   installedCelebration();checkUpdate(false);
 })();

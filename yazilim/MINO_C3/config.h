@@ -12,11 +12,20 @@
 #ifndef MINO_OLED_SH1106
 #define MINO_OLED_SH1106 1
 #endif
-// Titresim motoru istege bagli. MOSFET devresi kurulup denenmeden 1 yapma.
+// Titresim motoru istege bagli. MX1508 veya MOSFET devresi kurulup denenmeden 1 yapma.
 #ifndef MINO_HAPTIC
 #define MINO_HAPTIC 0
 #endif
 
+#ifndef MINO_WIDE_TILT
+#define MINO_WIDE_TILT 0 // sadece genis kabuklar takilip fiziksel dogrulama yapildiginda 1
+#endif
+#ifndef MINO_KAPAN_OZEL2
+#define MINO_KAPAN_OZEL2 0 // ozel2 temizlenip "kapan" ile ogretildikten sonra istege bagli
+#endif
+#if MINO_WIDE_TILT != 0 && MINO_WIDE_TILT != 1
+#error "MINO_WIDE_TILT 0 veya 1 olmali"
+#endif
 #if MINO_NECK_ARMED < 0 || MINO_NECK_ARMED > 2
 #error "MINO_NECK_ARMED 0, 1 veya 2 olmali"
 #endif
@@ -29,7 +38,7 @@ constexpr int TOUCH=1, PAN=0, TILT=20, HAPTIC=21;
 
 constexpr uint8_t OLED_ADDR=0x3C;               // 0x3D de otomatik denenir
 constexpr uint32_t I2C_HZ=400000;               // boyun kablosu uzunsa 100000 dene
-constexpr uint32_t OLED_OFF_MS=600000;          // uykuda 10 dk sonra ekran kapanir (OLED yanmasi)
+constexpr uint32_t SLEEP_ANIM_MS=4200;         // esneme ve uyku, ardindan dusuk kontrastli saat
 
 constexpr bool TOUCH_ACTIVE_HIGH=true;
 constexpr bool PAN_ARMED=MINO_NECK_ARMED>=1, TILT_ARMED=MINO_NECK_ARMED>=2;
@@ -58,7 +67,11 @@ constexpr bool PAN_REVERSE=false, TILT_REVERSE=false;
 // belgeler/MONTAJ.md "Servo kalibrasyonu" adiminda olcup yaz. Olcmeden buyutme.
 constexpr int PAN_US10_PER_DEG=56, TILT_US10_PER_DEG=56;
 // Yazilim sinirlari (derece). Mekanik durdurucular: pan 30, tilt 13.
+#if MINO_WIDE_TILT
+constexpr int PAN_LIMIT=25, TILT_LIMIT=15;
+#else
 constexpr int PAN_LIMIT=25, TILT_LIMIT=10;
+#endif
 constexpr int SPEED_DEG_S=90;                   // en yuksek hiz
 constexpr int RAMP_MS=120;                      // bu hiza cikis suresi
 
@@ -73,5 +86,5 @@ static_assert(SERVO_CENTER_US+PAN_TRIM_US+PAN_LIMIT*PAN_US10_PER_DEG/10<=SERVO_M
   SERVO_CENTER_US+PAN_TRIM_US-PAN_LIMIT*PAN_US10_PER_DEG/10>=SERVO_MIN_US,"pan siniri darbe araligini asiyor");
 static_assert(SERVO_CENTER_US+TILT_TRIM_US+TILT_LIMIT*TILT_US10_PER_DEG/10<=SERVO_MAX_US&&
   SERVO_CENTER_US+TILT_TRIM_US-TILT_LIMIT*TILT_US10_PER_DEG/10>=SERVO_MIN_US,"tilt siniri darbe araligini asiyor");
-static_assert(PAN_LIMIT>0&&PAN_LIMIT<30&&TILT_LIMIT>0&&TILT_LIMIT<13,"yazilim siniri mekanik durdurucunun icinde kalmali");
+static_assert(PAN_LIMIT>0&&PAN_LIMIT<30&&TILT_LIMIT>0&&TILT_LIMIT<(MINO_WIDE_TILT?17:13),"yazilim siniri mekanik durdurucunun icinde kalmali");
 }

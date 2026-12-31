@@ -24,6 +24,11 @@ class Motion {
   int panTarget=0,tiltTarget=0,jogPitch=0,jogYaw=0,posePan=0,poseTilt=0;   // hedefler derece
   uint32_t last=0,gestureStart=0,settled=0,noiseUntil=0,buzzUntil=0,poseAt=0;
   Gesture active=STILL;
+  bool buzzActive=false,buzzHigh=false,buzzUsed=false;
+  uint8_t buzzRemaining=0;
+  uint16_t buzzOnMs=0,buzzGapMs=0;
+  uint32_t lastBuzz=0;
+  void cancelBuzz(){buzzActive=buzzHigh=false;buzzRemaining=0;if(Config::ENABLE_HAPTIC)digitalWrite(Config::HAPTIC,LOW);}
   void apply(){
     if(panOK)ledcWrite(Config::PAN,Neck::duty(Neck::pulse(pan.pos,Config::PAN_US10_PER_DEG,Config::PAN_TRIM_US,Config::PAN_REVERSE)));
     if(tiltOK)ledcWrite(Config::TILT,Neck::duty(Neck::pulse(tilt.pos,Config::TILT_US10_PER_DEG,Config::TILT_TRIM_US,Config::TILT_REVERSE)));
@@ -44,7 +49,7 @@ class Motion {
     jogPitch=p;jogYaw=y;gesture(NECK_JOG);return true;
   }
   void begin(){
-    pinMode(Config::HAPTIC,OUTPUT);digitalWrite(Config::HAPTIC,LOW);
+    if(Config::ENABLE_HAPTIC){pinMode(Config::HAPTIC,OUTPUT);digitalWrite(Config::HAPTIC,LOW);}
     if(!Config::PAN_ARMED)return;
     panOK=ledcAttach(Config::PAN,Config::PWM_FREQ,Config::PWM_BITS);
     if(panOK&&Config::TILT_ARMED){
@@ -69,13 +74,18 @@ class Motion {
     posePan=p;poseTilt=t;poseAt=millis();if(active!=POSE){active=POSE;settled=0;}
   }
   void endPose(){if(active==POSE)active=STILL;}
-  void buzz(uint16_t ms){
-    if(!Config::ENABLE_HAPTIC||!ms)return;
-    ms=min(ms,(uint16_t)250);buzzUntil=millis()+ms;digitalWrite(Config::HAPTIC,HIGH);
+  // Ortak EN: iki MX1508 kanali ayni anda. En fazla 3 darbe, arada dinlenme.
+  void buzzPattern(uint8_t count,uint16_t ms,uint16_t gap=120){
+    const uint32_t n=millis();
+    if(!Config::ENABLE_HAPTIC||!count||!ms||buzzActive||(buzzUsed&&n-lastBuzz<1600u))return;
+    buzzUsed=true;lastBuzz=n;buzzRemaining=min(count,uint8_t(3));
+    buzzOnMs=min(ms,uint16_t(250));buzzGapMs=min(max(gap,uint16_t(100)),uint16_t(300));
+    buzzActive=buzzHigh=true;buzzUntil=n+buzzOnMs;digitalWrite(Config::HAPTIC,HIGH);
   }
+  void buzz(uint16_t ms){buzzPattern(1,ms);}
   void stop(){
     active=STILL;panTarget=tiltTarget=0;settled=millis()+350;noiseUntil=millis()+Config::QUIET_MS;
-    buzzUntil=0;digitalWrite(Config::HAPTIC,LOW);
+    cancelBuzz();
   }
   bool center(){
     if(!ready())return false;
@@ -87,11 +97,16 @@ class Motion {
   bool noisy()const{
     const uint32_t n=millis();
     return (ready()&&(active!=STILL||!pan.still(panTarget*100)||!tilt.still(tiltTarget*100)))||
-      (int32_t)(noiseUntil-n)>0||(buzzUntil&&(int32_t)(buzzUntil-n)>0);
+      (int32_t)(noiseUntil-n)>0||buzzActive;
   }
   void tick(){
     const uint32_t n=millis();
-    if(buzzUntil&&(int32_t)(n-buzzUntil)>=0){digitalWrite(Config::HAPTIC,LOW);buzzUntil=0;noiseUntil=n+Config::QUIET_MS;}
+    if(buzzActive&&(int32_t)(n-buzzUntil)>=0){
+      if(buzzHigh){
+        digitalWrite(Config::HAPTIC,LOW);buzzHigh=false;noiseUntil=n+Config::QUIET_MS;
+        if(--buzzRemaining)buzzUntil=n+buzzGapMs;else buzzActive=false;
+      }else {buzzHigh=true;digitalWrite(Config::HAPTIC,HIGH);buzzUntil=n+buzzOnMs;}
+    }
     if(!ready()||n-last<(uint32_t)Neck::TICK_MS)return;
     // Ekran cizimi ve ses dongusu 20 ms'yi asabiliyor. Kacan adimlar (en cok 2) telafi edilir;
     // yoksa bas yavaslar ve dans adimlarina yetisemez.

@@ -122,7 +122,7 @@ def main():
                 ("yuz", lambda t: cpp(t, "yuz", "test_face.cpp")), ("dans", lambda t: cpp(t, "dans", "test_dance.cpp")),
                 ("ogrenme", lambda t: cpp(t, "ogrenme", "test_learn.cpp")), ("yasam", growth), ("yasam360", lambda t: cpp(t, "yasam360", "esitleme/test_growth_360.cpp")), ("canli", lambda t: cpp(t, "canli", "test_live.cpp")), ("esitleme", sync), ("uygulama", app), ("profil", portable_profile),
                 ("cekirdek", lambda t: node("test_mino.js")), ("ekran", lambda t: node("test_ekran_sync.js")), ("ekran_arayuz", lambda t: node("test_sanal_egitim_arayuz.js")), ("denetim_girdi",audit_input), ("denetim_kayit",audit_store), ("denetim_profil",audit_wire), *[(f"boyun{a}", lambda t, a=a: motion(t, a)) for a in (0, 1, 2)],
-                ("cdc", cdc_guard), ("egitim", training), ("ses", voices), ("kopru", bridge)]
+                ("titresim_genis", lambda t: cpp(t, "titresim_genis", "test_motion.cpp", "-DMINO_HAPTIC=1", "-DMINO_WIDE_TILT=1", "-DMINO_NECK_ARMED=2", "-DARDUINO_USB_CDC_ON_BOOT=1", "-I", TESTS / "mocks")), ("cdc", cdc_guard), ("egitim", training), ("ses", voices), ("kopru", bridge)]
         jobs = [j for j in jobs if len(sys.argv) < 2 or j[0] in sys.argv[1:]]; assert jobs, "bilinmeyen grup"
         with cf.ThreadPoolExecutor(max_workers=max(2, os.cpu_count() or 2)) as pool:
             futures = []

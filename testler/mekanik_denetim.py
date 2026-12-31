@@ -129,10 +129,13 @@ def report(ok, text): print(("GECTI  " if ok else "KALDI  ") + text, flush=True)
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("ref", type=pathlib.Path); ap.add_argument("--adim", type=float, default=.35)
-    ap.add_argument("--bolum", choices=["hepsi", "ag", "durus", "hareket", "takma", "aksesuar"], default="hepsi"); a = ap.parse_args(); t0 = time.time(); load(a.ref); good = True
+    ap.add_argument("--bolum", choices=["hepsi", "ag", "durus", "hareket", "takma", "aksesuar"], default="hepsi"); ap.add_argument("--genis", action="store_true"); ap.add_argument("--arka-duz", action="store_true"); a = ap.parse_args(); t0 = time.time(); load(a.ref); good = True
+    limit = 17 if a.genis else 12
+    stop = 18.5 if a.genis else 14.5
+    if a.arka_duz: M["bas_arka"] = M["bas_arka_izgarasiz"]
     want = lambda s: a.bolum in ("hepsi", s)
     if want("ag"):
-        for d in ("mekanik/STL", "aksesuarlar/STL"):
+        for d in (("mekanik/STL_genis_boyun",) if a.genis else ("mekanik/STL", "aksesuarlar/STL")):
             for p in (pathlib.Path(__file__).resolve().parents[1] / d).glob("*.stl"): M[f"STL/{p.stem}"] = stl(p)   # basilacak dosyalarin hepsi
         for name, bad, vol, comp in mesh_checks():
             good &= report(bad == 0 and vol > 0 and (comp == 1 or name.startswith("REF")), f"ag {name}: acik kenar {bad}, hacim {vol / 1000:.1f} cm3, govde {comp}")
@@ -159,14 +162,19 @@ def main():
                     if d > worst.get((x, y), (TOUCH,))[0]: worst[(x, y)] = (d, pan, tl, p)
             for (x, y), (d, pan, tl, p) in worst.items(): report(False, f"{label} {x} / {y}: {d:.2f} mm, pan {pan} tilt {tl} @ {np.round(p, 1)}")
             good &= report(not worst, f"{label}: {len(poses)} poz x {len(group)} cift")
-        PL, TL = (-29, -15, 0, 15, 29), (-12, -6, 0, 6, 12)
+        PL, TL = (-29, -15, 0, 15, 29), (-limit, -(limit//2), 0, limit//2, limit)
         sweep([(x, y) for x in BODY for y in PAN], [(p, 0) for p in range(-29, 30, 4)] + [(29, 0)], "pan supurmesi")
-        sweep([(x, y) for x in PAN for y in HEAD], [(0, t) for t in range(-12, 13, 3)], "tilt supurmesi")
+        sweep([(x, y) for x in PAN for y in HEAD], [(0, t) for t in range(-limit, limit+1, 1 if a.genis else 3)], "tilt supurmesi")
         sweep([(x, y) for x in ("govde_on", "govde_arka") for y in ("bas_on", "bas_arka", "REF_vizor")], [(p, t) for p in PL for t in TL], "govde-bas (birlesik)")
         # Durdurucular: sinirin biraz otesinde parca gercekten dayanmali
         for s in (-1, 1):
             d = clash("donen_tabla", "REF_pan_durdurucu", s * 33, 0, h=a.adim)[0]; good &= report(d > TOUCH, f"pan durdurucu {s * 33:+d} derece: vida olugun ucuna dayaniyor ({d:.2f} mm)")
-            d = max(clash("tilt_diregi", h_, 0, s * 14.5, h=a.adim)[0] for h_ in ("bas_on", "bas_arka")); good &= report(d > TOUCH, f"tilt durdurucu {s * 14.5:+.1f} derece: direk bas agzina dayaniyor ({d:.2f} mm)")
+            d = max(clash("tilt_diregi", h_, 0, s * stop, h=a.adim)[0] for h_ in ("bas_on", "bas_arka")); good &= report(d > TOUCH, f"tilt durdurucu {s * stop:+.1f} derece: direk bas agzina dayaniyor ({d:.2f} mm)")
+            if a.genis:
+                for other in ("oled_adaptor_sag", "REF_oled", "boyun_flex"):
+                    x,y=("boyun_flex","bas_on") if other=="boyun_flex" else ("tilt_diregi",other)
+                    d,_=clash(x,y,0,s*stop,h=a.adim,step=.5)
+                    good &= report(d<=TOUCH,f"genis durdurucu: {x}/{y} {s*stop:+.1f} derece, {d:.2f} mm")
         # Bas yukari cekilince donen tabla govde agzinin altinda kalmali; dikey bosluk boynuzun yuvadan cikmasina yetmemeli
         lift = next((k / 10 for k in range(1, 40) if max(clash("donen_tabla", g, shift=(0, 0, k / 10), h=a.adim)[0] for g in ("govde_on", "govde_arka")) > TOUCH), 9.9)
         horn = samples("REF_pan_boynuz", .5) @ rotZ(20).T - [0, 0, lift + .3]; hold = Solid.get("donen_tabla", a.adim).deepest(horn)[0]
@@ -175,7 +183,7 @@ def main():
         tot, mom = 0., np.zeros(3)
         for name, rho, mass in (("bas_on", 1.24, 0), ("bas_arka", 1.24, 0), ("REF_miknatis_bas", 7.5, 0), ("tilt_braketi", 1.24, 0), ("oled_adaptor_sol", 1.24, 0), ("oled_adaptor_sag", 1.24, 0), ("REF_vizor", 1.19, 0), ("REF_tilt_govde", 0, 9), ("REF_oled", 0, 9), ("REF_bas_moduller", 0, 6)):
             v, t = M[name]; A, B, C = v[t[:, 0]], v[t[:, 1]], v[t[:, 2]]; w = np.einsum("ij,ij->i", A, np.cross(B, C)) / 6; g = ((A + B + C) / 4 * w[:, None]).sum(0) / w.sum(); m = mass or w.sum() / 1000 * rho; tot += m; mom += m * g
-        dy, dz = (mom / tot - PIV)[1:]; arm = max(abs(dy * math.cos(q) + dz * math.sin(q)) for q in (math.radians(z) for z in range(-13, 14))); tq = tot * arm / 10000
+        dy, dz = (mom / tot - PIV)[1:]; arm = max(abs(dy * math.cos(q) + dz * math.sin(q)) for q in (math.radians(z) for z in range(-limit-1, limit+2))); tq = tot * arm / 10000
         good &= report(tq < .3, f"bas yaklasik {tot:.0f} g, agirlik merkezi eksenin {abs(dy):.1f} mm {'onunde' if dy > 0 else 'arkasinda'}, {abs(dz):.1f} mm {'ustunde' if dz > 0 else 'altinda'}; en buyuk moment {tq:.2f} kg.cm (SG90 anma 1,2-1,8)")
     if want("takma"):
         def path(movers, fixed, shifts, label):
@@ -228,8 +236,8 @@ def main():
         neck = field(["boyun_flex"]); H = np.concatenate([samples(n, .5) for n in ("bas_on", "bas_arka")]); H = H[H[:, 2] < 92]; B = samples("boyun_flex", .3); gap, view = [], []
         def line(p, f, bad): i = np.rint(p[:, 1] / .5).astype(int) + 60; k = (i >= 0) & (i < 120); o = np.full(120, bad); f.at(o, i[k], p[k, 2]); return o
         top = line(B, np.maximum, -1e3)
-        for t in range(-12, 13, 2): T = tilt(t); q = (H - PIV) @ T.T + PIV; gap.append(dist(neck, q[q[:, 2] < 82]).min()); view.append((line(q, np.minimum, 1e3) - top).min())
-        good &= report(min(gap) > .3 and max(view) - min(view) < .6 and max(view) < 1.2, f"bas +-12 derece egilirken flex boyna degmiyor (en yakin {min(gap):.2f} mm); yandan gorunen aralik {min(view):.2f}-{max(view):.2f} mm")
+        for t in range(-limit, limit+1, 1 if a.genis else 2): T = tilt(t); q = (H - PIV) @ T.T + PIV; gap.append(dist(neck, q[q[:, 2] < 82]).min()); view.append((line(q, np.minimum, 1e3) - top).min())
+        good &= report(min(gap) > .3 and max(view) - min(view) < (2.5 if a.genis else .6) and max(view) < (3.2 if a.genis else 1.2), f"bas +-{limit} derece egilirken flex boyna degmiyor (en yakin {min(gap):.2f} mm); yandan gorunen aralik {min(view):.2f}-{max(view):.2f} mm")
         # 2. Aksesuar cikinca iz kalmiyor: yuvalarin ustunde dis yuzey, yuvasiz bicimle ayni; onunde yeterli kabuk var
         local = lambda v: np.array([v[0], -v[2], v[1]]); O = np.array([0, 0, HEAD_Z])
         sites = [("bas_arka", "REF_dis_bas", O + local(f(vec("YUVA_KULAK_P"))), local(f(vec("YUVA_KULAK_N")))) for f in (lambda v: v, lambda v: far(v, 0))] + [("bas_arka", "REF_dis_bas", O + local(f(vec("YUVA_ARKA_P"))), local(f(vec("YUVA_ARKA_N")))) for f in (lambda v: v, lambda v: far(v, 1))]
@@ -253,13 +261,13 @@ def main():
             if d > TOUCH: bad.append(f"{x} / {y} {d:.2f} mm, pan {pan} tilt {tl} @ {np.round(p, 1)}")
         for x in AB[:-1]:
             for y in ("bas_on", "bas_arka", "REF_miknatis_aks_bas"): test(x, y)
-            for t in (-12, 0, 12): test(x, "boyun_flex", 0, t)
+            for t in (-limit, 0, limit): test(x, "boyun_flex", 0, t)
             for p in (0, 29):
-                for t in (-12, 12): test(x, "govde_on", p, t); test(x, "govde_arka", p, t)
+                for t in (-limit, limit): test(x, "govde_on", p, t); test(x, "govde_arka", p, t)
         for x in AG[:-1]:
             for y in ("govde_on", "govde_arka", "REF_miknatis_aks_govde"): test(x, y)
             for p in (-29, 0, 29):
-                for t in (-12, 12): test(x, "bas_on", p, t); test(x, "bas_arka", p, t)
+                for t in (-limit, limit): test(x, "bas_on", p, t); test(x, "bas_arka", p, t)
         for s1, g1 in AKS_BAS.items():
             for s2, g2 in AKS_BAS.items():
                 if s1 in ("arkalik", "dino") and s2 in ("kulak", "kurdele", "anten"): [test(x, y) for x in g1 for y in g2]
@@ -280,7 +288,7 @@ def main():
             return m, g / m
         W = {k: mass(v) for k, v in (AKS_BAS | AKS_GOVDE).items()}; base = 66 * 6.; tq = 0.
         for r in (None, "arkalik", "dino"):
-            for s in (None, "kulak", "kurdele", "anten"): m = [W[k] for k in (r, s) if k]; tq = max(tq, abs(base + sum(q[0] * (q[1] - PIV)[1] for q in m)) / 10000 + sum(q[0] * abs((q[1] - PIV)[2]) for q in m) * math.sin(math.radians(12)) / 10000)
+            for s in (None, "kulak", "kurdele", "anten"): m = [W[k] for k in (r, s) if k]; tq = max(tq, abs(base + sum(q[0] * (q[1] - PIV)[1] for q in m)) / 10000 + sum(q[0] * abs((q[1] - PIV)[2]) for q in m) * math.sin(math.radians(limit)) / 10000)
         good &= report(tq < .3 and max(w[0] for w in W.values()) < 25, "aksesuar agirliklari (dolu baski): " + ", ".join(f"{k} {w[0]:.1f} g" for k, w in W.items()) + f"; tilt servosunda en cok {tq:.2f} kg.cm")
     print(f"\n{'MEKANIK DENETIM GECTI' if good else 'MEKANIK DENETIM KALDI'} ({a.bolum}), {time.time() - t0:.0f} sn"); raise SystemExit(0 if good else 1)
 

@@ -61,7 +61,12 @@ int main(int n,char** a){
   // Yuz gosterisi
   type("face kizgin");run(600);CHECK(mood==ANGRY);type("face tour");run(1500*MOODS+4000);CHECK(tour<0);
   // Uzun dokunma: parmak kalkinca uyur; dokununca uyanir
-  board.touch=HIGH;run(1500);CHECK(!sleeping);board.touch=LOW;run(300);CHECK(sleeping&&!off);run(3000);tap(1);CHECK(!sleeping);run(3000);
+  board.touch=HIGH;run(1500);CHECK(!sleeping);board.touch=LOW;run(300);CHECK(sleeping&&!off);phoneCommand("clock 235959",true);run(5000);
+  CHECK(sleeping&&sleepClock.known()&&sleepClock.minute()==0&&board.screenOn&&quietNow());
+  Oled clockFrame=board.screen;phoneCommand("clock 123456",false);run(300);
+  CHECK(sleeping&&sleepClock.minute()==754&&board.screen.diff(clockFrame)>20);
+  run(610000);CHECK(sleeping&&board.screenOn&&quietNow());
+  tap(1);CHECK(!sleeping);run(3000);
   // Cok uzun dokunma: uyumadan vedaya gecer, el sallar, kapanir
   board.out.clear();board.touch=HIGH;CHECK(until([]{return scene.id==Scene::BYE;},4600)&&!sleeping&&said("Hosca kal"));
   run(1500);board.touch=LOW;int moved=0;Oled before=board.screen;for(int i=0;i<6;i++){run(240);moved+=board.screen.diff(before)>60;before=board.screen;}CHECK(moved>=5&&board.screen.lit(74,20,128,64)>300);

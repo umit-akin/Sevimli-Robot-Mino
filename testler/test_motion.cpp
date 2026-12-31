@@ -56,8 +56,29 @@ static void touchTests(){
   for(int e=0;e<9000;e+=5){arduino.now+=5;if(int v=s.tick())r=v;}CHECK(r==0);
   std::printf("GECTI dokunma: tek, cift, uc, uzun, 4 sn kapanis, parazit, acilista takili\n");
 }
+static void hapticTests(){
+  arduino={};Motion m;m.begin();
+  advance(m,950);
+  m.buzzPattern(9,300,50); // max 3 x 250 ms, min 100 ms off
+  if(!Config::ENABLE_HAPTIC){CHECK(!arduino.level[Config::HAPTIC]);return;}
+  CHECK(arduino.level[Config::HAPTIC]&&m.noisy());
+  int on=0,starts=1;bool prev=true;
+  for(int i=0;i<1500;i+=10){
+    if(arduino.level[Config::HAPTIC])on+=10;
+    arduino.now+=10;m.tick();
+    const bool high=arduino.level[Config::HAPTIC];
+    if(high&&!prev)starts++;
+    prev=high;
+    if(i<1200)m.buzzPattern(3,250);
+  }
+  CHECK(starts==3&&on==750&&!arduino.level[Config::HAPTIC]&&!m.noisy());
+  advance(m,200);m.buzzPattern(2,85);CHECK(arduino.level[Config::HAPTIC]);m.stop();
+  CHECK(!arduino.level[Config::HAPTIC]);advance(m,2000);CHECK(!arduino.level[Config::HAPTIC]);
+  arduino.now=0xFFFFFFE0u;m.buzzPattern(2,80,100);advance(m,80);CHECK(!arduino.level[Config::HAPTIC]);advance(m,100);CHECK(arduino.level[Config::HAPTIC]);advance(m,80);CHECK(!arduino.level[Config::HAPTIC]);
+  std::printf("GECTI titresim: darbe, bosluk, bekleme, iptal, millis tasmasi\n");
+}
 int main(){
-  touchTests();
+  hapticTests();touchTests();
   if(MINO_NECK_ARMED==0){
     axisTests();locked(-1,0);
     std::printf("GECTI asama 0: hicbir servo darbesi yok\n");return 0;

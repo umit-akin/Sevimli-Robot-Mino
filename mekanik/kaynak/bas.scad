@@ -4,6 +4,8 @@
 // referans: oled_zarf | tilt_servo_govde | tilt_boynuz | vida_bas | vida_pivot | bas_moduller | miknatis | dis | hepsi
 include <olculer.scad>
 part="hepsi";
+WIDE_TILT=false; // yalniz genis boyun kabuk varyanti
+WIDE_SWEEP=5;
 $fn=64;
 HW=68; HH=52; HD=48; corner=11.5; wall=1.8;
 blank_w=58; blank_h=38; blank_corner=14;
@@ -140,6 +142,8 @@ module carrier(s=1){
       for(v=[-13,13])translate([s*17.9,v,0])cube([9.5,7,2],center=true);
     }
     for(v=[-13,13])translate([s*20.5,v,0])slot(2.4,3.6,5);
+    // Genis boyun: sag OLED rayinin direge bakan ucunu 1.35 mm kisalt; vida/PCB oturusu ayni.
+    if(WIDE_TILT && s==1) translate([-5,-30,-3])cube([19.5,60,6]);
  }
 }
 module carrier_at(s){ translate([0,0,-5.4])carrier(s);}
@@ -163,8 +167,11 @@ module mold_gauge(){
 BZ=2.0;                                   // braketin oturdugu duzlem
 BRAKET_VIDA=[[-12,21.8],[12,21.8],[.4,-21.3],[19,-21]];
 module braket_eksen(){for(p=BRAKET_VIDA)translate([p[0],p[1],0])children();}
-module alt_agiz(){                        // direk +-13 derecede kenara dayanir; solda kablo
- translate([DX0-.8,-32,-5.7])cube([DX1-DX0+1.6,13.6,19.7]);
+module direk_agzi(){translate([DX0-.8,-32,-5.7])cube([DX1-DX0+1.6,13.6,19.7]);}
+module alt_agiz(){ // stok durdurucu korunur; alternatifte sadece direk agzi genisler
+ if(WIDE_TILT) hull() for(a=[-WIDE_SWEEP,0,WIDE_SWEEP])
+   translate([0,AY,AZ])rotate([a,0,0])translate([0,-AY,-AZ])direk_agzi();
+ else direk_agzi();
  translate([-12,-32,2.5])cube([17,13.6,10.5]);
 }
 // Bas alti: tilt ekseni cevresinde donel yuzey. Bas egilirken en alt noktasi kubbeden hep ayni uzaklikta kalir.

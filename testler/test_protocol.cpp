@@ -1,4 +1,5 @@
 #include "../yazilim/MINO_C3/protocol.h"
+#include "../yazilim/MINO_C3/sleep_clock.h"
 #include "../yazilim/MINO_C3/pet.h"
 #include <cstdio>
 #include <cstdlib>
@@ -16,6 +17,10 @@ static void protocol(){
   const char bad[]={'7','3','9','4','1','8','|','f',0,'x'};CHECK(!extractCommand(bad,sizeof(bad),pin,cmd,n));
   for(const char* s:{"config MINO|25|35|1|1","ai dance","wx 250 1","join TEST","wififorget","teachhey","lesson","quiz","dance0","dance9","dance1x","off ","reset YES",""})CHECK(!webAllowed(s));
   for(const char* s:{"pet","stop","dance","dance1","dance8","faces","off","wake"})CHECK(webAllowed(s));
+  uint32_t secs=0;CHECK(clock("clock 235959",secs)&&secs==86399&&webAllowed("clock 235959"));
+  for(const char* bad:{"clock 240000","clock 126000","clock 125960","clock 12345","clock 1234ab","clock 1234567","clock  12345"})CHECK(!clock(bad,secs)&&!webAllowed(bad));
+  CHECK(extractCommand("739418|clock 235959",19,pin,cmd,n)&&n==12);
+  SleepClock clk;CHECK(!clk.known());clk.set(86399,0xffffff00u);CHECK(clk.minute()==1439);clk.tick(744);CHECK(clk.known()&&clk.minute()==0);clk.tick(60744);CHECK(clk.minute()==1);
   Settings s{};
   CHECK(parseSettings("MINO|100|0|1|0",s)&&s.bond==100&&s.volume==0&&s.playful==1&&s.online==0);
   for(const char* b:{"MINO|101|0|1|0","MINO|0|0|1|2","MINO|0|0|1|0extra","bad\nname|0|0|1|0","MINO|0|0|1","123456789012345678901|0|0|1|0","MINO"})CHECK(!parseSettings(b,s));
