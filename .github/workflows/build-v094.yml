@@ -1,0 +1,192 @@
+name: Mino v0.9.4 - APK, ekran eşitleme ve firmware
+on:
+  push:
+    branches: [test/v0.9.4-ekran]
+  workflow_dispatch:
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash
+jobs:
+  denetim:
+    needs: apk
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: apk
+          path: cikti
+      - name: Derlenmiş APK içeriği ile kaynak eşitliği
+        run: |
+          mkdir -p rapor apk-acik
+          (cd cikti && sha256sum -c SHA256.txt)
+          unzip -q cikti/Mino-Apk-Android-v0.9.4.apk 'assets/*' -d apk-acik
+          for f in android/app/src/main/assets/*; do
+            if [ "$(basename "$f")" != sanal_mino.js ]; then cmp "$f" "apk-acik/assets/$(basename "$f")"; fi
+          done
+          cmp cikti/sanal_mino.js apk-acik/assets/sanal_mino.js
+          cp apk-acik/assets/* android/app/src/main/assets/
+          node testler/esitleme/test_wasm_yasam.js | tee rapor/wasm.txt
+          echo "Release APK assets: kaynak ile birebir eşleşti." | tee rapor/apk-icerik.txt
+      - run: python3 testler/run_tests.py | tee rapor/regresyon.txt
+      - run: node testler/esitleme/test_guncelleme.js | tee rapor/guncelleme.txt; node testler/esitleme/test_guncelleme_arayuz.js | tee rapor/arayuz.txt
+      - name: Yaşam arayüzü testleri
+        run: |
+          node testler/esitleme/test_yasam_ui.js | tee rapor/yasam-arayuz.txt
+          node testler/esitleme/test_sanal_egitim_arayuz.js | tee rapor/sanal-egitim.txt
+      - name: Güncelleme adresi güvenlik testi
+        run: |
+          mkdir -p rapor/java
+          javac -encoding UTF-8 -d rapor/java android/app/src/main/java/com/mino/companion/UpdatePolicy.java testler/java/com/mino/companion/TestUpdatePolicy.java
+          java -cp rapor/java com.mino.companion.TestUpdatePolicy | tee rapor/java-guvenlik.txt
+          javac -encoding UTF-8 -d rapor/java android/app/src/main/java/com/mino/companion/NetPolicy.java android/app/src/main/java/com/mino/companion/OpWatchdog.java testler/java/com/mino/companion/TestAudit.java
+          java -cp rapor/java com.mino.companion.TestAudit | tee rapor/java-ag.txt
+      - name: Sanal Mino'yu derle
+        run: |
+          mkdir -p rapor
+          python3 -c "import sys;sys.path.insert(0,'testler');import run_tests as r;r.sh(r.CXX,*r.sanal_flags(r.ROOT),'testler/sanal_mino.cpp','-o','sanal')"
+      - name: Bluetooth BLE/GATT protokolü (simüle edilmiş taşıyıcı)
+        run: node testler/esitleme/denetim_tutarlilik.js ./sanal ble rapor/bluetooth.json | tee rapor/bluetooth.log
+      - name: Wi-Fi HTTP protokolü (simüle edilmiş taşıyıcı)
+        run: node testler/esitleme/denetim_tutarlilik.js ./sanal wifi rapor/wifi.json | tee rapor/wifi.log
+      - name: Yaşam protokolü — BLE
+        run: node testler/esitleme/denetim_yasam.js ./sanal ble rapor/ble-yasam.json | tee rapor/ble-yasam.log
+      - name: Yaşam protokolü — Wi-Fi
+        run: node testler/esitleme/denetim_yasam.js ./sanal wifi rapor/wifi-yasam.json | tee rapor/wifi-yasam.log
+      - run: node testler/esitleme/denetim_baglanti.js ./sanal hat rapor/hat.json
+      - run: node testler/esitleme/denetim_baglanti.js ./sanal kopma rapor/kopma.json
+      - run: node testler/esitleme/denetim_baglanti.js ./sanal uzun rapor/uzun.json
+      - run: python3 testler/esitleme/denetim_sinamasi.py | tee rapor/hata-enjeksiyonu.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: denetim-raporlari
+          path: rapor
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: '3.1.68'
+      - name: YENİ gömülü sanal firmware derle ve denetle
+        run: bash testler/esitleme/derle_wasm.sh
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      # sdkmanager GitHub makinesinde komut yolunda degil; tam yoluyla cagrilir.
+      - run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"'
+      - name: Kalıcı imza anahtarını kullan (varsa)
+        env:
+          MINO_KEYSTORE_BASE64: ${{ secrets.MINO_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$MINO_KEYSTORE_BASE64" ]; then
+            printf '%s' "$MINO_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/mino-release.keystore"
+            chmod 600 "$RUNNER_TEMP/mino-release.keystore"
+            echo "MINO_KEYSTORE=$RUNNER_TEMP/mino-release.keystore" >> "$GITHUB_ENV"
+          else
+            echo "::warning::Kalıcı imza anahtarı yok. APK sadece test içindir; önceki kurulumla imzası uyuşmayabilir."
+          fi
+      - run: gradle -p android assembleDebug assembleRelease
+        env:
+          MINO_STORE_PASSWORD: ${{ secrets.MINO_STORE_PASSWORD }}
+          MINO_KEY_ALIAS: ${{ secrets.MINO_KEY_ALIAS }}
+          MINO_KEY_PASSWORD: ${{ secrets.MINO_KEY_PASSWORD }}
+      - run: |
+          mkdir -p cikti
+          VERSION="$(sed -n "s/.*versionName '\([^']*\)'.*/\1/p" android/app/build.gradle)"
+          test "$VERSION" = '0.9.4'
+          cp android/app/build/outputs/apk/release/app-release.apk "cikti/Mino-Apk-Android-v${VERSION}.apk"
+          cp android/app/build/outputs/apk/debug/app-debug.apk cikti/deneme.apk
+          cp android/app/src/main/assets/sanal_mino.js cikti/
+          (cd cikti && sha256sum *.apk sanal_mino.js > SHA256.txt && cat SHA256.txt)
+          TOOLS="$ANDROID_HOME/build-tools/35.0.0"
+          for f in cikti/*.apk; do
+            echo "----- $f -----"
+            "$TOOLS/aapt" dump badging "$f" | sed -n "1,3p"
+            "$TOOLS/apksigner" verify --verbose --print-certs "$f"
+            "$TOOLS/zipalign" -c -P 16 4 "$f"
+            unzip -t "$f" | tail -n 1
+          done | tee cikti/APK-DENETIM.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk
+          path: cikti
+  telefon:
+    needs: apk
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: apk
+          path: cikti
+      - run: python3 -c "import sys;sys.path.insert(0,'testler');import run_tests as r;r.sh(r.CXX,*r.sanal_flags(r.ROOT),'testler/sanal_mino.cpp','-o','sanal')"
+      - name: Emulator icin KVM ac
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          disable-animations: true
+          script: |
+            node testler/esitleme/telefon_testi_v093.js cikti/deneme.apk ./sanal goruntuler 0.9.4
+            test -s goruntuler/sonuc.json
+            adb uninstall com.mino.companion
+            adb install cikti/Mino-Apk-Android-v*.apk
+            adb shell am start -W -n com.mino.companion/.MainActivity
+            sleep 8
+            adb shell pidof com.mino.companion
+            adb shell dumpsys package com.mino.companion | grep -E 'versionCode=9([[:space:]]|$)'
+            adb shell dumpsys package com.mino.companion | grep -F 'versionName=0.9.4'
+            adb exec-out screencap -p > goruntuler/Release-APK-acilis.png
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: goruntuler
+          path: goruntuler
+
+  esp32-guncel-yazilim:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: arduino/setup-arduino-cli@v2
+      - run: |
+          arduino-cli config init
+          arduino-cli config add board_manager.additional_urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
+          arduino-cli core update-index
+          arduino-cli core install esp32:esp32@3.3.5
+          arduino-cli lib install 'Adafruit SSD1306@2.5.18' 'Adafruit SH110X@2.1.15' 'Adafruit GFX Library@2.0.1' 'Adafruit BusIO@1.17.4' 'NimBLE-Arduino@2.6.1'
+      - name: Dört donanım profili derle (varsayılan en son)
+        run: |
+          mkdir -p firmware
+          python3 testler/derleme_denetimi.py --profil ag_boyun1 ag_boyun2_titresim ssd1306 varsayilan --calisma "$RUNNER_TEMP/mino-c3" | tee firmware/DERLEME.txt
+          cp "$RUNNER_TEMP/mino-c3/b/MINO_C3.ino.bin" firmware/MINO_C3-v0.9.4-varsayilan.bin
+          (cd yazilim && zip -qr "$GITHUB_WORKSPACE/firmware/MINO_C3-v0.9.4-kaynak.zip" MINO_C3 -x "*/net_secrets.h")
+          printf '%s\n' 'Varsayılan imaj: ağ sırları ve kişisel PIN içermez. Ağ kullanımına kendi net_secrets.h dosyanız ile kaynak derleyin; NVS verilerini silmeyin. Robotunuzun OLED, servo ve diğer donanım ayarlarını doğrulayın. Fiziksel donanımda test edilmemiştir.' > firmware/OKU.txt
+          (cd firmware && sha256sum *.bin *.zip > SHA256.txt)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mino-firmware
+          path: firmware

@@ -17,5 +17,5 @@ const assets=path.resolve(__dirname,'../../android/app/src/main/assets'),Mino=re
   ask('write '+demoPin+'|t1');ask('run 2500');
   const q=read();assert(q.activeSeconds>=1&&q.activeSeconds<=5);
   assert.match(ask('truth'),/ level=1 /);
-  console.log('GECTI embedded WebAssembly same v0.9.3 firmware: profile/day/elapsed interaction, no age accelerator');
+  console.log('GECTI embedded WebAssembly same source firmware: profile/day/elapsed interaction, no age accelerator');
 })().catch(e=>{console.error(e);process.exitCode=1;});

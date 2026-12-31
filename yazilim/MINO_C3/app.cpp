@@ -633,7 +633,7 @@ void setup(){
   audio.setVolume(profile.volume);
   lastActivity=millis();nextIdle=lastActivity+16000;nextVoice=lastActivity+1100;
   network.attach(&live,&phone);
-  Serial.println("MINO v0.9.3 | Gelisim etkin gunluk iletisime bagli; ders COCUK evresinde acilir.");
+  Serial.println("MINO v0.9.4 | Gelisim etkin gunluk iletisime bagli; ders COCUK evresinde acilir.");
   pet.begin(millis());network.begin();
   help();stats();
   scene.begin(Scene::HELLO,millis());                         // gozlerini acar, goz kirpar, merhaba der

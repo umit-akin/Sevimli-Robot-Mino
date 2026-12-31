@@ -1,11 +1,11 @@
 'use strict';
-/* Android v0.9.3 test APK üzerinde Wi-Fi HTTP denemesi: kurulu APK, emulator icinden bilgisayardaki sanal robota (gercek robot yazilimi) yerel Wi-Fi hattiyla baglanir.
+/* Android test APK üzerinde Wi-Fi HTTP denemesi: kurulu APK, emulator icinden bilgisayardaki sanal robota (gercek robot yazilimi) yerel Wi-Fi hattiyla baglanir.
    Dugmeler WebView icinde tetiklenir; bas dokunusu CDP dokunma olayi ile gonderilir; sonuc robotun kendisinden okunur. Ekran goruntuleri de buradan cikar.
 
-   Kullanim: node testler/esitleme/telefon_testi.js APK SANAL_MINO_PROGRAMI GORUNTU_KLASORU
+   Kullanim: node testler/esitleme/telefon_testi_v093.js APK SANAL_MINO_PROGRAMI GORUNTU_KLASORU [SURUM]
    Gerekenler: calisan bir emulator, adb, python3, Node 22 (yerlesik WebSocket). */
 const { execFileSync, spawn } = require('child_process'), fs = require('fs'), path = require('path');
-const [, , apk, exe, shots] = process.argv, root = path.join(__dirname, '../..'), PKG = 'com.mino.companion', PORT = 8093;
+const [, , apk, exe, shots, version = '0.9.3'] = process.argv, root = path.join(__dirname, '../..'), PKG = 'com.mino.companion', PORT = 8093;
 const adb = (...a) => execFileSync('adb', a, { encoding: 'utf8', maxBuffer: 1 << 26 }), sleep = ms => new Promise(r => setTimeout(r, ms));
 const results = [], check = (name, ok, more) => { results.push([name, !!ok]); console.log((ok ? 'GECTI  ' : 'KALDI  ') + name + (more === undefined ? '' : ' (' + more + ')')); };
 async function until(f, ms, step) { const end = Date.now() + ms; for (;;) { let v; try { v = await f(); } catch (e) { v = null; } if (v) return v; if (Date.now() > end) return null; await sleep(step || 150); } }
@@ -46,7 +46,7 @@ const heads = async () => +(await js('MinoTest.mirror.last===null?-1:MinoTest.mi
     must('Wi-Fi HTTP sanal robot sunucusu açıldı',await until(()=>robot('truth'),15000));
     adb('install','-r',apk);adb('logcat','-c');start();
     page=await until(()=>Page.open(),35000,700);must('Android APK açıldı',page);
-    must('APK gerçek sürümü 0.9.3',await js('MinoNative.version()')==='0.9.3');
+    must('APK gerçek sürümü '+version,await js('MinoNative.version()')===version);
     must('Gömülü Sanal Mino çalışıyor',await until(()=>js('MinoTest.stage==="on"&&MinoTest.kind==="demo"'),30000));
     must('Gömülü firmware Bebek evresinde açılıyor',await until(()=>js('MinoTest.mirror.state&&MinoTest.mirror.state.level===1&&MinoTest.mirror.state.growth===0'),7000));
     must('Bebek evresi ve etkileşim süresi arayüzde',await until(()=>js('document.getElementById("life-home-name").textContent.includes("Bebek")'),6000));shot('00_bebek');
@@ -83,7 +83,7 @@ const heads = async () => +(await js('MinoTest.mirror.last===null?-1:MinoTest.mi
     await tap('nav [data-page="aksesuar"]');must('Bağlantı değişiminde aksesuar korundu',await js('document.querySelector("[data-acc-top=ears]").getAttribute("aria-pressed")==="true"'));shot('05_aksesuar_korundu');
     await sleep(1000);adb('shell','am','force-stop',PKG);start();page=await until(()=>Page.open(),35000,700);must('Yeniden açıldı',page);
     must('Yeniden açılışta aksesuar tercihi saklandı',await until(()=>js('document.querySelector("[data-acc-top=ears]").getAttribute("aria-pressed")==="true"'),12000));
-    must('Yeni sürüm kontrol alanı duruyor',await js('document.getElementById("update-current").textContent.includes("0.9.3")'));
+    must('Yeni sürüm kontrol alanı duruyor',await js('document.getElementById("update-current").textContent.includes('+JSON.stringify(version)+')'));
     const crash=adb('logcat','-d','-b','crash');must('Android çökme kaydı yok',!crash.includes(PKG));shot('06_yeniden_acilis');
   }catch(e){check('Deneme tamamlandı',false,e.stack);try{shot('hata')}catch(_){}}
   finally{server.kill();if(page&&page.ws)page.ws.close();}
