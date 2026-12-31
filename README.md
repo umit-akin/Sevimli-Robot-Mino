@@ -4,13 +4,13 @@
 
 **📱 [Mino Android v0.9.4 — APK indir](https://github.com/umit-akin/Sevimli-Robot-Mino/releases/download/v0.9.4/Mino-Apk-Android-v0.9.4.apk)**
 
-Android 8 ve üzeri · Ön/test sürümü · [Yayın notları](https://github.com/umit-akin/Sevimli-Robot-Mino/releases/tag/v0.9.4) · [Tüm sürümler](https://github.com/umit-akin/Sevimli-Robot-Mino/releases)
+Android 8 ve üzeri · Ön/test sürümü · [Yayın notları](https://github.com/umit-akin/Sevimli-Robot-Mino/releases/tag/v0.9.4)
 
 <a href="https://github.com/umit-akin/Sevimli-Robot-Mino/releases/download/v0.9.4/Mino-Apk-Android-v0.9.4.apk"><img src="belgeler/resimler/mino_android_v0.9.4_qr.png" width="190" alt="Mino Android APK indirme QR kodu"></a>
 
 Telefonunla QR kodunu okut veya indirme bağlantısına dokun. [QR kodunu ayrı aç](belgeler/resimler/mino_android_v0.9.4_qr.png).
 
-> **Kurulum notu:** v0.9.4 APK'sı v0.9.3'ün üzerine kurulamaz (farklı Android Debug imzası). Verilerini korumak için önceki kurulumu kaldırma; [uygulama kurulum kılavuzunu](android/README.md) oku. 31.12.2026 kaynak yaması henüz bu APK'ya ve v0.9.4 yayın paketlerine dahil değildir.
+> **Kurulum notu:** Önceki test APK'ları farklı Android Debug imzası taşıyabilir. Yerinde güncelleme gerçekleşmezse verilerini korumak için önceki kurulumu kaldırma; [uygulama kurulum kılavuzunu](android/README.md) oku. Güncel kaynak yamasının yeni özellikleri henüz bu yayımlanmış APK'ya ve firmware paketine dahil değildir.
 
 ---
 
@@ -53,7 +53,37 @@ Mino'yu telefonundan yönetebilir veya gerçek robotun henüz yoksa aynı firmwa
 
 *v0.9.4 test APK'sından, Android emülatöründe alınmış ekran görüntüleri.* [Tüm uygulama ve robot görselleri](belgeler/GORSELLER.md).
 
-> **Proje durumu:** Yazılım ve CAD denetimleri yapılmıştır; fiziksel robot ve telefonla kabul testi henüz belgelenmemiştir. Robot animasyonları 3B modelden üretilmiştir. Gerçek cihazda servo kalibrasyonu, güç, montaj ve titreşim denetimleri tamamlanmadan yeni donanım seçeneklerini açma.
+## Sistem mimarisi
+
+```mermaid
+flowchart TB
+  subgraph ROBOT["Gerçek Mino"]
+    INPUT["Mikrofon ve dokunma"] --> C3["ESP32-C3 · davranış ve öğrenme"]
+    C3 --> HW["OLED / ses / baş hareketi"]
+    C3 -.-> HAPTIC["İsteğe bağlı çift titreşim"]
+  end
+  subgraph PHONE["Android uygulaması"]
+    APP["Gerçek robot modu"]
+    VIRTUAL["Sanal Mino · çevrimdışı WASM"]
+  end
+  C3 <-->|"BLE veya yerel Wi-Fi"| APP
+```
+
+[Donanım, yazılım ve bağlantı mimarisinin ayrıntılı grafikleri](belgeler/MIMARI.md).
+
+## Güncel denetim durumu
+
+| Denetim | Doğrulanan sonuç |
+| --- | --- |
+| Yazılım davranışı | 26/26 test grubu başarılı |
+| ESP32-C3 derlemesi | 5/5 profil, kaynak kod uyarısı yok |
+| Mekanik / CAD | Stok ve geniş boyun, titreşim montajı başarılı |
+| Android | Debug APK ve WebAssembly denetimi başarılı |
+| Gerçek cihaz kabulü | Henüz tamamlanmadı |
+
+[Son kaynak yamasının denetim ve analiz özeti](belgeler/GUNCEL_DURUM.md) · [GitHub Actions sonuçları](https://github.com/umit-akin/Sevimli-Robot-Mino/actions/runs/52952504357)
+
+> Robot animasyonları 3B modelden üretilmiştir. Gerçek cihazda servo kalibrasyonu, güç, montaj ve titreşim denetimleri tamamlanmadan yeni donanım seçeneklerini açma.
 
 ---
 
@@ -65,7 +95,7 @@ Mino'yu telefonundan yönetebilir veya gerçek robotun henüz yoksa aynı firmwa
 | --- | --- |
 | **[31.12.2026 kaynak yaması](belgeler/YAMA_BOYUN_UYKU_TITRESIM.md)** | Geniş boyun, kapanış hareketi, uyku saati, MX1508 ile çift titreşim ve CAD/test sonuçları. |
 | [v0.9.4 yayın paketi](https://github.com/umit-akin/Sevimli-Robot-Mino/releases/tag/v0.9.4) | Android APK, ESP32-C3 firmware ve sürüm notları. |
-| [Değişiklik geçmişi](DEGISIKLIKLER.md) · [Tüm yayınlar](https://github.com/umit-akin/Sevimli-Robot-Mino/releases) | Önceki sürümler ve düzeltmeler. [v0.9.3 arşivi](https://github.com/umit-akin/Sevimli-Robot-Mino/releases/tag/v0.9.3). |
+| [Değişiklik kaydı](DEGISIKLIKLER.md) | Yapılan düzeltmelerin teknik geçmişi. |
 
 ### 3B baskı ve montaj
 
@@ -109,8 +139,8 @@ Mino'yu telefonundan yönetebilir veya gerçek robotun henüz yoksa aynı firmwa
 | Bağlantı | İçerik |
 | --- | --- |
 | [Gerçek robot test planı](belgeler/TEST_PLANI.md) | Fiziksel kurulum ve kabul kontrol listesi. |
-| [Denetim raporu](belgeler/DENETIM.md) · [Analiz raporu](belgeler/RAPOR.md) | Önceki tasarımda tespit edilen 34 bulgunun tamamı ve teknik denetimler. |
-| [Geliştirici rehberi](belgeler/GELISTIRICI_REHBERI.md) | Kaynak klasörleri, test komutları, tarihî tasarım düzeltmeleri ve sınırlar. |
+| **[Güncel denetim ve analiz sonuçları](belgeler/GUNCEL_DURUM.md)** | Ana dalın doğrulanmış derlemeleri, mekanik ve elektronik analizleri, fiziksel kabul sınırları. |
+| [Sistem mimarisi](belgeler/MIMARI.md) · [Geliştirici rehberi](belgeler/GELISTIRICI_REHBERI.md) | Mimari grafikler, kaynak klasörleri, test komutları ve geçmişteki 34 bulgunun tamamı. |
 | [Öneriler](belgeler/ONERILER.md) | Gelecekteki geliştirmeler. |
 
 **Lisans:** Yazılım, betikler ve belgeler [MIT](LICENSE); 3B modeller, STL'ler, şema ve görseller [CC BY 4.0](LISANS-CIZIMLER.md).

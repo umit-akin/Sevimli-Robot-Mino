@@ -2,7 +2,7 @@
 
 [← Proje ana sayfasına dön](../README.md)
 
-Robot görselleri ve animasyonları 3B modelden oluşturulmuş tasarım görselleridir; gerçek robotun fotoğraf/video kaydı değildir. Uygulama ekranları ilgili Android test sürümünün emülatör kaydıdır. Görselleri büyütmek için üzerine tıkla.
+Robot görselleri ve animasyonları 3B modelden oluşturulmuş tasarım görselleridir; gerçek robotun fotoğraf/video kaydı değildir. Uygulama ekranları güncel yayımlanmış Android test APK'sının emülatör kaydıdır. Görselleri büyütmek için üzerine tıkla.
 
 ## Robot ve aksesuarları
 
@@ -36,7 +36,7 @@ Robot görselleri ve animasyonları 3B modelden oluşturulmuş tasarım görsell
 
 [<img src="resimler/ekran_kartlari.png" width="720" alt="OLED ekran kartları">](resimler/ekran_kartlari.png)
 
-## Android uygulaması — v0.9.4
+## Android uygulaması — güncel yayımlanmış APK (v0.9.4)
 
 v0.9.4 APK'sının Android emülatörü ve sanal robot ile yapılan kabul testinden alınan gerçek ekran görüntüleri. Emülatör internete bağlanamadığı için bazı ekranlarda GitHub kontrol uyarısı görülebilir.
 
@@ -44,17 +44,6 @@ v0.9.4 APK'sının Android emülatörü ve sanal robot ile yapılan kabul testin
 | --- | --- | --- | --- | --- |
 | [<img src="../android/yayin/v0.9.4/gorseller/00_bebek.png" width="150" alt="Sanal Mino">](../android/yayin/v0.9.4/gorseller/00_bebek.png) | [<img src="../android/yayin/v0.9.4/gorseller/00b_yasam.png" width="150" alt="Yaşam ve eğitim">](../android/yayin/v0.9.4/gorseller/00b_yasam.png) | [<img src="../android/yayin/v0.9.4/gorseller/01_aksesuar.png" width="150" alt="Aksesuarlar">](../android/yayin/v0.9.4/gorseller/01_aksesuar.png) | [<img src="../android/yayin/v0.9.4/gorseller/03_wifi.png" width="150" alt="Wi-Fi ekran eşitleme">](../android/yayin/v0.9.4/gorseller/03_wifi.png) | [<img src="../android/yayin/v0.9.4/gorseller/04_wifi_dans.png" width="150" alt="Dans ve hareket">](../android/yayin/v0.9.4/gorseller/04_wifi_dans.png) |
 
-<details>
-<summary>Önceki sürümlerin uygulama görselleri</summary>
-
-Önceki test sürümlerine ait örnek ekranlar (v0.9.0 ve v0.9.2); v0.9.4'te arayüz ve özellikler farklılık gösterebilir.
-
-| Sanal Mino (v0.9.0) | Eğitim (v0.9.0) | Aksesuarlar (v0.9.2) | Güncelleme (v0.9.2) |
-| --- | --- | --- | --- |
-| [<img src="../android/yayin/v0.9.0/gorseller/01_sanal_mino.png" width="180" alt="Sanal Mino (v0.9.0)">](../android/yayin/v0.9.0/gorseller/01_sanal_mino.png) | [<img src="../android/yayin/v0.9.0/gorseller/03_egitim.png" width="180" alt="Eğitim (v0.9.0)">](../android/yayin/v0.9.0/gorseller/03_egitim.png) | [<img src="resimler/mino-v0.9.2-aksesuar.png" width="180" alt="Aksesuarlar (v0.9.2)">](resimler/mino-v0.9.2-aksesuar.png) | [<img src="resimler/mino-v0.9.2-guncelleme.png" width="180" alt="Güncelleme (v0.9.2)">](resimler/mino-v0.9.2-guncelleme.png) |
-
-</details>
-
-[Android kılavuzu](../android/README.md) · [v0.9.3 arşiv QR kodu](resimler/mino_android_v0.9.3_qr.png) · [v0.9.4 APK QR kodu](resimler/mino_android_v0.9.4_qr.png)
+[Android kılavuzu](../android/README.md) · [v0.9.4 APK QR kodu](resimler/mino_android_v0.9.4_qr.png)
 
 [← Proje ana sayfasına dön](../README.md)
