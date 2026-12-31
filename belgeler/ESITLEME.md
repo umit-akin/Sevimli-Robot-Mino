@@ -26,11 +26,42 @@ Bluetooth: `EA2C2204` canlı yayın özelliği (bildirim). Wi-Fi: `POST /live` (
 | `S` 20 bayt | İfade, baş açısı (yarım derece), uyku/konuşma/dinleme, etkinlik, tokluk, bağ, enerji | Değişince en geç 100 ms, değişmezse saniyede bir |
 | `E` 7 bayt | Numaralı olay: duyulan kelime, dokunma, dans, ders | Hemen; son 16 olay saklanır, kaçan yeniden istenir |
 | `I` 20 bayt | Kelime örnek sayıları, seviye | Değişince ve 5 saniyede bir |
-| `P` | Ekran görüntüsünün sıkıştırılmış parçası | En çok saniyede 10 kare |
+| `P` | Ekran görüntüsünün sıkıştırılmış parçası | En çok saniyede 10 yeni kare yakalanır; hat hızına göre daha seyrek gönderilebilir |
 
-Her pakette sağlama baytı var. Tampon dolarsa paket atılmaz, sonraki turda yeniden denenir. Canlı yayın yalnız PIN'i bilen telefona gider.
+S ve E paketleri sağlama baytı, P parçaları tam karenin ortak sağlama baytını taşır. I bilgi paketi mevcut protokolde ayrı bir sağlama baytı taşımaz. Tampon dolduğunda Bluetooth'un devam eden parçası sonraki turda yeniden denenir. Canlı yayın yalnız PIN'i bilen telefona gider.
 
-## Denetimler
+## v0.9.3 sonrası ekran yaması
+
+- **Kare ile mimik birlikte:** gerçek OLED sürücüsünün gerçekten ekrana sunduğu son mimik kaydedilir; çizim hız sınırı nedeniyle atlanan çağrı yeni mimik sayılmaz. Canlı durum ve OLED tamponu çizimden sonra alınır.
+- **En yeni tam kare:** robot en çok 10 Hz yakalar. Bluetooth yavaş olduğunda devam eden PackBits karesi değişmez; tamamlanınca doğrudan en yeni kare aktarılır. Wi-Fi yoklaması kendi tam karesini alır, BLE parça imlecini değiştirmez. Bu, birden çok telefon için ayrı kontrol oturumu desteği anlamına gelmez.
+- **MTU ve paket kaybı:** paket boyu değişirse donmuş BLE karesi yeni parça sayısıyla baştan başlatılır. Telefon bozuk başlıkları, tutarsız sağlama baytını, tekrarları ve boyut aşımını denetler. Eksik kare ekrana uygulanmaz; devam eden geçerli bir aktarım gereksiz yere kesilmez, duraklayan kare olay trafiğinden bağımsız olarak yeniden istenir.
+- **Görsel akış:** gerçek robot bağlıyken APK güncelleme kutlaması robotun yüzünü değiştirmez; zayıf bağlantıda son alınan ekran karartılır, henüz ekran alınmadıysa boş görünür. Servo açısı son doğrulanmış durumda tutulur. OLED ifadeleri geçen zamana göre ilerler, Türkçe kart yazıları bağlantı simgesine taşmaz.
+- **Uyumluluk:** paket boyutları/UUID'ler, kalıcı profil, PIN ve servo hareket limitleri değişmedi. Bir tam sıkıştırılmış kare için yaklaşık 1 KB ek sabit RAM kullanılır. Gerçek donanımda gecikme, bellek ve radyo kabul testi yapılmalıdır.
+
+### Kaynak yamasının denetimleri (31.12.2026)
+
+| Denetim | Yerel sonuç |
+|---|---|
+| Yazılım regresyon grupları (ses dosyası paketleme dışındaki 24 grup) | 24/24 |
+| Robot–uygulama tutarlılığı, iki taşıyıcı | En zayıf ölçüm %99,93; başlangıç kodunda %99,90 |
+| 10 hat koşulu, kopma/yeniden bağlanma ve 3 × 75 dakika sanal çalışma; yaşam protokolleri | %100 |
+| Uzun çalışmada OLED eşitliği | 67.267/67.267 örnek, 2.100/2.100 olay; %100 |
+| Kasıtlı hata yakalama | 14/14 |
+| OLED/telefon ek testleri | 4.000 sıkıştırma; 5 paket boyu, eşzamanlı yoklama/MTU, eksik ve bozuk kare, kare kimliği taşması; 7/7 arayüz grubu |
+| Grafik kontrolü | 26 ifade, zaman adımı/taşma, 7 aksesuar yerleşimi ve aşırı açı denetimi |
+
+Bunlar sahte kart, Node.js ve Canvas tabanlı denetimlerdir; fiziksel ESP32-C3/OLED, gerçek telefon ve servo üzerinde kabul testi yapıldığı anlamına gelmez. GitHub Actions'taki gerçek ESP32-C3 derlemesi ve Android derlemesi ayrıca kontrol edilmelidir. Yayımlanmış v0.9.3 APK ve firmware dosyaları değişmediği için bu yamayı içermez.
+
+```bash
+python testler/run_tests.py yuz canli uygulama cekirdek ekran ekran_arayuz esitleme
+python testler/esitleme/denetim_sinamasi.py
+# Android'in yeni kaynakla derlenmesi icin (emsdk ve Android SDK gerekli):
+bash testler/esitleme/derle_wasm.sh
+gradle -p android assembleDebug
+```
+
+
+## Önceki sürümün denetimleri
 
 Robotun **gerçek yazılımı** sahte bir kartta, uygulamanın **gerçek kodu** onun karşısında çalıştırıldı. Radyo gecikmesi, paket kaybı, dolu tampon ve kopmalar taklit edildi. Karşılaştırılan “gerçek” değerler canlı yayından değil, robotun kendi içinden okundu: açı servoya giden darbeden, yüz ekrana çizilenden, göstergeler robotun kaydından.
 

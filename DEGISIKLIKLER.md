@@ -1,5 +1,13 @@
 # Değişiklikler
 
+## v0.9.3 sonrası — OLED eşitleme ve grafik akışı kaynak yaması
+- OLED'e gerçekten sunulan son kare ve mimik, çizimden sonra canlı duruma alınır; görüntü zamanlaması fiziksel ekranla uyumlu kalır.
+- Bluetooth aktarımı bir kareyi sabit tutup bitirir; kuyruğa birikmek yerine en yeni kareye geçer. Wi-Fi yoklaması Bluetooth'un yarım kalan karesini iptal etmez. MTU değişiminde parçalara baştan başlanır.
+- Android paket uzunluğu, parça sayısı, kare kimliği ve sağlama alanlarını sınırlar; yalnız tam ve doğrulanmış görüntüyü gösterir. Olay trafiği duraklayan ekran aktarımının onarımını engellemez.
+- Yaşam döngüsü, profil biçimi, motor sınırları, PIN ve mevcut paket biçimleri değiştirilmedi. Gerçek robot ekranı yerel kutlamayla değişmez; zayıf hatta son ekran ve baş açısı korunur.
+- OLED animasyon adımı geçen zamana bağlıdır; uzun Türkçe başlık/alt yazı ve bağlantı simgesi için ayrı alan ayrılır. Telefon ekranındaki piksel ölçekleme ve aşırı poz dayanıklılığı iyileştirildi.
+- [Eşitleme testleri ve sınırlar](belgeler/ESITLEME.md). Mevcut v0.9.3 yayımlanmış APK/firmware değiştirilmemiştir; bu bir kaynak yamasıdır.
+
 ## v0.9.3 — Yaşam döngüsü ve kişilik simülasyonu
 - Bebek, Çocuk, Ergen, Genç, Olgun, Usta, Yaşlı, Ölümsüz Arkadaş: farklı yaş davranışları ve deneyim gereksinimleri.
 - Son evre için 2.160 etkin saat; günde 6 saat kota, 360 ayrı etkin günün altına normal kullanımda inilmez. Uyku ve boş bekleme yaş kazandırmaz.

@@ -6,7 +6,7 @@ Android 8 ve üzeri · Test sürümü · [Sürüm notları](https://github.com/u
 
 <a href="https://github.com/umit-akin/Sevimli-Robot-Mino/releases/download/v0.9.3/Mino-Apk-Android-v0.9.3.apk"><img src="../belgeler/resimler/mino_android_v0.9.3_qr.png" width="228" alt="Mino Android v0.9.3 APK indirme QR kodu"></a>
 
-Telefonunun kamerasıyla QR kodunu okut veya indirme bağlantısına dokun. Eski bir Mino kurulumu varsa aşağıdaki imzalama uyarısını oku.
+Telefonunun kamerasıyla QR kodunu okut veya indirme bağlantısına dokun. [QR kodunu ayrı aç](../belgeler/resimler/mino_android_v0.9.3_qr.png). Eski bir Mino kurulumu varsa aşağıdaki imzalama uyarısını oku.
 
 **Uygulama görselleri**
 
@@ -15,6 +15,8 @@ Telefonunun kamerasıyla QR kodunu okut veya indirme bağlantısına dokun. Eski
 | Sanal Mino (v0.9.0) | Eğitim (v0.9.0) | Aksesuarlar (v0.9.2) | Güncelleme (v0.9.2) |
 | --- | --- | --- | --- |
 | [<img src="yayin/v0.9.0/gorseller/01_sanal_mino.png" width="180" alt="Sanal Mino (v0.9.0)">](yayin/v0.9.0/gorseller/01_sanal_mino.png) | [<img src="yayin/v0.9.0/gorseller/03_egitim.png" width="180" alt="Eğitim (v0.9.0)">](yayin/v0.9.0/gorseller/03_egitim.png) | [<img src="../belgeler/resimler/mino-v0.9.2-aksesuar.png" width="180" alt="Aksesuarlar (v0.9.2)">](../belgeler/resimler/mino-v0.9.2-aksesuar.png) | [<img src="../belgeler/resimler/mino-v0.9.2-guncelleme.png" width="180" alt="Güncelleme (v0.9.2)">](../belgeler/resimler/mino-v0.9.2-guncelleme.png) |
+
+**v0.9.3 sonrası kaynak yaması:** Gerçek robotun eksiksiz OLED karesi önceliklidir; bağlantı zayıfladığında son doğrulanmış kare karartılarak korunur. Yerel APK kutlama animasyonu fiziksel robotun yüzünü değiştirmez; güncelleme durumu yazı ve ilerleme göstergesiyle gösterilir. Yukarıdaki v0.9.3 APK eski yayımdır; yama için yeni kaynaklardan WASM ve APK yeniden derlenir. [Eşitleme denetimleri](../belgeler/ESITLEME.md).
 
 Mino'nun başı telefonda: robotun ekranını, hareketini ve duyduğu sesli komutları canlı gösterir; ekrandaki Mino'ya yaptığın dokunuşlar robota geçer. Nasıl eşitlendiği: [ESITLEME.md](../belgeler/ESITLEME.md).
 

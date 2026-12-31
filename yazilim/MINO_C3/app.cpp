@@ -711,27 +711,26 @@ Mood idleMood(uint32_t now){
   return r<60?CURIOUS:r<75?THINK:r<88?COOL:PLAYFUL;
 }
 void render(uint32_t now){
-  if(scene.id==Scene::BYE){visible=SADNESS;face.bye(scene.time(now));return;}
+  if(scene.id==Scene::BYE){face.bye(scene.time(now));return;}
   if(syncUntil){if((int32_t)(syncUntil-now)>0){
-    Expr::Card c;c.cap="ESITLENIYOR";c.word="MINO";c.foot="LUTFEN BEKLE";c.eyes=CURIOUS;c.bar=int8_t(((now-syncAt)/18)%101);visible=CURIOUS;face.card(c);return;
+    Expr::Card c;c.cap="ESITLENIYOR";c.word="MINO";c.foot="LUTFEN BEKLE";c.eyes=CURIOUS;c.bar=int8_t(((now-syncAt)/18)%101);face.card(c);return;
   }syncUntil=0;}
   Expr::Opts o;o.speaking=audio.speaking();o.bond=profile.bond;
   if(const uint32_t held=touch.held(now)){                    // parmak basili: ne olacagini onceden goster
     Expr::Card c;c.cap=lesson.active()?"BIRAK: DERS BİTER":sleeping?"BIRAK: UYANIR":"BIRAK: UYUR";c.word="KAPAT";c.foot="TUTMAYA DEVAM ET";
     c.eyes=SADNESS;c.bar=int8_t(min<uint32_t>(100,(held-Config::HOLD_SLEEP_MS)*100/(Config::HOLD_OFF_MS-Config::HOLD_SLEEP_MS)));face.card(c);return;
   }
-  if(scene.id==Scene::HELLO){const Scene::Key& k=scene.key(now);visible=k.mood;o.bond=0;o.gaze=k.gaze;o.open=k.open;face.draw(k.mood,o);return;}
-  if(linkCardUntil){if((int32_t)(linkCardUntil-now)>0&&!sleeping){visible=JOY;face.link(now-linkAt);return;}linkCardUntil=0;}
-  if(lesson.active()){visible=LISTEN;lessonCard(now);return;}
+  if(scene.id==Scene::HELLO){const Scene::Key& k=scene.key(now);o.bond=0;o.gaze=k.gaze;o.open=k.open;face.draw(k.mood,o);return;}
+  if(linkCardUntil){if((int32_t)(linkCardUntil-now)>0&&!sleeping){face.link(now-linkAt);return;}linkCardUntil=0;}
+  if(lesson.active()){lessonCard(now);return;}
   if(ask.active()){Expr::Card c;c.cap="BUNU MU DEDİN?";c.word=Learn::title(ask.label);c.foot="1:EVET 2:HAYIR";c.bar=int8_t(ask.bar(now));face.card(c);return;}
   if(menu.open){Expr::Card c;c.cap=menu.caption();c.word=menu.word(muted);c.foot="1:SONRAKİ 2:SEÇ";c.bar=int8_t(menu.bar(now));c.eyes=JOY;face.card(c);return;}
-  if(tour>=0){visible=Mood(tour);face.draw(Mood(tour),o,Expr::LOOKS[tour].title);return;}
+  if(tour>=0){face.draw(Mood(tour),o,Expr::LOOKS[tour].title);return;}
   if(dance>=0){const Dance::Pose p=Dance::at(dance,danceSeed,now-danceAt);o.gaze=p.pan/2;}   // gozler de dansa katilir
   if(weatherUntil&&(int32_t)(weatherUntil-now)>0&&teaching<0&&!captureLen&&!audio.playing()){face.drawWeather(weatherTemp,weatherCode);return;}
   const Mood baseline=pet.s.energy<15?SLEEPY:pet.s.food<20?HUNGRY:profile.bond>75?JOY:NEUTRAL;
   Mood displayed=sleeping?((int32_t)(yawnUntil-now)>0?YAWN:SLEEPY):((int32_t)(now-moodUntil)<0?mood:baseline);
   if(teaching>=0||captureLen)displayed=LISTEN;
-  visible=displayed;
   face.draw(displayed,o,nullptr,captureLen?80:Config::FRAME_MS);   // ses kaydi sirasinda daha seyrek ciz
 }
 // Robotun o anki hali: uygulama bunu ve ekran goruntusunu alir.
@@ -742,8 +741,7 @@ void liveTick(uint32_t now){
   if(off!=wasOff){wasOff=off;live.event(off?E_OFF:E_ON);}
   if(sleeping!=wasSleep){wasSleep=sleeping;live.event(sleeping?E_SLEEP:E_WAKE,0,standby);}
   if(dance!=wasDance){wasDance=dance;if(dance>=0)live.event(E_DANCE,dance);}
-  if(phone.tick(now)==Link::LOST)parted(true);
-  face.setLinked(phone.on());
+  visible=face.shownMood();
   State s;s.mood=visible;s.pan=motion.panHalf();s.tilt=motion.tiltHalf();
   s.flags=uint8_t((sleeping?F_SLEEP:0)|(off?F_OFF:0)|(audio.speaking()?F_SPEAK:0)|(captureLen?F_HEAR:0)|(muted?F_MUTE:0)|(standby?F_STANDBY:0)|(motion.ready()?F_NECK:0)|(phone.on()?F_LINK:0));
   if(scene.id!=Scene::NONE)s.activity=scene.id==Scene::HELLO?A_HELLO:A_BYE;
@@ -778,9 +776,13 @@ void loop(){
   network.tick(state);
   NetCommand msg;if(network.pop(msg)){phoneCommand(msg.text,msg.viaBle);memset(&msg,0,sizeof(msg));}
   int t=touch.tick();if(t)onTouch(t);
-  liveTick(millis());
-  if(off){delay(5);return;}                                   // ekran, ses, mikrofon ve servo kapali; USB, telefon ve dokunma acik
-  now=millis();sceneTick(now);if(off)return;
+  // Baglanti durumunu cizimden once, canli kareyi cizimden sonra guncelle.
+  now=millis();
+  using Live::Link;
+  if(phone.tick(now)==Link::LOST)parted(true);
+  face.setLinked(phone.on());
+  if(off){liveTick(millis());delay(5);return;}                                   // ekran, ses, mikrofon ve servo kapali; USB, telefon ve dokunma acik
+  now=millis();sceneTick(now);if(off){liveTick(millis());return;}
   danceTick(now);lessonTick(now);
   if(syncWakeUntil){
     if((int32_t)(syncWakeUntil-now)<=0)syncWakeUntil=0;
@@ -808,5 +810,6 @@ void loop(){
   static uint32_t awakeAt=0;if(!sleeping)awakeAt=now;
   face.power((syncUntil&&(int32_t)(syncUntil-now)>0)||!sleeping||touch.held(now)||now-awakeAt<Config::OLED_OFF_MS); // uzun uykuda OLED piksellerini koru
   render(now);
+  liveTick(millis());   // OLED tamponu ve mimik ayni sunulan kareye aittir
   listenBlock();
 }

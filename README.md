@@ -6,7 +6,7 @@ Android 8 ve üzeri · Test sürümü · [Sürüm notları](https://github.com/u
 
 <a href="https://github.com/umit-akin/Sevimli-Robot-Mino/releases/download/v0.9.3/Mino-Apk-Android-v0.9.3.apk"><img src="belgeler/resimler/mino_android_v0.9.3_qr.png" width="228" alt="Mino Android v0.9.3 APK indirme QR kodu"></a>
 
-Telefonunun kamerasıyla QR kodunu okut veya indirme bağlantısına dokun. Eski bir Mino kurulumu varsa [Android kurulum ve imzalama açıklamalarını](android/README.md) oku.
+Telefonunun kamerasıyla QR kodunu okut veya indirme bağlantısına dokun. [QR kodunu ayrı aç](belgeler/resimler/mino_android_v0.9.3_qr.png). Eski bir Mino kurulumu varsa [Android kurulum ve imzalama açıklamalarını](android/README.md) oku.
 
 **Uygulama görselleri**
 
@@ -15,6 +15,8 @@ Telefonunun kamerasıyla QR kodunu okut veya indirme bağlantısına dokun. Eski
 | Sanal Mino (v0.9.0) | Eğitim (v0.9.0) | Aksesuarlar (v0.9.2) | Güncelleme (v0.9.2) |
 | --- | --- | --- | --- |
 | [<img src="android/yayin/v0.9.0/gorseller/01_sanal_mino.png" width="180" alt="Sanal Mino (v0.9.0)">](android/yayin/v0.9.0/gorseller/01_sanal_mino.png) | [<img src="android/yayin/v0.9.0/gorseller/03_egitim.png" width="180" alt="Eğitim (v0.9.0)">](android/yayin/v0.9.0/gorseller/03_egitim.png) | [<img src="belgeler/resimler/mino-v0.9.2-aksesuar.png" width="180" alt="Aksesuarlar (v0.9.2)">](belgeler/resimler/mino-v0.9.2-aksesuar.png) | [<img src="belgeler/resimler/mino-v0.9.2-guncelleme.png" width="180" alt="Güncelleme (v0.9.2)">](belgeler/resimler/mino-v0.9.2-guncelleme.png) |
+
+**v0.9.3 sonrası kaynak yaması — OLED eşitleme ve grafik akışı:** Bluetooth ve Wi-Fi ekran kareleri birbirini engellemez; eksik/bozuk kareler son doğrulanmış görüntüyü bozmaz. Gerçek robot bağlıyken telefon yerel kutlama yüzü yerine gerçek OLED görüntüsünü korur. [Değişiklikler ve denetimler](belgeler/ESITLEME.md). Yukarıdaki v0.9.3 APK ve Releases'teki v0.9.3 firmware ikilisi, önceden yayımlanan test paketidir; bu kaynak yaması henüz ayrı bir Releases sürümü değildir.
 
 **v0.9.3:** Sekiz yaşam evresi, 2.160 etkin saat ve günde en çok 6 saat gelişim, deneyime göre kişilik ve anılar. Android ve robot firmware birlikte güncellenir. [Yaşam döngüsü ve özellikler](belgeler/YASAM_V093.md).
 

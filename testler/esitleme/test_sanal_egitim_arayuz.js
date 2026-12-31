@@ -11,17 +11,17 @@ class Node{
 }
 const nodes=new Map([...html.matchAll(/\bid="([^"]+)"/g)].map(m=>[m[1],new Node(m[1])]));
 const get=id=>{assert(nodes.has(id),'HTML element '+id);return nodes.get(id);};
-const single=new Node(),posted=[],spoken=[],intervals=new Map();let fakePort;
+const single=new Node(),posted=[],spoken=[],intervals=new Map();let fakePort,painted,pose,raf;
 class Port{
   constructor(exec,deliver){this.deliver=deliver;fakePort=this;}
   post(m){posted.push(m);if(m.op==='connect')this.deliver({t:'ble',s:'ready',mtu:160});else if(m.op==='write')this.deliver({t:'ack',id:m.id,ok:true});else if(m.op==='side')spoken.push(m.line);}
   async snapshot(){return '';}async models(){return '';}async leave(){}
   state(level,activity=0,detail=0,label=0){const b=Buffer.alloc(20);b[0]=83;b[5]=M.F.LINK;b[6]=activity;b[7]=detail;b[8]=label;b[9]=b[10]=b[11]=80;b[15]=level;b[18]=2;b[19]=M.check(b,19);this.deliver({t:'n',d:[b.toString('hex')]});}
 }
-class Head{setScreen(){}draw(){}resize(){}}
+class Head{setScreen(bits){painted=bits;}draw(dt,p){pose=p;}resize(){}}
 const document={getElementById:get,querySelector:()=>single,querySelectorAll:()=>[],createElement:()=>new Node(),documentElement:new Node(),addEventListener(){}};
 const context={document,Mino:M,Bas:{Head},Aksesuar:A,Guncelleme:U,SanalPort:Port,performance:{now:()=>1000},console,
-  Date,Uint8Array,Map,Set,Promise,Math,JSON,Number,Array,Object,Error,RegExp,setTimeout:(fn,ms)=>setTimeout(fn,ms).unref(),clearTimeout,setInterval:(fn,ms)=>{intervals.set(ms,fn);return 0;},clearInterval(){},requestAnimationFrame(){},addEventListener(){},sanalExec:async()=>()=>'',
+  Date,Uint8Array,Map,Set,Promise,Math,JSON,Number,Array,Object,Error,RegExp,setTimeout:(fn,ms)=>setTimeout(fn,ms).unref(),clearTimeout,setInterval:(fn,ms)=>{intervals.set(ms,fn);return 0;},clearInterval(){},requestAnimationFrame(cb){raf=cb;},addEventListener(){},sanalExec:async()=>()=>'',
   MinoNative:{version:()=> '0.9.3',load:()=> '{}',post(){}}};
 context.window=context;vm.createContext(context);vm.runInContext(fs.readFileSync(assets+'/app.js','utf8'),context);
 const refresh=()=>intervals.get(150)(),flush=()=>new Promise(r=>setImmediate(r));
@@ -58,5 +58,15 @@ let passed=0;function check(name,fn){fn();passed++;console.log('GECTI '+name);}
     assert.equal(t.kind,'wifi');assert.equal(get('demo-training').hidden,true);const before=spoken.length;
     get('demo-word').value='4';get('demo-say').onclick();get('demo-prompt').onclick();assert.equal(spoken.length,before);
   });
-  console.log('GECTI '+passed+'/'+passed+' sanal mikrofon arayüz grubu');
+  check('Gerçek robotta ilk ekran gelene kadar sahte yüz yok',()=>{
+    const b=new Uint8Array(20);b[0]=83;b[3]=20;b[5]=M.F.LINK;b[15]=2;b[19]=M.check(b,19);
+    t.mirror.feed(b,1000);refresh();raf();assert.equal(t.stage,'on');assert.match(get('caption').textContent,/ekranı bekleniyor/);assert(painted.every(v=>v===0));assert.equal(pose.pan,10);
+  });
+  check('Gerçek OLED yerel kutlamadan önce gelir, zayıf hatta son kare korunur',()=>{
+    const oled=new Uint8Array(1024).fill(0x5a),packed=Array.from({length:8},()=>[254,0x5a]).flat();
+    t.mirror.feed(Uint8Array.from([80,1,0,1,M.check(oled,1024),...packed]),1010);
+    get('stage').classList.add('update-cheer');raf();assert.deepEqual([...painted],[...oled]);assert.equal(pose.rear,false);
+    t.session.weak=true;refresh();raf();assert.equal(t.stage,'wait');assert.deepEqual([...painted],[...oled]);assert.equal(pose.pan,10);assert.equal(pose.live,false);assert.match(get('caption').textContent,/Son alınan ekran/);
+  });
+  console.log('GECTI '+passed+'/'+passed+' sanal mikrofon ve gerçek OLED arayüz grubu');
 })().catch(e=>{console.error(e);process.exitCode=1;});

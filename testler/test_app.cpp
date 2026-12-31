@@ -89,5 +89,10 @@ int main(int n,char** a){
   CHECK(!said("HATA")&&offs>10&&lessons>10&&dances>10);
   if(off)tap(1);
   type("cancel");type("unmute");type("cmd uyan");run(12000);CHECK(!off&&scene.id==Scene::NONE&&!lesson.active()&&dance<0&&audio.listening()&&board.screenOn);
+  // Bildirilen mimik, yalniz fiziksel OLED'e yeni kare sunuldugunda degisir.
+  Expr::Card probe;probe.word="MINO";probe.eyes=SADNESS;board.now+=Config::FRAME_MS;
+  face.card(probe);CHECK(face.shownMood()==SADNESS);const int prevFrame=board.frames;
+  probe.eyes=JOY;face.card(probe);CHECK(board.frames==prevFrame&&face.shownMood()==SADNESS);
+  board.now+=Config::FRAME_MS;face.card(probe);CHECK(board.frames==prevFrame+1&&face.shownMood()==JOY);
   std::printf("GECTI butun program (baslangic %u ms): goz kirparak acilis, dokunmatik ders 6/6, soru, dans, veda ve kapanis; %d rastgele islem\n",n>1?unsigned(strtoul(a[1],nullptr,0)):0u,900);
 }

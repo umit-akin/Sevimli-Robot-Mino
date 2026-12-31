@@ -33,7 +33,11 @@
     tap() { this.bounce = 1; }
     /* pose: robotun bildirdigi aci. Aradaki kareler yumusatilir; 100 ms'de bir gelen aci kesik gorunmez. */
     draw(dt, pose) {
-      const e = 1 - Math.exp(-dt / 70), c = this.ctx, W = this.w, H = this.h; this.pan += (pose.pan - this.pan) * e; this.tilt += (pose.tilt - this.tilt) * e; this.bounce *= Math.exp(-dt / 130); this.sleep += ((pose.asleep ? 1 : 0) - this.sleep) * (1 - Math.exp(-dt / 400)); this.dim += ((pose.live ? 1 : .55) - this.dim) * e;
+      // Fiziksel robotun limitleri daha dar (pan <30°, tilt <13°). Eski veya
+      // bozuk bir paket gelse bile perspektifin ters/negatif hale gelmesi engellenir.
+      const safe=(v,limit)=>Number.isFinite(v)?Math.max(-limit,Math.min(limit,v)):0;
+      dt=Number.isFinite(dt)?Math.max(0,Math.min(100,dt)):0;
+      const e = 1 - Math.exp(-dt / 70), c = this.ctx, W = this.w, H = this.h; this.pan += (safe(pose.pan,45) - this.pan) * e; this.tilt += (safe(pose.tilt,25) - this.tilt) * e; this.bounce *= Math.exp(-dt / 130); this.sleep += ((pose.asleep ? 1 : 0) - this.sleep) * (1 - Math.exp(-dt / 400)); this.dim += ((pose.live ? 1 : .55) - this.dim) * e;
       c.setTransform(this.d, 0, 0, this.d, 0, 0); c.clearRect(0, 0, W, H);
       const acc = typeof Aksesuar !== 'undefined' ? Aksesuar.normalize(this.accessories) : {};
       const decorated = acc.top && (acc.top !== 'none' || acc.bow || acc.back !== 'none');
@@ -57,7 +61,7 @@
       c.fillStyle = '#0c1c22'; blob(c, gx, gy, 222 * kx, 155 * ky, 54 * s); c.fill();
       c.save(); blob(c, gx, gy, 222 * kx, 155 * ky, 54 * s); c.clip();
       // robotun ekrani, piksel piksel ayni
-      const pw = 196 * kx, ph = 98 * ky; c.globalAlpha = this.dim < .8 ? .5 : 1; if (this.lit > .002) { c.shadowColor = 'rgba(90,230,208,.55)'; c.shadowBlur = 9 * s * this.d; } c.imageSmoothingEnabled = true; c.drawImage(this.big, gx - pw / 2, gy - ph / 2, pw, ph); c.shadowBlur = 0; c.globalAlpha = 1;
+      const pw = 196 * kx, ph = 98 * ky; c.globalAlpha = this.dim < .8 ? .5 : 1; if (this.lit > .002) { c.shadowColor = 'rgba(90,230,208,.55)'; c.shadowBlur = 9 * s * this.d; } c.imageSmoothingEnabled = false; c.drawImage(this.big, gx - pw / 2, gy - ph / 2, pw, ph); c.shadowBlur = 0; c.globalAlpha = 1;
       const q = c.createLinearGradient(gx - 111 * kx, gy - 78 * ky, gx + 40 * kx, gy + 60 * ky); q.addColorStop(0, 'rgba(255,255,255,.13)'); q.addColorStop(.42, 'rgba(255,255,255,.03)'); q.addColorStop(.43, 'rgba(255,255,255,0)'); c.fillStyle = q; c.fillRect(gx - 111 * kx, gy - 78 * ky, 222 * kx, 156 * ky); c.restore();
       }else{ c.strokeStyle='rgba(65,83,87,.3)';c.lineWidth=2*s;blob(c,fx,fy,248*kx,186*ky,72*s);c.stroke(); }
       // dokunmatik noktasi: gercek robotta dokunulan yer

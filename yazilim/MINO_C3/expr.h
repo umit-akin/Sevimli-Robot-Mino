@@ -62,8 +62,9 @@ inline Glyph decode(const char*& s){
   return {'?',0};
 }
 inline int textLen(const char* s){int n=0;while(*s){decode(s);n++;}return n;}
-template<class G> void text(G& g,int x,int y,const char* s,int k){
-  for(;*s;x+=6*k){
+template<class G> void text(G& g,int x,int y,const char* s,int k,int limit=-1){
+  for(;*s&&limit!=0;x+=6*k){
+    if(limit>0)limit--;
     const Glyph c=decode(s);const bool low=c.base>='a'&&c.base<='z';
     g.drawChar(x,y,uint8_t(c.base),ON,ON,k);
     const int top=low?y:y-2*k;                                // kucuk harfin ustu bos, buyuk harfinki degil
@@ -75,6 +76,14 @@ template<class G> void text(G& g,int x,int y,const char* s,int k){
   }
 }
 template<class G> void centered(G& g,int cx,int y,const char* s,int k){text(g,cx-(textLen(s)*6*k-k)/2,y,s,k);}
+// Turkce UTF-8 harfini ortadan bolmeden ayrilan piksel bolgesine sigdir.
+template<class G> void fitCentered(G& g,int x,int width,int y,const char* s,int k){
+  const int n=textLen(s),maxChars=(width+k)/(6*k),shown=n<maxChars?n:maxChars;
+  if(shown<=0)return;
+  const int left=x+(width-(shown*6*k-k))/2;
+  if(n<=maxChars)text(g,left,y,s,k);
+  else {const int dots=shown<3?shown:3,keep=shown-dots;text(g,left,y,s,k,keep);text(g,left+keep*6*k,y,"...",k,dots);}
+}
 
 // --- Kucuk sekiller ---
 template<class G> void thick(G& g,float x0,float y0,float x1,float y1,int r){
@@ -97,7 +106,7 @@ class Animator {
   Mood shown=NEUTRAL,want=NEUTRAL;
   int16_t cur[2][7]={};                                      // 16 kat olcekli goz olculeri
   int16_t gaze16=0,open16=1600;
-  int autoGaze=0;bool swapping=false,primed=false;
+  int autoGaze=0;uint8_t stepRemainder=0;bool swapping=false,primed=false;
   static constexpr uint32_t CLOSE_MS=90,OPEN_MS=130;
   uint32_t rnd(uint32_t a,uint32_t b){rng=rng*1664525u+1013904223u;return a+(rng>>8)%(b-a);}
   static int field(const Eye& e,int i){const int8_t v[7]={e.w,e.h,e.r,e.y,e.in,e.out,e.low};return v[i];}
@@ -124,8 +133,11 @@ class Animator {
     if(swapping&&now-swapAt>=CLOSE_MS+OPEN_MS)swapping=false;
     if(int32_t(now-blinkAt)>=0){blinkEnd=now+130;blinkAt=now+(rnd(0,6)==0?320:rnd(2400,6200));}
     if(int32_t(now-gazeAt)>=0){autoGaze=int(rnd(0,15))-7;gazeAt=now+rnd(900,3800);}
-    // Kare araligi degisse de hareket ayni hizda kalsin.
-    int n=int((now-last+30)/60);n=n<1?1:n>4?4:n;last=now;
+    // 60 ms'lik animasyon adimlarini gercek gecen zamana gore biriktir.
+    // 30/60/80 ms araliklarinda ayni hiz; uzun duraklama en cok 4 adim.
+    const uint32_t elapsed=now-last;last=now;
+    const uint32_t total=(elapsed>240?240:elapsed)+stepRemainder;
+    const int n=int(total/60);stepRemainder=uint8_t(total%60);
     for(int k=0;k<n;k++){
       for(int i=0;i<7;i++){cur[0][i]=slide(cur[0][i],field(LOOKS[shown].l,i));cur[1][i]=slide(cur[1][i],field(LOOKS[shown].r,i));}
       gaze16=slide(gaze16,op.gaze==127?autoGaze:op.gaze);
@@ -219,7 +231,7 @@ class Animator {
 
 // Ders, soru ve menu ekrani: ustte kucuk gozler, ortada buyuk kelime.
 struct Card{const char* cap="";const char* word="";const char* foot="";uint8_t done=0,total=0;int8_t bar=-1;Mood eyes=NEUTRAL;};
-template<class G> void card(G& g,const Card& c,uint32_t now){
+template<class G> void card(G& g,const Card& c,uint32_t now,bool linked=false){
   const bool blink=now%3100<120,happy=c.eyes==JOY,sad=c.eyes==SADNESS;
   for(int e=0;e<2;e++){
     const int x=e?121:6;
@@ -227,12 +239,12 @@ template<class G> void card(G& g,const Card& c,uint32_t now){
     else if(blink)g.fillRect(x-4,5,9,2,ON);
     else {g.fillRoundRect(x-4,1,9,10,3,ON);if(sad)g.fillTriangle(x-5,0,x+5,0,e?x+5:x-5,6,OFF);}
   }
-  centered(g,64,4,c.cap,1);
-  const int k=textLen(c.word)<=10?2:1;centered(g,64,k==2?24:28,c.word,k);
+  fitCentered(g,12,104,4,c.cap,1);
+  const int k=textLen(c.word)<=10?2:1;fitCentered(g,0,128,k==2?24:28,c.word,k);
   const int bar=c.bar>100?100:c.bar,first=bar>=0?18:64-(c.total-1)*5;   // sure cubugu varsa noktalar soluna dizilir
   for(int i=0;i<c.total;i++){if(i<c.done)g.fillCircle(first+i*10,47,3,ON);else g.drawCircle(first+i*10,47,3,ON);}
   if(bar>=0){const int x=14+c.total*10,w=114-x;g.drawRect(x,45,w,5,ON);g.fillRect(x,45,bar*w/100,5,ON);}
-  if(*c.foot)centered(g,64,55,c.foot,1);
+  if(*c.foot)fitCentered(g,0,linked?114:128,55,c.foot,1);
 }
 
 // --- Uygulama baglantisi ---

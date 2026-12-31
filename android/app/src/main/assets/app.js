@@ -158,8 +158,10 @@
     if(kind==='demo'&&demo&&!demoSaving){demoSaving=true;const my=epoch;try{await saveDemo(my);}catch(_){}finally{demoSaving=false;}}
     else if(kind==='ble'&&syncPhase==='active'){const my=epoch;const v=await queryProfile();if(epoch===my&&syncPhase==='active')remember(v);}
   },1000);
+  const realRobot = () => kind === 'ble' || kind === 'wifi';
   function setStage(s, text) {
-    stage = s; $('pill').className = s; $('pill').lastElementChild.textContent = text || (s === 'on' ? (kind === 'demo' ? 'Sanal Mino' : kind === 'wifi' ? 'Wi-Fi’de bağlı' : 'Bağlı') : 'Bağlı değil');
+    stage = s;
+    if(realRobot()) $('stage').classList.remove('update-cheer','update-excited'); $('pill').className = s; $('pill').lastElementChild.textContent = text || (s === 'on' ? (kind === 'demo' ? 'Sanal Mino' : kind === 'wifi' ? 'Wi-Fi’de bağlı' : 'Bağlı') : 'Bağlı değil');
     $('link').textContent = s === 'on' ? (kind === 'demo' ? 'Sanal Mino’ya bağlı. Gerçek robot yok; ses ve motor çalışmaz.' : 'Mino’ya bağlı (' + (kind === 'wifi' ? 'yerel Wi-Fi' : 'şifreli Bluetooth') + ').') : text || 'Bağlı değil';
     $('hello').hidden = s === 'on'; $('virtual-banner').hidden = !(s === 'on' && kind === 'demo'); $('side').hidden = !(s === 'on' && kind === 'demo'); $('demo-training').hidden = !(s === 'on' && kind === 'demo'); $('bye').disabled = kind === 'demo' || s === 'off';
     document.querySelectorAll('[data-ble]').forEach(b => { b.disabled = kind === 'wifi'; });
@@ -234,6 +236,7 @@
   canvas.addEventListener('pointermove', e => { const [x, y] = spot(e); gesture.move(x, y, now(), head.box ? head.box.w : 200); });
   canvas.addEventListener('pointerup', () => gesture.up(now())); canvas.addEventListener('pointercancel', () => gesture.cancel());
   canvas.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { head.tap(); send('t1'); e.preventDefault(); } });
+  const blank = new Uint8Array(1024);
   const asleep = new Uint8Array(1024); for (const cx of [40, 88]) for (let i = -14; i <= 14; i++) for (let k = 0; k < 3; k++) { const x = cx + i, y = 30 - Math.round(i * i / 24) + k; asleep[(y >> 3) * 128 + x] |= 1 << (y & 7); }   // bagli degilken kapali gozler
   // Local celebration face: never send a fake display frame back to the robot.
   const joy = new Uint8Array(1024);
@@ -242,10 +245,17 @@
   for(let dx=-14;dx<=14;dx++)for(let k=0;k<3;k++)joyPixel(64+dx,48-Math.round(dx*dx/26)+k);
   let last = now(), cheerStart=0;
   (function frame() {
-    const t = now(), s = mirror.state, live = stage === 'on' && s; const joyful=$('stage').classList.contains('update-cheer')||$('stage').classList.contains('update-excited'); head.setScreen(joyful?joy:live?mirror.screen:asleep);
-    head.draw(Math.min(100, t - last), { pan: live ? s.pan : 0, tilt: live ? s.tilt : 0, asleep: !joyful&&(!live || mirror.has(F.SLEEP)), live: joyful||!!live, rear: $('stage').classList.contains('update-cheer')&&(!window.matchMedia||!window.matchMedia('(prefers-reduced-motion: reduce)').matches)&&t-cheerStart>=362&&t-cheerStart<1088, hold: gesture.held(t) }); last = t; requestAnimationFrame(frame);
+    const t = now(), s = mirror.state, live = stage === 'on' && !!s, real=realRobot();
+    // Gercek robotta yerel kutlama gozu veya sahte uyku gozu canli OLED'in yerine gecmez.
+    // Sinyal zayiflarsa son dogrulanmis kare/aci korunur ve karartilir; henuz kare yoksa bos ekran.
+    const retained=real&&!!s&&!!mirror.picId, pose=live||retained?s:null;
+    const cheerful=!real&&$('stage').classList.contains('update-cheer');
+    const joyful=cheerful||(!real&&$('stage').classList.contains('update-excited'));
+    head.setScreen(real?(retained?mirror.screen:blank):joyful?joy:live?mirror.screen:asleep);
+    head.draw(Math.min(100, t - last), { pan: pose ? pose.pan : 0, tilt: pose ? pose.tilt : 0, asleep: !joyful&&(!pose || mirror.has(F.SLEEP)||mirror.has(F.OFF)), live: joyful||live, rear: cheerful&&(!window.matchMedia||!window.matchMedia('(prefers-reduced-motion: reduce)').matches)&&t-cheerStart>=362&&t-cheerStart<1088, hold: gesture.held(t) }); last = t; requestAnimationFrame(frame);
   })();
   window.addEventListener('resize', () => head.resize());
+  if(typeof ResizeObserver!=='undefined') new ResizeObserver(()=>head.resize()).observe(canvas);
 
   // --- Yazilar ---
   const talk = $('talk'); let bubbles = [];
@@ -324,7 +334,7 @@
   };
   $('life-story-stop').onclick=()=>{if(native)native.post({op:'stopStory'});else try{speechSynthesis.cancel();}catch(_){}$('life-speech-status').textContent='Okuma durduruldu.';};
   function refresh() {
-    const s = mirror.state, i = mirror.info; $('caption').textContent = stage === 'on' ? M.caption(mirror, robotName()) : stage === 'wait' ? '' : 'Mino beklemede uyuyor'; $('stage').classList.toggle('night', stage !== 'on' || mirror.has(F.SLEEP) || mirror.has(F.OFF));
+    const s = mirror.state, i = mirror.info; $('caption').textContent = stage === 'on' ? (realRobot()&&!mirror.picId?'Robot ekranı bekleniyor…':M.caption(mirror, robotName())) : stage === 'wait' ? (realRobot()&&mirror.picId?'Son alınan ekran · bağlantı yenileniyor…':'') : 'Mino beklemede uyuyor'; $('stage').classList.toggle('night', stage !== 'on' || mirror.has(F.SLEEP) || mirror.has(F.OFF));
     for (const k of ['food', 'bond', 'energy']) { $('m-' + k).style.width = (s ? s[k] : 0) + '%'; $('v-' + k).textContent = s ? s[k] : '–'; }
     const down = s && (s.flags & (F.SLEEP | F.OFF)); $('bed').textContent = down ? 'Uyandır' : 'Uyut'; $('bed').dataset.cmd = down ? 'wake' : 'sleep';
     const gameState = stage === 'on' && s ? s.game : 0;
@@ -389,7 +399,7 @@
   const progress=(n,show=true)=>{const p=$('update-progress');p.hidden=!show;if(n===null)p.removeAttribute('value');else p.value=n;};
   function motion(type){
     clearTimeout(cheerTimer);const el=$('stage');el.classList.remove('update-excited','update-cheer');void el.offsetWidth;
-    if(type){el.classList.add(type==='cheer'?'update-cheer':'update-excited');if(type==='cheer'){cheerStart=now();cheerTimer=setTimeout(()=>el.classList.remove('update-cheer'),1550);}}
+    if(type&&!realRobot()){el.classList.add(type==='cheer'?'update-cheer':'update-excited');if(type==='cheer'){cheerStart=now();cheerTimer=setTimeout(()=>el.classList.remove('update-cheer'),1550);}}
   }
   function notifyRelease(r){
     $('update-alert').hidden=false;$('update-alert-text').textContent='Yeni sürüm: '+r.tag+(r.prerelease?' · Test':'');

@@ -25,6 +25,46 @@ int main(){
     Bytes all;int next=0;for(auto& b:p.got){CHECK(int(b.size())<=(packet<20?20:packet>120?120:packet));if(b[0]!='P')continue;CHECK(b[2]==next);next++;all.insert(all.end(),b.begin()+HEAD,b.end());if(b[2]+1==b[3])break;}
     CHECK(unpack(all.data(),int(all.size()),u)&&!memcmp(s,u,SCREEN)&&count(p,'E')==1&&count(p,'I')>=1&&count(p,'S')>=5);
   }
+  // Iki tasiyici bagimsiz: BLE eski donuk kareyi aktarirken Wi-Fi yeni kareyi alir.
+  // Eski firmware yeni yakalamayi engelliyor, poll() ise BLE aktarimini iptal ediyordu.
+  {
+    Sender a;Phone ble,wifi;uint8_t first[SCREEN],latest[SCREEN];
+    for(int i=0;i<SCREEN;i++){first[i]=uint8_t(i);latest[i]=uint8_t(i^0xA5);}
+    a.capture(0,first);const uint8_t oldId=a.pictureId();
+    a.pump(0,20,[&](const uint8_t* b,int n){return ble(b,n);});
+    CHECK(count(ble,'P')>0);
+    a.capture(100,latest);const uint8_t newId=a.pictureId();CHECK(oldId!=newId);
+    a.poll(-1,0,[&](const uint8_t* b,int n){return wifi(b,n);});
+    CHECK(count(wifi,'P')==1);
+    for(const auto& b:wifi.got){
+      if(b[0]=='S')CHECK(b[16]==newId);
+      if(b[0]=='P')CHECK(b[1]==newId&&b[2]==0&&b[3]==1&&unpack(b.data()+HEAD,int(b.size())-HEAD,u)&&!memcmp(u,latest,SCREEN));
+    }
+    for(uint32_t now=110;now<1000;now+=10)a.pump(now,20,[&](const uint8_t* b,int n){return ble(b,n);});
+    Bytes all;int completed=0,next=0;
+    for(const auto& b:ble.got)if(b[0]=='P'){
+      CHECK(b[2]==next&&b[1]==(completed==0?oldId:newId));
+      all.insert(all.end(),b.begin()+HEAD,b.end());next++;
+      if(b[2]+1==b[3]){
+        CHECK(unpack(all.data(),int(all.size()),u)&&check(u,SCREEN)==b[4]&&!memcmp(u,completed==0?first:latest,SCREEN));
+        completed++;next=0;all.clear();
+      }
+    }
+    CHECK(completed==2&&all.empty());
+  }
+  // MTU ortada degisirse ayni kare yeni parca sayisiyla bastan baslar; tekrar istenebilir.
+  {
+    Sender a;Phone p;for(int i=0;i<SCREEN;i++)s[i]=uint8_t(i);
+    a.capture(1,s);const uint8_t id=a.pictureId();
+    a.pump(1,20,[&](const uint8_t* b,int n){return p(b,n);});CHECK(count(p,'P')>0);p.got.clear();
+    for(uint32_t now=20;now<400;now+=20)a.pump(now,120,[&](const uint8_t* b,int n){return p(b,n);});
+    Bytes all;int next=0,parts=0;
+    for(const auto& b:p.got)if(b[0]=='P'){if(next==0)parts=b[3];CHECK(b[1]==id&&b[2]==next&&b[3]==parts&&b.size()<=120);all.insert(all.end(),b.begin()+HEAD,b.end());next++;}
+    CHECK(next==parts&&unpack(all.data(),int(all.size()),u)&&!memcmp(u,s,SCREEN));
+    a.again();p.got.clear();a.pump(500,61,[&](const uint8_t* b,int n){return p(b,n);});
+    for(const auto& b:p.got)if(b[0]=='P'){CHECK(b[1]==id&&b[2]==0);break;}
+    CHECK(count(p,'P')>0);
+  }
   // Olay halkasi: numara sirali, en eski 16'dan onceki dusurulur, istenen yerden yinelenir
   {Sender a;Phone p;for(int i=0;i<300;i++){a.event(E_ACTION,i%12,i&255);}CHECK(a.eventSeq()==(300&255));
    for(int i=0;i<20;i++)a.pump(1000+i,120,[&](const uint8_t* b,int n){return p(b,n);});
@@ -46,5 +86,5 @@ int main(){
     l.seen(t0+2500);CHECK(l.tick(t0+11499)==Link::SAME&&l.on());CHECK(l.tick(t0+11500)==Link::LOST&&!l.on());
     CHECK(l.open(t0+20000)==Link::JOINED);l.dropped(t0+20100);CHECK(l.fading());l.seen(t0+21000);CHECK(l.open(t0+23000)==Link::SAME&&!l.fading());l.dropped(t0+24000);CHECK(l.tick(t0+27999)==Link::SAME&&l.tick(t0+28000)==Link::LOST);
     CHECK(l.open(t0+30000)==Link::JOINED&&l.close()==Link::LEFT&&l.tick(t0+90000)==Link::SAME);}
-  std::printf("GECTI canli yayin: 4000 goruntu sikistirma (en uzun %d bayt), 5 paket boyu, olay halkasi, oturum saati\n",longest);
+  std::printf("GECTI canli yayin: 4000 goruntu sikistirma (en uzun %d bayt), 5 paket boyu, eszamanli BLE/Wi-Fi ve MTU gecisi, olay halkasi, oturum saati\n",longest);
 }

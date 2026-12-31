@@ -5,7 +5,7 @@
   if (typeof module === 'object' && module.exports) module.exports = make(); else root.Mino = make();
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
-  const PIC = 1024, RING = 16;
+  const PIC = 1024, RING = 16, PACKED_MAX = PIC + PIC / 128 + 8, PIC_HEAD = 5, MAX_PARTS = Math.ceil(PACKED_MAX / 15);
   const F = { SLEEP: 1, OFF: 2, SPEAK: 4, HEAR: 8, MUTE: 16, STANDBY: 32, NECK: 64, LINK: 128 };
   const A = { FREE: 0, HELLO: 1, BYE: 2, DANCE: 3, LESSON: 4, ASK: 5, MENU: 6, TOUR: 7, TEACH: 8, WEATHER: 9 };
   const E = { NONE: 0, HEARD: 1, UNSURE: 2, UNKNOWN: 3, QUIET: 4, LOUD: 5, SAY: 6, ACTION: 7, TOUCH: 8, LEARNED: 9, REPEAT: 10, QUIZ: 11, LESSON: 12,
@@ -114,7 +114,10 @@
     }
     return o === PIC ? out : null;
   }
-  function fromHex(s) { const n = s.length >> 1, b = new Uint8Array(n); for (let i = 0; i < n; i++) b[i] = parseInt(s.substr(i * 2, 2), 16); return b; }
+  function fromHex(s) {
+    if (typeof s !== 'string' || s.length % 2 || s.length > 2 * (PIC_HEAD + PACKED_MAX) || /[^0-9a-f]/i.test(s)) return new Uint8Array(0);
+    const n = s.length >> 1, b = new Uint8Array(n); for (let i = 0; i < n; i++) b[i] = parseInt(s.substr(i * 2, 2), 16); return b;
+  }
   const s8 = v => v > 127 ? v - 256 : v;
   function lit(screen, x, y) { return (screen[(y >> 3) * 128 + x] >> (y & 7)) & 1; }
 
@@ -123,7 +126,7 @@
     constructor() { this.onEvent = null; this.onPicture = null; this.reset(); }
     reset() {
       this.state = null; this.info = null; this.screen = new Uint8Array(PIC); this.picId = 0; this.picTry = null;
-      this.last = null; this.stateAt = 0; this.moveAt = 0; this.gap = false; this.torn = false; this.bad = 0; this.packets = 0;
+      this.last = null; this.stateAt = 0; this.moveAt = 0; this.picMoveAt = 0; this.gap = false; this.torn = false; this.bad = 0; this.packets = 0;
     }
     feed(b, now) {
       this.packets++;
@@ -161,18 +164,27 @@
     }
     takePart(b, now) {
       const id = b[1], part = b[2], parts = b[3];
-      if (b.length < 6) { this.bad++; return ''; }
-      if (part === 0) this.picTry = { id: id, next: 0, parts: parts, check: b[4], data: [] };
+      const reject = malformed => { if (malformed) this.bad++; this.picTry = null; this.torn = true; return ''; };
+      // Parca basligi ve PackBits'in ust siniri: kusurlu baslik bellek sisiremez.
+      if (b.length <= PIC_HEAD || b.length > PIC_HEAD + PACKED_MAX || !id || !parts || parts > MAX_PARTS || part >= parts || (parts > 1 && b.length > 120)) return reject(true);
+      // MTU degisimi veya pic istegi ayni kimlikle yeni bir parca-0 baslatabilir.
+      if (part === 0) { this.picTry = { id, next: 0, parts, check: b[4], data: [] }; this.torn = false; }
       const p = this.picTry;
-      if (!p || p.id !== id || p.next !== part || p.parts !== parts) { this.picTry = null; this.torn = true; return ''; }
-      for (let i = 5; i < b.length; i++) p.data.push(b[i]);
-      p.next++; this.moveAt = now;
+      if (!p || p.id !== id) return reject(false);
+      if (p.parts !== parts || p.check !== b[4]) return reject(true);
+      if (part < p.next) return ''; // yinelenen parca ilerleme sayilmaz
+      if (part !== p.next) return reject(false);
+      if (p.data.length + b.length - PIC_HEAD > PACKED_MAX) return reject(true);
+      for (let i = PIC_HEAD; i < b.length; i++) p.data.push(b[i]);
+      p.next++; this.picMoveAt = now;
       if (p.next < parts) return '';
       this.picTry = null;
       const s = unpack(p.data);
-      if (!s || check(s, PIC) !== p.check) { this.bad++; this.torn = true; return ''; }
-      this.screen = s; this.picId = id; this.torn = false;
-      if (this.onPicture) this.onPicture(s);
+      if (!s || check(s, PIC) !== p.check) return reject(true);
+      // Son tam ve dogrulanmis kare asla yarim/bozuk kareyle degistirilmez.
+      const changed = !this.picId || !s.every((v, i) => v === this.screen[i]);
+      this.picId = id; this.torn = false;
+      if (changed) { this.screen = s; if (this.onPicture) this.onPicture(s); }
       return 'P';
     }
     has(flag) { return !!(this.state && this.state.flags & flag); }
@@ -186,7 +198,7 @@
     clear() { this.queue.length = 0; this.busy = null; this.busyAt = 0; this.sentAt = -1e9; this.askAt = -1e9; this.linkAt = -1e9; this.openAt = 0; this.weak = false; this.dead = false; this.lostSince = 0; this.failed = 0; }
     open(now, fresh) {
       this.clear(); if (fresh) this.mirror.reset();
-      this.mirror.picTry = null; this.mirror.torn = false; this.mirror.stateAt = 0; this.openAt = now; this.on = true;
+      this.mirror.picTry = null; this.mirror.torn = false; this.mirror.picMoveAt = now; this.mirror.stateAt = 0; this.openAt = now; this.on = true;
       this.push('link', true); this.linkAt = now; this.flush(now);
     }
     close() { this.on = false; this.clear(); }
@@ -215,12 +227,16 @@
       if ((!m.stateAt || this.weak || !m.has(F.LINK)) && now - this.linkAt > 2000) { this.linkAt = now; this.push('link', true); }
       else if (s && m.stateAt) {
         const behind = m.last === null ? 0 : (s.head - m.last) & 255;
-        const missing = m.gap || (behind > 0 && behind <= RING) || m.torn || (!!s.pic && s.pic !== m.picId);
-        if (!missing) this.lostSince = 0; else if (!this.lostSince) this.lostSince = now;
-        const quiet = now - Math.max(m.moveAt, this.lostSince) > 400;                       // yolda olani bekle
-        if (missing && now - this.askAt > ASK_MS && (m.gap || m.torn || quiet)) {
-          this.askAt = now;
-          if (m.last !== null && (m.gap || behind > 0)) this.push('evt ' + m.last, true); else this.push('pic', true);
+        const eventMissing = m.gap || (behind > 0 && behind <= RING);
+        const pictureMissing = m.torn || !!m.picTry || (!!s.pic && s.pic !== m.picId);
+        // Ekran parcalari ile olaylarin ilerlemesi ayri zamanlanir; surekli olay
+        // trafigi kayip ekrani gizlemez, yavas ama ilerleyen BLE karesi de kesilmez.
+        if (!eventMissing && !pictureMissing) this.lostSince = 0; else if (!this.lostSince) this.lostSince = now;
+        const eventQuiet = now - Math.max(m.moveAt, this.lostSince) > 400;
+        const pictureQuiet = now - Math.max(m.picMoveAt, this.lostSince) > 400;
+        if (now - this.askAt > ASK_MS) {
+          if (eventMissing && m.last !== null && (m.gap || eventQuiet)) { this.askAt = now; this.push('evt ' + m.last, true); }
+          else if (pictureMissing && pictureQuiet) { this.askAt = now; this.push('pic', true); }
         }
       }
       if (now - this.sentAt > PING_MS) this.push('ping');

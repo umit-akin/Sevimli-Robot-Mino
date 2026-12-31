@@ -31,11 +31,22 @@ class Sender {
   uint8_t ring[RING][EVENT_LEN]={},head=0,sent=0;
   uint8_t last[STATE_LEN]={},seq=0;uint32_t stateAt=0;bool stateDue=true;
   uint8_t info[INFO_LEN]={};bool infoDue=true;uint32_t infoAt=0;
-  uint8_t screen[SCREEN]={},packed[PACKED]={},picId=0,picDone=0,picCheck=0;int packedLen=0,offset=-1;uint8_t part=0,parts=0;uint32_t picAt=0;bool any=false;
+  // En yeni OLED karesi ile BLE'nin devam eden karesi birbirinden bagimsiz.
+  // Wi-Fi yoklamasi BLE parcalarini iptal etmez; yavas BLE hattinda arada kalan kareler kuyruga girmez.
+  uint8_t screen[SCREEN]={},packed[PACKED]={},txPacked[PACKED]={};
+  uint8_t picId=0,picDone=0,picCheck=0,txId=0,txCheck=0,part=0,parts=0;
+  int packedLen=0,txLen=0,offset=-1,txRoom=0;
+  uint32_t picAt=0,generation=0,txGeneration=0,doneGeneration=0;
+  bool any=false,retryPicture=false;
+  void startPicture(int room){
+    txGeneration=generation;txId=picId;txCheck=picCheck;txLen=packedLen;
+    memcpy(txPacked,packed,packedLen);offset=0;part=0;txRoom=room;
+    parts=uint8_t((txLen+room-1)/room);retryPicture=false;
+  }
   State now_;                                                  // son bildirilen hal
-  void build(uint8_t* b)const{
+  void build(uint8_t* b,uint8_t picture)const{
     const State& s=now_;b[0]='S';b[1]=seq;b[2]=s.mood;b[3]=uint8_t(s.pan);b[4]=uint8_t(s.tilt);b[5]=s.flags;b[6]=s.activity;b[7]=s.detail;b[8]=s.label;
-    b[9]=s.food;b[10]=s.bond;b[11]=s.energy;b[12]=s.game;b[13]=uint8_t(s.wins);b[14]=uint8_t(s.wins>>8);b[15]=s.level;b[16]=picDone;b[17]=head;b[18]=s.growth;b[19]=check(b,19);
+    b[9]=s.food;b[10]=s.bond;b[11]=s.energy;b[12]=s.game;b[13]=uint8_t(s.wins);b[14]=uint8_t(s.wins>>8);b[15]=s.level;b[16]=picture;b[17]=head;b[18]=s.growth;b[19]=check(b,19);
   }
   static uint8_t behind(uint8_t from,uint8_t to){return uint8_t(to-from);}
  public:
@@ -53,13 +64,15 @@ class Sender {
     uint8_t b[INFO_LEN];b[0]='I';memcpy(b+1,counts,16);b[17]=uint8_t(level|favourite<<4);b[18]=uint8_t(lessons>255?255:lessons);b[19]=uint8_t(accuracy);
     if(memcmp(b,info,INFO_LEN)){memcpy(info,b,INFO_LEN);infoDue=true;}
   }
-  // Yeni ekran goruntusunu al. Bir goruntu bitmeden digerine gecilmez; arada kalan kareler atlanir.
+  // En yeni ekrani en cok 10 Hz al. BLE once basladigi kareyi tamamlar,
+  // sonra dogrudan en yeni kareye gecer; Wi-Fi her zaman en yeni tam kareyi gorur.
   void capture(uint32_t now,const uint8_t* buf){
-    if(offset>=0||(any&&(now-picAt<PIC_MS||!memcmp(screen,buf,SCREEN))))return;
-    any=true;picAt=now;memcpy(screen,buf,SCREEN);packedLen=pack(screen,SCREEN,packed);picCheck=check(screen,SCREEN);picId++;if(!picId)picId=1;offset=0;part=0;parts=0;
+    if(any&&(now-picAt<PIC_MS||!memcmp(screen,buf,SCREEN)))return;
+    any=true;picAt=now;memcpy(screen,buf,SCREEN);packedLen=pack(screen,SCREEN,packed);picCheck=check(screen,SCREEN);
+    picId++;if(!picId)picId=1;generation++;
   }
   void resync(){sent=head;stateDue=infoDue=true;again();}              // yeni oturum: eski olaylar degil, su anki hal
-  void again(){if(any){offset=0;part=0;parts=0;}}                      // goruntuyu bastan yolla
+  void again(){if(any){offset=-1;retryPicture=true;}}                  // bir sonraki turda en yeni kareyi bastan yolla
   void replay(uint8_t after){const uint8_t n=behind(after,head);sent=n<=RING?after:uint8_t(head-RING);}     // uygulama "bunu almadim" dedi
   // BLE: send(veri, uzunluk) false donerse tampon dolu demektir; kalan sonraki turda gider. Sira hic bozulmaz.
   // Tur basina en cok BURST paket: radyonun ortak bellegi bitmesin, gelen komutlara da yer kalsin.
@@ -67,29 +80,35 @@ class Sender {
     int burst=BURST;auto send=[&](const uint8_t* p,int n){return burst-->0&&raw(p,n);};
     packet=packet<MIN_PACKET?MIN_PACKET:packet>MAX_PACKET?MAX_PACKET:packet;
     while(sent!=head){const uint8_t* e=ring[uint8_t(sent+1)%RING];if(e[0]&&e[1]==uint8_t(sent+1)&&!send(e,EVENT_LEN))return;sent++;}
-    uint8_t b[MAX_PACKET];build(b);
+    uint8_t b[MAX_PACKET];build(b,picDone);
     const bool changed=memcmp(b+2,last+2,STATE_LEN-3)!=0;
     if(stateDue||now-stateAt>=BEAT_MS||(changed&&now-stateAt>=STATE_MS)){
       b[1]=uint8_t(seq+1);b[19]=check(b,19);if(!send(b,STATE_LEN))return;
       seq++;memcpy(last,b,STATE_LEN);stateAt=now;stateDue=false;
     }
     if(info[0]&&(infoDue||now-infoAt>=INFO_MS)){if(!send(info,INFO_LEN))return;infoDue=false;infoAt=now;}   // yinelenir: kaybolursa telefon istemeden gelsin
+    if(!any)return;
+    const int room=packet-HEAD;
+    if(offset<0&&(retryPicture||doneGeneration!=generation))startPicture(room);
     if(offset<0)return;
-    const int room=packet-HEAD;if(!parts)parts=uint8_t((packedLen+room-1)/room);
-    while(offset<packedLen){
-      const int n=packedLen-offset<room?packedLen-offset:room;b[0]='P';b[1]=picId;b[2]=part;b[3]=parts;b[4]=picCheck;memcpy(b+HEAD,packed+offset,n);
+    // MTU degisirse onceki parca sayisi artik gecerli degil. Ayni donuk kareyi
+    // yeni parca boyuyla bastan gonder, yoksa alici eksik/fazla parca bekler.
+    if(room!=txRoom){offset=0;part=0;txRoom=room;parts=uint8_t((txLen+room-1)/room);}
+    while(offset<txLen){
+      const int n=txLen-offset<room?txLen-offset:room;b[0]='P';b[1]=txId;b[2]=part;b[3]=parts;b[4]=txCheck;memcpy(b+HEAD,txPacked+offset,n);
       if(!send(b,HEAD+n))return;
       offset+=n;part++;
     }
-    offset=-1;picDone=picId;
+    offset=-1;picDone=txId;doneGeneration=txGeneration;
   }
   // Wi-Fi: telefon sorar, eksigi ne ise hepsi tek yanitta gider.
   // haveEvent -1: telefon daha hic olay almadi; yalniz bu oturumun olaylari gider.
   template<class F> void poll(int haveEvent,uint8_t havePic,F send){
     uint8_t n=behind(haveEvent<0?sent:uint8_t(haveEvent),head);if(n>RING)n=RING;
     for(uint8_t i=uint8_t(head-n);i!=head;i++){const uint8_t* e=ring[uint8_t(i+1)%RING];if(e[0]&&e[1]==uint8_t(i+1))send(e,EVENT_LEN);}
-    if(any){picDone=picId;offset=-1;}
-    uint8_t b[HEAD+PACKED];seq++;build(b);send(b,STATE_LEN);if(info[0])send(info,INFO_LEN);
+    // Wi-Fi yanitinda bildirilen kimlik bu yanitta sunulan guncel kareye aittir.
+    // BLE'nin picDone/offset/parts degerleri degistirilmez.
+    uint8_t b[HEAD+PACKED];seq++;build(b,any?picId:0);send(b,STATE_LEN);if(info[0])send(info,INFO_LEN);
     if(any&&havePic!=picId){b[0]='P';b[1]=picId;b[2]=0;b[3]=1;b[4]=picCheck;memcpy(b+HEAD,packed,packedLen);send(b,HEAD+packedLen);}
   }
 };

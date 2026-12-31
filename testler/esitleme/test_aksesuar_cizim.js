@@ -24,3 +24,8 @@ for(const [label,acc] of combos){
  n++;
 }
 fs.writeFileSync(path.join(output,'Mino-aksesuar-onizleme.png'),board.toBuffer('image/png'));
+
+// Eski/bozuk durum paketi grafik perspektifini negatif hale getirmesin.
+const raw=createCanvas(300,260);raw.clientWidth=300;raw.clientHeight=260;const safeHead=new Head(raw);
+for(const pose of [{pan:127,tilt:-128},{pan:NaN,tilt:Infinity},{pan:25,tilt:10}]){for(let i=0;i<12;i++)safeHead.draw(100,{...pose,asleep:false,live:true,hold:0});assert(Math.abs(safeHead.pan)<=45&&Math.abs(safeHead.tilt)<=25);assert(Number.isFinite(safeHead.box.x)&&Number.isFinite(safeHead.box.y));}
+console.log('GECTI grafik: bozuk veya sinir disi pozda perspektif guvenli');

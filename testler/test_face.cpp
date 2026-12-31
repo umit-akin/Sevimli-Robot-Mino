@@ -54,5 +54,21 @@ int main(){
   Expr::text(o,0,0,"\xC5",1);                                 // yarim UTF-8 okumayi tasirmaz
   Expr::Card c;c.cap="BUNU MU DEDİN?";c.word="NASILSIN";c.foot="1:EVET 2:HAYIR";c.bar=127;o.clearDisplay();o.outside=0;Expr::card(o,c,500);CHECK(o.outside==0&&o.lit()>300);
   for(int n=1;n<=6;n++)for(int bar:{-1,0,100}){c.total=uint8_t(n);c.done=1;c.bar=int8_t(bar);o.clearDisplay();o.outside=0;Expr::card(o,c,500);CHECK(o.outside==0&&o.lit(14,44,115,51)>=12);}   // ders noktalari ve sure cubugu
+  // Animasyonun gecen zamani kare sayisina bagli olmamali (30/60/80/120 ms ve millis tasmasi).
+  for(uint32_t base:{100u,0xFFFFFF80u}){
+    Oled reference;Expr::Opts start;start.gaze=0;start.open=100;
+    for(uint32_t interval:{60u,30u,80u,120u}){
+      Expr::Animator timed;timed.step(base,NEUTRAL,start);
+      Expr::Opts target;target.gaze=9;target.open=0;
+      for(uint32_t elapsed=interval;elapsed<=240;elapsed+=interval)timed.step(base+elapsed,NEUTRAL,target);
+      Oled actual;timed.render(actual,base+240,target);
+      if(interval==60)reference=actual;else CHECK(actual.diff(reference)==0);
+    }
+  }
+  // Uzun Turkce yazi, baslik gozleri ve baglanti simgesinin alanini ezmez.
+  c.cap="ÇOK UZUN TÜRKÇE BAŞLIK";c.word="ĞÜŞİÖÇ ĞÜŞİÖÇ ĞÜŞİÖÇ ĞÜŞİÖÇ";c.foot="UZUN TÜRKÇE AÇIKLAMA DEVAM EDER";c.total=0;c.bar=-1;
+  o.clearDisplay();o.outside=0;Expr::card(o,c,500,true);
+  CHECK(o.outside==0&&o.lit(114,53,128,64)==0&&o.lit(0,53,114,64)>10);
+  Expr::linkIcon(o,500);CHECK(o.lit(114,53,128,64)>0);
   std::printf("GECTI yuz: %d ifade (en benzer ikisi %d piksel farkli), acilista goz kirpma, vedada el %.0f piksel sallaniyor (%d donus)\n",MOODS,closest,hi-lo,turns);
 }

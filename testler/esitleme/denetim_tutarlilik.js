@@ -45,7 +45,7 @@ async function audit(kind, score) {
   for (let i = 0; i < 6; i++) { w.session.command('t1', w.now); await run(330); } ok('ust uste vurunca sersemler', await both('sersem', 1500)); await calm();
 
   // Gercek basa dokunma uygulamada gorunur
-  n = w.events.length; await tap(1); ok('gercek dokunus uygulamada', saw(n, E.TOUCH, 1, 0) || await until(() => saw(n, E.TOUCH, 1, 0), 500)); ok('ayni sevinc', w.mirror.state.mood === MOOD.mutlu); await calm();
+  n = w.events.length; await tap(1); ok('gercek dokunus uygulamada', saw(n, E.TOUCH, 1, 0) || await until(() => saw(n, E.TOUCH, 1, 0), 500)); ok('ayni sevinc (gercek kare gecisi)', await both('mutlu', 900)); await calm();
   n = w.events.length; await tap(2); if (process.env.AYRINTI) console.log(w.events.slice(n - 3).map(e => [e.type, e.label, e.a, e.at].join('/')).join(' '));
   ok('gercek cift dokunus', await until(() => saw(n, E.TOUCH, 2, 0), 500)); ok('ayni ask', await both('asik', 500)); await calm();
 
