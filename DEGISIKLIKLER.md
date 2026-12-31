@@ -1,5 +1,13 @@
 # Değişiklikler
 
+## v0.9.6 — İmzalı OTA güncellemeleri
+- Gerçek robot için ayrı, GitHub tabanlı donanım eşleşmeli OTA; imza ve SHA-256 doğrulaması, eski sürümü yazmama.
+- OLED menüsünde bir dokunuş HAYIR (3 saniye bekleme), iki dokunuş EVET. Reddetme, bir sonraki fiziksel yeniden başlatmaya kadar sürer.
+- Android için kalıcı APK imza parmak izi; robot için sabit P-256 doğrulama anahtarı; yayın iş akışı sırlar eksikse durur.
+- Yayın varlıkları yalnız APK ve donanım profiline ait .mino güncelleme dosyaları. Kaynaklar ana dalda tutulur.
+- OTA kurulumu sırasında servo, titreşim ve ses durur, gelişim kaydedilir; imzalı cihaz imajı ayrı uygulama bölümünde doğrulanır.
+- [OTA rehberi](belgeler/OTA.md).
+
 ## v0.9.5 — Kimliğe bağlı fiziksel eşleştirme
 - 5–8 saniye basıp bırakma, 30 saniyelik rastgele kod, 120 saniyelik pencere; 8 saniye kapanış.
 - Tek yetkili telefon, eFuse kimliği, 256 bit anahtar, HMAC-SHA256 karşılıklı doğrulama ve Android Keystore saklama.

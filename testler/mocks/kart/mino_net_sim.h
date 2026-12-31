@@ -106,6 +106,17 @@ class MinoNetwork {
     c.viaBle=bleSrc;memcpy(c.text,s,n);return xQueueSend(q,&c,0)==pdTRUE;
   }
  public:
+  bool otaBusy()const{return false;}
+  bool otaWaiting()const{return false;}
+  bool otaAppApproval(){return false;}
+  bool otaInstalling()const{return false;}
+  bool otaCommitted()const{return false;}
+  bool otaDeclined()const{return false;}
+  uint32_t otaVersion()const{return 0;}
+  void otaDecline(){}
+  uint8_t otaPercent()const{return 0;}
+  void otaApprove(bool){}
+  void otaTick(uint32_t){}
   bool requestAI(const char*,unsigned){return false;}
   bool aiAction(char*,size_t){return false;}
   void requestFirmwareCheck(){}

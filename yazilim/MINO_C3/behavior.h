@@ -87,6 +87,7 @@ class Motion {
     active=STILL;panTarget=tiltTarget=0;settled=millis()+350;noiseUntil=millis()+Config::QUIET_MS;
     cancelBuzz();
   }
+  void suspend(){stop();release();}
   bool center(){
     if(!ready())return false;
     stop();

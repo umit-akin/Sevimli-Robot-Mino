@@ -27,6 +27,7 @@ public class MainActivity extends Activity implements BleLink.Listener {
     private WebView web;
     private BleLink ble;
     private UpdateDownload updates;
+    private FirmwareUpdate firmware;
     private TextToSpeech tts;
     private boolean ttsReady;
     private String pendingStory="";
@@ -40,6 +41,7 @@ public class MainActivity extends Activity implements BleLink.Listener {
         super.onCreate(b);
         ble = new BleLink(this, this);
         updates = new UpdateDownload(this,(id,state,percent,message)->{JSONObject o=msg("update");put(o,"id",id);put(o,"s",state);if(percent>=0)put(o,"percent",percent);put(o,"msg",message);tell(o);});
+        firmware=new FirmwareUpdate(this,ble,(state,percent,message,info)->{JSONObject o=msg("firmware");put(o,"s",state);put(o,"msg",message);if(percent>=0)put(o,"percent",percent);if(info!=null){put(o,"version",info.version);put(o,"profile",info.profile);put(o,"capacity",info.capacity);put(o,"phase",info.phase);}tell(o);});
         web = new WebView(this);
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true); s.setAllowFileAccess(false); s.setAllowContentAccess(false); s.setBlockNetworkLoads(true); s.setTextZoom(100);
@@ -73,20 +75,25 @@ public class MainActivity extends Activity implements BleLink.Listener {
         switch (m.optString("op")) {
             case "hello": loaded = true; if (insets != null) tell(insets); break;
             case "connect": pendingId=m.optString("robotId");pendingCode=m.optString("code");wantBluetooth=true;if(allowed())startBluetooth();break;
-            case "write": ble.write(m.optInt("id"), m.optString("text")); break;
+            case "write": if(firmware.flashing()){written(m.optInt("id"),false,-8);break;} ble.write(m.optInt("id"), m.optString("text")); break;
             case "read": ble.read(); break;
             case "profile": ble.readProfile(m.optInt("id",-1));break;
             case "session": break; // eski HTTP kumanda kapali
-            case "drop": wantBluetooth=false;ble.close();break;
-            case "close": wantBluetooth=false;goodbye();break;
+            case "drop": firmware.cancel();wantBluetooth=false;ble.close();break;
+            case "close": firmware.cancel();wantBluetooth=false;goodbye();break;
             case "http": request(m); break;
-            case "updateDownload": updates.start(m.optInt("id"),m.optString("url"),m.optLong("size"),m.optString("digest"));break;
+            case "firmwareCheck": firmware.check();break;
+            case "firmwareDownload": firmware.offer(m.optString("url"),m.optLong("size"),m.optString("digest"));break;
+            case "firmwareInstall": firmware.install();break;
+            case "firmwareDecision": firmware.decision(m.optBoolean("yes"));break;
+            case "firmwareCancel": firmware.cancel();break;
+            case "updateDownload": if(firmware.busy())break;updates.start(m.optInt("id"),m.optString("url"),m.optLong("size"),m.optString("digest"));break;
             case "updateInstall": updates.install(m.optInt("id"));break;
             case "updateRelease": updates.openRelease(m.optString("tag"));break;
             case "readStory": readStory(m.optString("text"));break;
             case "stopStory": stopStory();break;
             case "save": String data=m.optString("data","{}");if(data.length()<=32768)getSharedPreferences("mino",MODE_PRIVATE).edit().putString("data",data).apply();break;
-            case "awake": if (m.optBoolean("on")) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); break;
+            case "awake": if(firmware.flashing())break; if (m.optBoolean("on")) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); break;
             case "buzz": web.performHapticFeedback(m.optInt("ms") > 30 ? HapticFeedbackConstants.LONG_PRESS : HapticFeedbackConstants.VIRTUAL_KEY); break;
             default: break;
         }
@@ -130,7 +137,7 @@ public class MainActivity extends Activity implements BleLink.Listener {
     private void stopStory(){pendingStory="";if(tts!=null)tts.stop();}
 
     // --- Bluetooth'tan gelenler ---
-    @Override public void state(String s, String text) { JSONObject o = msg("ble"); put(o, "s", s); put(o, "msg", text); tell(o); }
+    @Override public void state(String s, String text) { if("closed".equals(s)||"error".equals(s))firmware.disconnected(); JSONObject o = msg("ble"); put(o, "s", s); put(o, "msg", text); tell(o); }
     @Override public void ready(int mtu) { JSONObject o = msg("ble"); put(o, "s", "ready"); put(o, "mtu", mtu); tell(o); }
     @Override public void written(int id, boolean ok, int code) { JSONObject o = msg("ack"); put(o, "id", id); put(o, "ok", ok); put(o, "code", code); tell(o); }
     @Override public void read(boolean ok, String text) { JSONObject o = msg("read"); put(o, "ok", ok); put(o, "text", text); tell(o); }
@@ -158,11 +165,11 @@ public class MainActivity extends Activity implements BleLink.Listener {
     @Override protected void onStop() {
         // Android's own BLE passkey dialog may temporarily cover the Activity.
         if(ble.pairingInProgress()||(wantBluetooth&&!granted())){super.onStop();return;}
-        stopStory();wantBluetooth=false;JSONObject o=msg("life");put(o,"s","stop");tell(o);goodbye();askedAgain=true;super.onStop();
+        if(firmware!=null&&firmware.flashing())firmware.cancel();stopStory();wantBluetooth=false;JSONObject o=msg("life");put(o,"s","stop");tell(o);goodbye();askedAgain=true;super.onStop();
     }
     @Override protected void onStart() { super.onStart(); if (askedAgain) { askedAgain = false; JSONObject o = msg("life"); put(o, "s", "start"); tell(o); } }
     @Override protected void onDestroy() {
-        loaded = false; stopStory(); if(tts!=null){tts.shutdown();tts=null;}ttsReady=false; if(updates!=null)updates.close(); main.postDelayed(() -> { ble.destroy(); net.shutdown(); }, 900);          // veda paketine zaman tani
+        loaded = false; stopStory(); if(tts!=null){tts.shutdown();tts=null;}ttsReady=false; if(updates!=null)updates.close();if(firmware!=null)firmware.close(); main.postDelayed(() -> { ble.destroy(); net.shutdown(); }, 900);          // veda paketine zaman tani
         WebView w = web; web = null; if (w != null) { w.removeJavascriptInterface("MinoNative"); w.destroy(); } super.onDestroy();
     }
 

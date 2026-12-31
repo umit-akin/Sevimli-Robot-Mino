@@ -1,0 +1,285 @@
+name: Mino OTA - test, derleme ve yayın
+on:
+  push:
+    branches: [test/v0.9.6-ota]
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: "Kalıcı imzalı güncelleme dosyalarını GitHub Releases’e yayınla (yalnız main)"
+        required: true
+        type: boolean
+        default: false
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash
+jobs:
+  denetim:
+    needs: apk
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: apk
+          path: cikti
+      - name: Derlenmiş APK içeriği ile kaynak eşitliği
+        run: |
+          mkdir -p rapor apk-acik
+          (cd cikti && sha256sum -c SHA256.txt)
+          unzip -q cikti/Mino-Apk-Android-v*.apk 'assets/*' -d apk-acik
+          for f in android/app/src/main/assets/*; do
+            if [ "$(basename "$f")" != sanal_mino.js ]; then cmp "$f" "apk-acik/assets/$(basename "$f")"; fi
+          done
+          cmp cikti/sanal_mino.js apk-acik/assets/sanal_mino.js
+          cp apk-acik/assets/* android/app/src/main/assets/
+          node testler/esitleme/test_wasm_yasam.js | tee rapor/wasm.txt
+          echo "Release APK assets: kaynak ile birebir eşleşti." | tee rapor/apk-icerik.txt
+      - run: python3 testler/run_tests.py | tee rapor/regresyon.txt
+      - run: node testler/esitleme/test_guncelleme.js | tee rapor/guncelleme.txt; node testler/esitleme/test_guncelleme_arayuz.js | tee rapor/arayuz.txt
+      - run: node testler/esitleme/test_ota_selection.js | tee rapor/ota-js.txt
+      - run: node testler/esitleme/test_ota_arayuz.js | tee rapor/ota-arayuz.txt
+      - run: python3 testler/test_ota_paket.py | tee rapor/ota-imza.txt
+      - name: Yaşam arayüzü testleri
+        run: |
+          node testler/esitleme/test_yasam_ui.js | tee rapor/yasam-arayuz.txt
+          node testler/esitleme/test_sanal_egitim_arayuz.js | tee rapor/sanal-egitim.txt
+      - name: Güncelleme adresi güvenlik testi
+        run: |
+          mkdir -p rapor/java
+          javac -encoding UTF-8 -d rapor/java android/app/src/main/java/com/mino/companion/UpdatePolicy.java testler/java/com/mino/companion/TestUpdatePolicy.java
+          java -cp rapor/java com.mino.companion.TestUpdatePolicy | tee rapor/java-guvenlik.txt
+          javac -encoding UTF-8 -cp rapor/java -d rapor/java android/app/src/main/java/com/mino/companion/FirmwarePolicy.java testler/java/com/mino/companion/TestFirmwarePolicy.java
+          java -cp rapor/java com.mino.companion.TestFirmwarePolicy | tee rapor/java-ota.txt
+          javac -encoding UTF-8 -d rapor/java android/app/src/main/java/com/mino/companion/NetPolicy.java android/app/src/main/java/com/mino/companion/OpWatchdog.java testler/java/com/mino/companion/TestAudit.java
+          java -cp rapor/java com.mino.companion.TestAudit | tee rapor/java-ag.txt
+      - name: Sanal Mino'yu derle
+        run: |
+          mkdir -p rapor
+          python3 -c "import sys;sys.path.insert(0,'testler');import run_tests as r;r.sh(r.CXX,*r.sanal_flags(r.ROOT),'testler/sanal_mino.cpp','-o','sanal')"
+      - name: Bluetooth BLE/GATT protokolü (simüle edilmiş taşıyıcı)
+        run: node testler/esitleme/denetim_tutarlilik.js ./sanal ble rapor/bluetooth.json | tee rapor/bluetooth.log
+      - name: Wi-Fi HTTP protokolü (simüle edilmiş taşıyıcı)
+        run: node testler/esitleme/denetim_tutarlilik.js ./sanal wifi rapor/wifi.json | tee rapor/wifi.log
+      - name: Yaşam protokolü — BLE
+        run: node testler/esitleme/denetim_yasam.js ./sanal ble rapor/ble-yasam.json | tee rapor/ble-yasam.log
+      - name: Yaşam protokolü — Wi-Fi
+        run: node testler/esitleme/denetim_yasam.js ./sanal wifi rapor/wifi-yasam.json | tee rapor/wifi-yasam.log
+      - run: node testler/esitleme/denetim_baglanti.js ./sanal hat rapor/hat.json
+      - run: node testler/esitleme/denetim_baglanti.js ./sanal kopma rapor/kopma.json
+      - run: node testler/esitleme/denetim_baglanti.js ./sanal uzun rapor/uzun.json
+      - run: python3 testler/esitleme/denetim_sinamasi.py | tee rapor/hata-enjeksiyonu.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: denetim-raporlari
+          path: rapor
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: '3.1.68'
+      - name: YENİ gömülü sanal firmware derle ve denetle
+        run: bash testler/esitleme/derle_wasm.sh
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      # sdkmanager GitHub makinesinde komut yolunda degil; tam yoluyla cagrilir.
+      - run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"'
+      - name: Yayın için kalıcı APK imzası (test derlemeleri ayrı)
+        env:
+          MINO_KEYSTORE_BASE64: ${{ inputs.publish && secrets.MINO_KEYSTORE_BASE64 || '' }}
+          APK_CERT: ${{ vars.MINO_APK_CERT_SHA256 }}
+          PUBLISH: ${{ inputs.publish }}
+        run: |
+          if [ "$PUBLISH" = true ]; then
+            test "$GITHUB_REF" = refs/heads/main
+            test -n "$MINO_KEYSTORE_BASE64"
+            [[ "$APK_CERT" =~ ^[0-9a-f]{64}$ ]]
+            printf '%s' "$MINO_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/mino-release.keystore"
+            chmod 600 "$RUNNER_TEMP/mino-release.keystore"
+            echo "MINO_KEYSTORE=$RUNNER_TEMP/mino-release.keystore" >> "$GITHUB_ENV"
+          else
+            echo "::notice::Yayın yapılmayacak. Bu APK yalnız CI test içindir."
+          fi
+      - run: gradle -p android assembleDebug assembleRelease
+        env:
+          MINO_STORE_PASSWORD: ${{ inputs.publish && secrets.MINO_STORE_PASSWORD || '' }}
+          MINO_KEY_ALIAS: ${{ inputs.publish && secrets.MINO_KEY_ALIAS || '' }}
+          MINO_KEY_PASSWORD: ${{ inputs.publish && secrets.MINO_KEY_PASSWORD || '' }}
+      - run: |
+          mkdir -p cikti
+          VERSION="$(sed -n "s/.*versionName '\([^']*\)'.*/\1/p" android/app/build.gradle)"
+          test -n "$VERSION"
+          cp android/app/build/outputs/apk/release/app-release.apk "cikti/Mino-Apk-Android-v${VERSION}.apk"
+          cp android/app/build/outputs/apk/debug/app-debug.apk cikti/deneme.apk
+          cp android/app/src/main/assets/sanal_mino.js cikti/
+          (cd cikti && sha256sum *.apk sanal_mino.js > SHA256.txt && cat SHA256.txt)
+          TOOLS="$ANDROID_HOME/build-tools/35.0.0"
+          for f in cikti/*.apk; do
+            echo "----- $f -----"
+            "$TOOLS/aapt" dump badging "$f" | sed -n "1,3p"
+            "$TOOLS/apksigner" verify --verbose --print-certs "$f"
+            "$TOOLS/zipalign" -c -P 16 4 "$f"
+            unzip -t "$f" | tail -n 1
+          done | tee cikti/APK-DENETIM.txt
+      - name: Kalıcı APK sertifikasını doğrula
+        if: inputs.publish
+        env:
+          APK_CERT: ${{ vars.MINO_APK_CERT_SHA256 }}
+        run: |
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs cikti/Mino-Apk-Android-v*.apk | grep -F "certificate SHA-256 digest: $APK_CERT"
+      - name: APK geçici özel anahtarını temizle
+        if: always()
+        run: rm -f "$RUNNER_TEMP/mino-release.keystore"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk
+          path: cikti
+  telefon:
+    needs: apk
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: apk
+          path: cikti
+      - run: python3 -c "import sys;sys.path.insert(0,'testler');import run_tests as r;r.sh(r.CXX,*r.sanal_flags(r.ROOT),'testler/sanal_mino.cpp','-o','sanal')"
+      - name: Emulator icin KVM ac
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          disable-animations: true
+          script: |
+            node testler/esitleme/telefon_testi_ota.js cikti/deneme.apk ./sanal goruntuler "$(sed -n "s/.*versionName '\([^']*\)'.*/\1/p" android/app/build.gradle)"
+            test -s goruntuler/sonuc.json
+            adb uninstall com.mino.companion
+            adb install cikti/Mino-Apk-Android-v*.apk
+            adb shell am start -W -n com.mino.companion/.MainActivity
+            sleep 8
+            adb shell pidof com.mino.companion
+            adb shell dumpsys package com.mino.companion | grep -F "versionName=$(sed -n "s/.*versionName '\([^']*\)'.*/\1/p" android/app/build.gradle)"
+            adb exec-out screencap -p > goruntuler/Release-APK-acilis.png
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: goruntuler
+          path: goruntuler
+
+  esp32-guncel-yazilim:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: arduino/setup-arduino-cli@v2
+      - run: |
+          arduino-cli config init
+          arduino-cli config add board_manager.additional_urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
+          arduino-cli core update-index
+          arduino-cli core install esp32:esp32@3.3.5
+          arduino-cli lib install 'Adafruit SSD1306@2.5.18' 'Adafruit SH110X@2.1.15' 'Adafruit GFX Library@2.0.1' 'Adafruit BusIO@1.17.4' 'NimBLE-Arduino@2.6.1' 'PubSubClient@2.8' 'ArduinoJson@7.4.2'
+      - name: Sabit robot yayın anahtarı veya yalnız CI için geçici anahtar
+        env:
+          PUBLISH: ${{ inputs.publish }}
+          PRIVATE: ${{ inputs.publish && secrets.MINO_OTA_PRIVATE_KEY || '' }}
+          PUBLIC: ${{ vars.MINO_OTA_PUBLIC_KEY }}
+          PUBLIC_SHA: ${{ vars.MINO_OTA_PUBLIC_SHA256 }}
+        run: |
+          set -euo pipefail
+          umask 077
+          if [ "$PUBLISH" = true ]; then
+            test "$GITHUB_REF" = refs/heads/main
+            test -n "$PRIVATE"
+            [[ "$PUBLIC_SHA" =~ ^[0-9a-f]{64}$ ]]
+            printf '%s\n' "$PRIVATE" > "$RUNNER_TEMP/ota-private.pem"
+            python3 -c 'import os,sys;open(sys.argv[1],"w").write(os.environ["PUBLIC"].strip()+"\n")' "$RUNNER_TEMP/ota-public.pem"
+            echo "$PUBLIC_SHA  $RUNNER_TEMP/ota-public.pem" | sha256sum -c -
+            openssl pkey -in "$RUNNER_TEMP/ota-private.pem" -pubout -out "$RUNNER_TEMP/ota-derived.pem"
+            cmp "$RUNNER_TEMP/ota-public.pem" "$RUNNER_TEMP/ota-derived.pem"
+          else
+            openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 -out "$RUNNER_TEMP/ota-private.pem"
+            openssl pkey -in "$RUNNER_TEMP/ota-private.pem" -pubout -out "$RUNNER_TEMP/ota-public.pem"
+          fi
+          python3 araclar/ota_paket.py header "$RUNNER_TEMP/ota-public.pem" yazilim/MINO_C3/ota_public.h
+      - name: APK ve firmware sürümünü doğrula
+        run: python3 testler/ota_surumu.py
+      - name: Altı OTA donanım profili derle ve imzala
+        run: |
+          set -euo pipefail
+          mkdir -p firmware raw
+          python3 testler/derleme_denetimi.py --profil ag_boyun1 ag_boyun2_titresim genis_boyun2_titresim wifi_kapali ssd1306 varsayilan --calisma "$RUNNER_TEMP/mino-c3" --ota-artifacts raw | tee firmware/DERLEME.txt
+          TAG=v$(sed -n "s/.*versionName '\([^']*\)'.*/\1/p" android/app/build.gradle)
+          test "$(find raw -name '*.bin' | wc -l)" -eq 6
+          for f in raw/*.bin; do
+            hw=$(basename "$f" .bin)
+            python3 araclar/ota_paket.py pack "$f" "firmware/Mino-C3-$TAG-ota-$hw.mino" "$TAG" "$hw" "$RUNNER_TEMP/ota-private.pem" "$RUNNER_TEMP/ota-public.pem"
+          done
+          (cd firmware && sha256sum *.mino > SHA256.txt)
+          cp "$RUNNER_TEMP/ota-public.pem" firmware/ota-public.pem
+      - name: Geçici özel anahtarları temizle
+        if: always()
+        run: rm -f "$RUNNER_TEMP/ota-private.pem" "$RUNNER_TEMP/ota-derived.pem"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mino-firmware
+          path: firmware
+
+  publish:
+    if: inputs.publish && github.ref == 'refs/heads/main'
+    needs: [apk,denetim,telefon,esp32-guncel-yazilim]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: apk
+          path: apk
+      - uses: actions/download-artifact@v4
+        with:
+          name: mino-firmware
+          path: firmware
+      - name: Yalnız güncelleme dosyalarını yayınla
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APK_CERT: ${{ vars.MINO_APK_CERT_SHA256 }}
+          OTA_PUBLIC_SHA: ${{ vars.MINO_OTA_PUBLIC_SHA256 }}
+        run: |
+          set -euo pipefail
+          TAG=v$(sed -n "s/.*versionName '\([^']*\)'.*/\1/p" android/app/build.gradle)
+          [[ "$APK_CERT" =~ ^[0-9a-f]{64}$ ]]
+          [[ "$OTA_PUBLIC_SHA" =~ ^[0-9a-f]{64}$ ]]
+          (cd apk && sha256sum -c SHA256.txt)
+          (cd firmware && sha256sum -c SHA256.txt)
+          echo "$OTA_PUBLIC_SHA  firmware/ota-public.pem" | sha256sum -c -
+          test "$(find firmware -maxdepth 1 -name '*.mino' | wc -l)" -eq 6
+          for f in firmware/*.mino; do python3 araclar/ota_paket.py verify "$f" firmware/ota-public.pem; done
+          test -f "apk/Mino-Apk-Android-$TAG.apk"
+          if gh release view "$TAG" >/dev/null 2>&1; then echo "Sürüm zaten yayımlandı; değiştirilmedi."; exit 1; fi
+          gh release create "$TAG" --target "$GITHUB_SHA" --prerelease --title "Mino $TAG — İmzalı Güncellemeler" --notes-file belgeler/OTA.md "apk/Mino-Apk-Android-$TAG.apk" firmware/*.mino
+          gh release view "$TAG" --json tagName,isPrerelease,assets,url
