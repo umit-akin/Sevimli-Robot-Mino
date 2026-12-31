@@ -40,7 +40,7 @@ S ve E paketleri sağlama baytı, P parçaları tam karenin ortak sağlama bayt�
 
 ### Kaynak yamasının denetimleri (31.12.2026)
 
-| Denetim | Yerel sonuç |
+| Denetim | Sonuç |
 |---|---|
 | Yazılım regresyon grupları (ses dosyası paketleme dışındaki 24 grup) | 24/24 |
 | Robot–uygulama tutarlılığı, iki taşıyıcı | En zayıf ölçüm %99,93; başlangıç kodunda %99,90 |
@@ -49,8 +49,12 @@ S ve E paketleri sağlama baytı, P parçaları tam karenin ortak sağlama bayt�
 | Kasıtlı hata yakalama | 14/14 |
 | OLED/telefon ek testleri | 4.000 sıkıştırma; 5 paket boyu, eşzamanlı yoklama/MTU, eksik ve bozuk kare, kare kimliği taşması; 7/7 arayüz grubu |
 | Grafik kontrolü | 26 ifade, zaman adımı/taşma, 7 aksesuar yerleşimi ve aşırı açı denetimi |
+| GitHub Actions yazılım, elektronik ve belge | 25/25 yazılım grubu; elektronik ve belge başarılı |
+| ESP32-C3 derleme (SH1106 varsayılan, ağ + boyun 1, ağ + boyun 2 + titreşim, SSD1306) | 4/4; flash %52, sabit RAM %32, kaynak uyarısı 0 |
+| Android debug APK ve WebAssembly | Derleme ve WASM yaşam testi başarılı; APK'deki 8 eşitleme/grafik dosyası kaynaklarla birebir aynı |
+| Mekanik denetim (değişiklik yok) | Başarılı |
 
-Bunlar sahte kart, Node.js ve Canvas tabanlı denetimlerdir; fiziksel ESP32-C3/OLED, gerçek telefon ve servo üzerinde kabul testi yapıldığı anlamına gelmez. GitHub Actions'taki gerçek ESP32-C3 derlemesi ve Android derlemesi ayrıca kontrol edilmelidir. Yayımlanmış v0.9.3 APK ve firmware dosyaları değişmediği için bu yamayı içermez.
+Bunlar sahte kart, Node.js ve Canvas tabanlı denetimlerdir; fiziksel ESP32-C3/OLED, gerçek telefon ve servo üzerinde kabul testi yapıldığı anlamına gelmez. [GitHub Actions doğrulama çalışması](https://github.com/umit-akin/Sevimli-Robot-Mino/actions/runs/52919152841) dört işin tamamını başarıyla bitirdi; indirilebilir Android debug test paketi de bu çalışmanın çıktısıdır. Yeniden üretilen WASM motoru kaynak ağacına eklenmiştir. Derleyicinin bildirdiği sabit RAM yüzdesi, çalışırken serbest bellek/radyo testi değildir. Yayımlanmış v0.9.3 APK ve firmware dosyaları değişmediği için bu yamayı içermez.
 
 ```bash
 python testler/run_tests.py yuz canli uygulama cekirdek ekran ekran_arayuz esitleme
