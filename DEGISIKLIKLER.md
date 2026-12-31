@@ -1,12 +1,12 @@
 # Değişiklikler
 
-## v0.9.3 sonrası — OLED eşitleme ve grafik akışı kaynak yaması
+## v0.9.4 — OLED eşitleme ve grafik akışı (ön sürüm)
 - OLED'e gerçekten sunulan son kare ve mimik, çizimden sonra canlı duruma alınır; görüntü zamanlaması fiziksel ekranla uyumlu kalır.
 - Bluetooth aktarımı bir kareyi sabit tutup bitirir; kuyruğa birikmek yerine en yeni kareye geçer. Wi-Fi yoklaması Bluetooth'un yarım kalan karesini iptal etmez. MTU değişiminde parçalara baştan başlanır.
 - Android paket uzunluğu, parça sayısı, kare kimliği ve sağlama alanlarını sınırlar; yalnız tam ve doğrulanmış görüntüyü gösterir. Olay trafiği duraklayan ekran aktarımının onarımını engellemez.
 - Yaşam döngüsü, profil biçimi, motor sınırları, PIN ve mevcut paket biçimleri değiştirilmedi. Gerçek robot ekranı yerel kutlamayla değişmez; zayıf hatta son ekran ve baş açısı korunur.
 - OLED animasyon adımı geçen zamana bağlıdır; uzun Türkçe başlık/alt yazı ve bağlantı simgesi için ayrı alan ayrılır. Telefon ekranındaki piksel ölçekleme ve aşırı poz dayanıklılığı iyileştirildi.
-- [Eşitleme testleri ve sınırlar](belgeler/ESITLEME.md). Mevcut v0.9.3 yayımlanmış APK/firmware değiştirilmemiştir; bu bir kaynak yamasıdır.
+- [Eşitleme testleri ve sınırlar](belgeler/ESITLEME.md). Android 0.9.4 (versionCode 9), güncellenmiş WASM ve ESP32-C3 firmware ön sürüm olarak yayımlanmıştır. Önceki v0.9.3 korunmuştur; farklı Android Debug imzası nedeniyle yerinde APK yükseltmesi mümkün değildir. [Yayın notları](belgeler/v0.9.4-YAYIN_NOTLARI.md).
 
 ## v0.9.3 — Yaşam döngüsü ve kişilik simülasyonu
 - Bebek, Çocuk, Ergen, Genç, Olgun, Usta, Yaşlı, Ölümsüz Arkadaş: farklı yaş davranışları ve deneyim gereksinimleri.

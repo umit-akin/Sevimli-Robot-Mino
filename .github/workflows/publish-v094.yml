@@ -1,0 +1,109 @@
+name: Mino v0.9.4 doğrulanmış ön sürüm yayını
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/publish-v094.yml]
+permissions:
+  actions: read
+  contents: write
+concurrency:
+  group: mino-v094-release
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      TEST_RUN_ID: '52920657248'
+      TEST_COMMIT: '43eb55f3349e6a946d510fd1e01ff80dadfd4587'
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Yalnız doğrulanmış derleme ve aynı kaynak
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$TEST_RUN_ID" > run.json
+          jq -e --arg sha "$TEST_COMMIT" '.head_sha == $sha and .status == "completed" and .conclusion == "success"' run.json
+          git merge-base --is-ancestor "$TEST_COMMIT" "$GITHUB_SHA"
+          git diff --name-only "$TEST_COMMIT" "$GITHUB_SHA" -- > degisen.txt
+          while IFS= read -r f; do
+            case "$f" in
+              .github/workflows/publish-v094.yml|belgeler/v0.9.4-YAYIN_NOTLARI.md|android/app/src/main/assets/sanal_mino.js|README.md|android/README.md|DEGISIKLIKLER.md|belgeler/ESITLEME.md|belgeler/resimler/mino_android_v0.9.4_qr.png|android/yayin/v0.9.4/gorseller/*.png) ;;
+              *) echo "Derlemeden sonra değişmiş kaynak reddedildi: $f"; exit 1 ;;
+            esac
+          done < degisen.txt
+      - uses: actions/download-artifact@v4
+        with:
+          name: apk
+          path: cikti
+          run-id: 52920657248
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: mino-firmware
+          path: firmware
+          run-id: 52920657248
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: denetim-raporlari
+          path: rapor/denetim
+          run-id: 52920657248
+          github-token: ${{ github.token }}
+      - name: Başarılı ikinci emülatör denemesinin kesin görüntü paketi
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/18311862938/zip" > telefon.zip
+          echo "008983a72fd5b5c97e9984a3a625bd8144b38ee3c7a93401a01e1f0f4189e9a8  telefon.zip" | sha256sum -c -
+          mkdir -p rapor/telefon
+          unzip -q telefon.zip -d rapor/telefon
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Dosyaları doğrula ve paketle
+        shell: bash
+        run: |
+          set -euo pipefail
+          (cd cikti && sha256sum -c SHA256.txt)
+          (cd firmware && sha256sum -c SHA256.txt)
+          cmp cikti/sanal_mino.js android/app/src/main/assets/sanal_mino.js
+          echo "abd40ab5427d6900f9f85769881189b3e90068ed030a85cce80365de24fca1d5  cikti/sanal_mino.js" | sha256sum -c -
+          echo "028a6062f3709a48e1da18596e3a600df8eb1240364db28e37597f781881bcf2  cikti/Mino-Apk-Android-v0.9.4.apk" | sha256sum -c -
+          echo "d15eeb6b5ee58bbd7b5f56b87236ed4ec406b65be54d1d52de006df5f3f46a22  firmware/MINO_C3-v0.9.4-varsayilan.bin" | sha256sum -c -
+          echo "50819dcb30e7a3402f9030ce3722be496cc2d00e5840be3743fd7da50a157b2c  firmware/MINO_C3-v0.9.4-kaynak.zip" | sha256sum -c -
+          python3 testler/belge_denetimi.py
+          node testler/esitleme/test_wasm_yasam.js
+          unzip -q cikti/Mino-Apk-Android-v0.9.4.apk 'assets/*' -d acik-apk
+          for f in android/app/src/main/assets/*; do cmp "$f" "acik-apk/assets/$(basename "$f")"; done
+          grep -F "versionCode='9' versionName='0.9.4'" cikti/APK-DENETIM.txt
+          jq -e '.ok == .total and .total >= 30' rapor/telefon/sonuc.json
+          test -s rapor/telefon/sonuc.json
+          cp cikti/APK-DENETIM.txt rapor/
+          cp firmware/DERLEME.txt firmware/OKU.txt rapor/
+          printf "GitHub Actions run: %s\nTest commit: %s\n" "$TEST_RUN_ID" "$TEST_COMMIT" > rapor/test-run.txt
+          for f in 00_bebek 00b_yasam 01_aksesuar 03_wifi 04_wifi_dans; do cmp "android/yayin/v0.9.4/gorseller/$f.png" "rapor/telefon/$f.png"; done
+          git archive --format=zip --prefix=Mino-v0.9.4/ -o Mino-v0.9.4-Kaynak.zip "$GITHUB_SHA"
+          (cd rapor && zip -qr ../Mino-v0.9.4-Test-Raporlari.zip .)
+          sha256sum cikti/Mino-Apk-Android-v0.9.4.apk firmware/MINO_C3-v0.9.4-varsayilan.bin firmware/MINO_C3-v0.9.4-kaynak.zip Mino-v0.9.4-Kaynak.zip Mino-v0.9.4-Test-Raporlari.zip | sed -e 's@cikti/@@' -e 's@firmware/@@' > Mino-v0.9.4-SHA256.txt
+      - name: GitHub Releases ön sürümü
+        shell: bash
+        run: |
+          set -euo pipefail
+          if gh release view v0.9.4 >/dev/null 2>&1; then
+            echo "v0.9.4 zaten mevcut; var olan yayın otomatik değiştirilmeyecek."
+            exit 1
+          fi
+          gh release create v0.9.4 \
+            --target "$GITHUB_SHA" --prerelease \
+            --title "Mino v0.9.4 — OLED Eşitleme ve Grafik Akışı (Test)" \
+            --notes-file belgeler/v0.9.4-YAYIN_NOTLARI.md \
+            cikti/Mino-Apk-Android-v0.9.4.apk \
+            firmware/MINO_C3-v0.9.4-varsayilan.bin \
+            firmware/MINO_C3-v0.9.4-kaynak.zip \
+            Mino-v0.9.4-Kaynak.zip \
+            Mino-v0.9.4-Test-Raporlari.zip \
+            Mino-v0.9.4-SHA256.txt
+          gh release view v0.9.4 --json tagName,isPrerelease,assets,url

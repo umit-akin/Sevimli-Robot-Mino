@@ -30,7 +30,7 @@ Bluetooth: `EA2C2204` canlı yayın özelliği (bildirim). Wi-Fi: `POST /live` (
 
 S ve E paketleri sağlama baytı, P parçaları tam karenin ortak sağlama baytını taşır. I bilgi paketi mevcut protokolde ayrı bir sağlama baytı taşımaz. Tampon dolduğunda Bluetooth'un devam eden parçası sonraki turda yeniden denenir. Canlı yayın yalnız PIN'i bilen telefona gider.
 
-## v0.9.3 sonrası ekran yaması
+## v0.9.4 ekran yaması
 
 - **Kare ile mimik birlikte:** gerçek OLED sürücüsünün gerçekten ekrana sunduğu son mimik kaydedilir; çizim hız sınırı nedeniyle atlanan çağrı yeni mimik sayılmaz. Canlı durum ve OLED tamponu çizimden sonra alınır.
 - **En yeni tam kare:** robot en çok 10 Hz yakalar. Bluetooth yavaş olduğunda devam eden PackBits karesi değişmez; tamamlanınca doğrudan en yeni kare aktarılır. Wi-Fi yoklaması kendi tam karesini alır, BLE parça imlecini değiştirmez. Bu, birden çok telefon için ayrı kontrol oturumu desteği anlamına gelmez.
@@ -54,7 +54,7 @@ S ve E paketleri sağlama baytı, P parçaları tam karenin ortak sağlama bayt�
 | Android debug APK ve WebAssembly | Derleme ve WASM yaşam testi başarılı; APK'deki 8 eşitleme/grafik dosyası kaynaklarla birebir aynı |
 | Mekanik denetim (değişiklik yok) | Başarılı |
 
-Bunlar sahte kart, Node.js ve Canvas tabanlı denetimlerdir; fiziksel ESP32-C3/OLED, gerçek telefon ve servo üzerinde kabul testi yapıldığı anlamına gelmez. [GitHub Actions doğrulama çalışması](https://github.com/umit-akin/Sevimli-Robot-Mino/actions/runs/52919152841) dört işin tamamını başarıyla bitirdi; indirilebilir Android debug test paketi de bu çalışmanın çıktısıdır. Yeniden üretilen WASM motoru kaynak ağacına eklenmiştir. Derleyicinin bildirdiği sabit RAM yüzdesi, çalışırken serbest bellek/radyo testi değildir. Yayımlanmış v0.9.3 APK ve firmware dosyaları değişmediği için bu yamayı içermez.
+Bunlar sahte kart, Node.js ve Canvas tabanlı denetimlerdir; fiziksel ESP32-C3/OLED, gerçek telefon ve servo üzerinde kabul testi yapıldığı anlamına gelmez. [GitHub Actions doğrulama çalışması](https://github.com/umit-akin/Sevimli-Robot-Mino/actions/runs/52919152841) dört işin tamamını başarıyla bitirdi; indirilebilir Android debug test paketi de bu çalışmanın çıktısıdır. Yeniden üretilen WASM motoru kaynak ağacına eklenmiştir. Derleyicinin bildirdiği sabit RAM yüzdesi, çalışırken serbest bellek/radyo testi değildir. Yayımlanmış v0.9.3 APK ve firmware dosyaları değişmediği için bu yamayı içermez; v0.9.4 ön sürümünün ek derleme ve emülatör denetimleri için [yayın notlarına](v0.9.4-YAYIN_NOTLARI.md) bak.
 
 ```bash
 python testler/run_tests.py yuz canli uygulama cekirdek ekran ekran_arayuz esitleme
@@ -96,3 +96,8 @@ python testler/run_tests.py esitleme
 ```
 
 Uygulamanın içindeki **Sanal Mino** düğmesi aynı şeyi telefonda yapar. Sesi ve motoru yoktur.
+
+
+### v0.9.4 yayın denetimi
+
+[Yayın adayının GitHub Actions çalışması](https://github.com/umit-akin/Sevimli-Robot-Mino/actions/runs/52920657248) APK, iki protokol, 4 ESP32-C3 profili ve Android emülatör kabulünü tamamladı. İlk emülatör denemesindeki ölçüm zaman aşımı, aynı APK üzerinde tekrarda görülmedi; ikinci deneme 30/30 geçti. Wi-Fi'den Sanal Mino'ya dönüş, tekrar açılış/aksesuar kalıcılığı ve Release APK açılışı doğrulandı. Gerçek cihaz üzerinde kabul testi hâlâ gereklidir.

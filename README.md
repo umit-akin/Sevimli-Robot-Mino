@@ -1,22 +1,38 @@
-# Sevimli Robot Mino v0.9.3 (yaşam döngüsü test sürümü)
+# Sevimli Robot Mino v0.9.4 (OLED eşitleme ve grafik akışı test sürümü)
 
-**📱 [Mino Android uygulamasını indir — v0.9.3 (APK)](https://github.com/umit-akin/Sevimli-Robot-Mino/releases/download/v0.9.3/Mino-Apk-Android-v0.9.3.apk)**
+**📱 [Mino Android uygulamasını indir — v0.9.4 (APK)](https://github.com/umit-akin/Sevimli-Robot-Mino/releases/download/v0.9.4/Mino-Apk-Android-v0.9.4.apk)**
 
-Android 8 ve üzeri · Test sürümü · [Sürüm notları](https://github.com/umit-akin/Sevimli-Robot-Mino/releases/tag/v0.9.3) · [Tüm sürümler](https://github.com/umit-akin/Sevimli-Robot-Mino/releases)
+Android 8 ve üzeri · Test sürümü · [Sürüm notları](https://github.com/umit-akin/Sevimli-Robot-Mino/releases/tag/v0.9.4) · [Tüm sürümler](https://github.com/umit-akin/Sevimli-Robot-Mino/releases)
 
-<a href="https://github.com/umit-akin/Sevimli-Robot-Mino/releases/download/v0.9.3/Mino-Apk-Android-v0.9.3.apk"><img src="belgeler/resimler/mino_android_v0.9.3_qr.png" width="228" alt="Mino Android v0.9.3 APK indirme QR kodu"></a>
+<a href="https://github.com/umit-akin/Sevimli-Robot-Mino/releases/download/v0.9.4/Mino-Apk-Android-v0.9.4.apk"><img src="belgeler/resimler/mino_android_v0.9.4_qr.png" width="228" alt="Mino Android v0.9.4 APK indirme QR kodu"></a>
 
-Telefonunun kamerasıyla QR kodunu okut veya indirme bağlantısına dokun. [QR kodunu ayrı aç](belgeler/resimler/mino_android_v0.9.3_qr.png). Eski bir Mino kurulumu varsa [Android kurulum ve imzalama açıklamalarını](android/README.md) oku.
+Telefonunun kamerasıyla QR kodunu okut veya indirme bağlantısına dokun. [QR kodunu ayrı aç](belgeler/resimler/mino_android_v0.9.4_qr.png). Eski bir Mino kurulumu varsa [Android kurulum ve imzalama açıklamalarını](android/README.md) oku.
 
-**Uygulama görselleri**
 
-Önceki test sürümlerine ait örnek ekranlar (v0.9.0 ve v0.9.2); v0.9.3'te arayüz ve özellikler farklılık gösterebilir.
+**Önemli:** v0.9.4 test APK'sı önceki v0.9.3'ten farklı Android Debug imzasıyla üretildi. Yayımlanmış v0.9.3 APK kurulumunun üzerine kurulamaz; verilerini korumak için eski kurulumu kaldırma. Kalıcı imza anahtarıyla yükseltme desteği henüz hazır değil. Fiziksel robot/telefon kabul testi bekleniyor.
+
+[ESP32-C3 firmware ve kaynak paketleri](https://github.com/umit-akin/Sevimli-Robot-Mino/releases/tag/v0.9.4) · [v0.9.3 arşiv sürümü](https://github.com/umit-akin/Sevimli-Robot-Mino/releases/tag/v0.9.3) · [v0.9.3 QR kodu](belgeler/resimler/mino_android_v0.9.3_qr.png)
+
+**Uygulama görselleri — v0.9.4**
+
+Güncel APK'nın Android emülatörü ve sanal robot ile yapılan kabul testinden alınan gerçek ekran görüntüleri. Emülatör internete bağlanamadığı için bazı ekranlarda GitHub kontrol uyarısı görülebilir.
+
+| Sanal Mino | Yaşam ve eğitim | Aksesuarlar | Wi-Fi ekran eşitleme | Dans ve hareket |
+| --- | --- | --- | --- | --- |
+| [<img src="android/yayin/v0.9.4/gorseller/00_bebek.png" width="150" alt="Sanal Mino">](android/yayin/v0.9.4/gorseller/00_bebek.png) | [<img src="android/yayin/v0.9.4/gorseller/00b_yasam.png" width="150" alt="Yaşam ve eğitim">](android/yayin/v0.9.4/gorseller/00b_yasam.png) | [<img src="android/yayin/v0.9.4/gorseller/01_aksesuar.png" width="150" alt="Aksesuarlar">](android/yayin/v0.9.4/gorseller/01_aksesuar.png) | [<img src="android/yayin/v0.9.4/gorseller/03_wifi.png" width="150" alt="Wi-Fi ekran eşitleme">](android/yayin/v0.9.4/gorseller/03_wifi.png) | [<img src="android/yayin/v0.9.4/gorseller/04_wifi_dans.png" width="150" alt="Dans ve hareket">](android/yayin/v0.9.4/gorseller/04_wifi_dans.png) |
+
+<details>
+<summary>Önceki sürümlerin uygulama görselleri</summary>
+
+Önceki test sürümlerine ait örnek ekranlar (v0.9.0 ve v0.9.2); v0.9.4'te arayüz ve özellikler farklılık gösterebilir.
 
 | Sanal Mino (v0.9.0) | Eğitim (v0.9.0) | Aksesuarlar (v0.9.2) | Güncelleme (v0.9.2) |
 | --- | --- | --- | --- |
 | [<img src="android/yayin/v0.9.0/gorseller/01_sanal_mino.png" width="180" alt="Sanal Mino (v0.9.0)">](android/yayin/v0.9.0/gorseller/01_sanal_mino.png) | [<img src="android/yayin/v0.9.0/gorseller/03_egitim.png" width="180" alt="Eğitim (v0.9.0)">](android/yayin/v0.9.0/gorseller/03_egitim.png) | [<img src="belgeler/resimler/mino-v0.9.2-aksesuar.png" width="180" alt="Aksesuarlar (v0.9.2)">](belgeler/resimler/mino-v0.9.2-aksesuar.png) | [<img src="belgeler/resimler/mino-v0.9.2-guncelleme.png" width="180" alt="Güncelleme (v0.9.2)">](belgeler/resimler/mino-v0.9.2-guncelleme.png) |
 
-**v0.9.3 sonrası kaynak yaması — OLED eşitleme ve grafik akışı:** Bluetooth ve Wi-Fi ekran kareleri birbirini engellemez; eksik/bozuk kareler son doğrulanmış görüntüyü bozmaz. Gerçek robot bağlıyken telefon yerel kutlama yüzü yerine gerçek OLED görüntüsünü korur. [Değişiklikler ve denetimler](belgeler/ESITLEME.md). Yukarıdaki v0.9.3 APK ve Releases'teki v0.9.3 firmware ikilisi, önceden yayımlanan test paketidir; bu kaynak yaması henüz ayrı bir Releases sürümü değildir.
+</details>
+
+**v0.9.4 — OLED eşitleme ve grafik akışı:** Bluetooth ve Wi-Fi ekran kareleri birbirini engellemez; eksik/bozuk kareler son doğrulanmış görüntüyü bozmaz. Gerçek robot bağlıyken telefon yerel kutlama yüzü yerine gerçek OLED görüntüsünü korur. Yeni Android ve ESP32-C3 kaynakları ve test paketi [Releases](https://github.com/umit-akin/Sevimli-Robot-Mino/releases/tag/v0.9.4) bölümündedir. [Değişiklikler ve denetimler](belgeler/ESITLEME.md).
 
 **v0.9.3:** Sekiz yaşam evresi, 2.160 etkin saat ve günde en çok 6 saat gelişim, deneyime göre kişilik ve anılar. Android ve robot firmware birlikte güncellenir. [Yaşam döngüsü ve özellikler](belgeler/YASAM_V093.md).
 
