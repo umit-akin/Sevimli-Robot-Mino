@@ -75,7 +75,7 @@ constexpr int PAN_LIMIT=25, TILT_LIMIT=10;
 constexpr int SPEED_DEG_S=90;                   // en yuksek hiz
 constexpr int RAMP_MS=120;                      // bu hiza cikis suresi
 
-constexpr uint32_t HOLD_SLEEP_MS=850, HOLD_OFF_MS=4000;   // dokunma: birakinca uyku, tutmaya devam edince kapanis
+constexpr uint32_t HOLD_SLEEP_MS=850, HOLD_PAIR_MS=5000, HOLD_OFF_MS=8000;   // dokunma: birakinca uyku, tutmaya devam edince kapanis
 constexpr uint32_t FRAME_MS=60;                           // yuz cizim araligi; bir kare I2C'de yaklasik 25 ms surer
 constexpr uint32_t QUIET_MS=400, IDLE_SLEEP_MS=180000;
 constexpr uint32_t SAVE_INTERVAL=60000;

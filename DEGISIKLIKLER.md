@@ -1,5 +1,11 @@
 # Değişiklikler
 
+## v0.9.5 — Kimliğe bağlı fiziksel eşleştirme
+- 5–8 saniye basıp bırakma, 30 saniyelik rastgele kod, 120 saniyelik pencere; 8 saniye kapanış.
+- Tek yetkili telefon, eFuse kimliği, 256 bit anahtar, HMAC-SHA256 karşılıklı doğrulama ve Android Keystore saklama.
+- Eski statik PIN ve şifresiz robot HTTP kumandası kapalı; sanal robot, öğrenme, uyku ve OLED eşitlemesi korunur.
+- [Kullanım ve güvenlik](belgeler/AG_VE_ANDROID.md). Android versionCode 10; gerçek robot/telefon kabul denemesi gereklidir.
+
 ## 31.12.2026 — Boyun, saatli uyku ve çift titreşim kaynak yaması
 - Alternatif kafa kabukları, sağ OLED adaptörü ve flex boyun; stok STL ve varsayılan sınırlar korunur.
 - Saatli uyku, dokunma ve gerçek bağlantıyla uyanma, telefon yerel saat komutu.

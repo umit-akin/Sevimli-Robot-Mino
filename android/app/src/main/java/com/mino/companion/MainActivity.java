@@ -31,7 +31,7 @@ public class MainActivity extends Activity implements BleLink.Listener {
     private boolean ttsReady;
     private String pendingStory="";
     private boolean loaded, askedAgain, wantBluetooth;
-    private String pin = "", wifiUrl = "";
+    private String pendingId="", pendingCode="";
     private JSONArray packets = new JSONArray();
     private JSONObject insets;
 
@@ -65,19 +65,20 @@ public class MainActivity extends Activity implements BleLink.Listener {
     // --- Sayfadan gelen istekler ---
     private final class Bridge {
         @JavascriptInterface public void post(String json) { if(json==null||json.length()>40000)return;main.post(() -> { try { handle(new JSONObject(json)); } catch (JSONException ignored) { } }); }
+        @JavascriptInterface public String pairedId(){return ble.pairedId();}
         @JavascriptInterface public String version() { try{return getPackageManager().getPackageInfo(getPackageName(),0).versionName;}catch(PackageManager.NameNotFoundException e){return "";} }
         @JavascriptInterface public String load() { return getSharedPreferences("mino", MODE_PRIVATE).getString("data", "{}"); }
     }
     private void handle(JSONObject m) throws JSONException {
         switch (m.optString("op")) {
             case "hello": loaded = true; if (insets != null) tell(insets); break;
-            case "connect": pin=m.optString("pin");wifiUrl="";wantBluetooth=true;if(allowed())ble.connect(m.optBoolean("again"));break;
-            case "write": ble.write(m.optInt("id"), pin + "|" + m.optString("text")); break;
+            case "connect": pendingId=m.optString("robotId");pendingCode=m.optString("code");wantBluetooth=true;if(allowed())startBluetooth();break;
+            case "write": ble.write(m.optInt("id"), m.optString("text")); break;
             case "read": ble.read(); break;
             case "profile": ble.readProfile(m.optInt("id",-1));break;
-            case "session": wantBluetooth=false;pin = m.optString("pin"); wifiUrl = m.optString("url"); break;
+            case "session": break; // eski HTTP kumanda kapali
             case "drop": wantBluetooth=false;ble.close();break;
-            case "close": wantBluetooth=false;goodbye();wifiUrl="";break;
+            case "close": wantBluetooth=false;goodbye();break;
             case "http": request(m); break;
             case "updateDownload": updates.start(m.optInt("id"),m.optString("url"),m.optLong("size"),m.optString("digest"));break;
             case "updateInstall": updates.install(m.optInt("id"));break;
@@ -147,17 +148,18 @@ public class MainActivity extends Activity implements BleLink.Listener {
     @Override public void onRequestPermissionsResult(int req, String[] p, int[] r) {
         super.onRequestPermissionsResult(req, p, r);
         if(req!=7||!wantBluetooth)return;
-        if (granted()) ble.connect(false);
+        if (granted()) startBluetooth();
         else state("error", Build.VERSION.SDK_INT >= 31 ? "Bluetooth için “Yakındaki cihazlar” iznini ver." : "Bu Android sürümünde Bluetooth taraması konum izni ister; konumun okunmaz.");
     }
 
     // --- Yasam dongusu: uygulamadan cikinca Mino beklemeye gecer, donunce yeniden baglanir ---
-    private void goodbye() {
-        ble.leave(pin + "|unlink");
-        final String url = wifiUrl, code = pin;
-        if(!url.isEmpty())try{net.execute(()->{try{http(url,"POST","application/x-www-form-urlencoded","pin="+code+"&cmd=unlink","",1500);}catch(Exception ignored){}});}catch(RejectedExecutionException ignored){}   // ulasamazsa robot 9 sn sonra kendisi anlar
+    private void startBluetooth(){String id=pendingId,code=pendingCode;pendingId=pendingCode="";ble.connect(id,code);}
+    private void goodbye(){pendingId=pendingCode="";ble.leave("unlink");}
+    @Override protected void onStop() {
+        // Android's own BLE passkey dialog may temporarily cover the Activity.
+        if(ble.pairingInProgress()||(wantBluetooth&&!granted())){super.onStop();return;}
+        stopStory();wantBluetooth=false;JSONObject o=msg("life");put(o,"s","stop");tell(o);goodbye();askedAgain=true;super.onStop();
     }
-    @Override protected void onStop() { stopStory();wantBluetooth=false;JSONObject o = msg("life"); put(o, "s", "stop"); tell(o); goodbye(); askedAgain = true; super.onStop(); }
     @Override protected void onStart() { super.onStart(); if (askedAgain) { askedAgain = false; JSONObject o = msg("life"); put(o, "s", "start"); tell(o); } }
     @Override protected void onDestroy() {
         loaded = false; stopStory(); if(tts!=null){tts.shutdown();tts=null;}ttsReady=false; if(updates!=null)updates.close(); main.postDelayed(() -> { ble.destroy(); net.shutdown(); }, 900);          // veda paketine zaman tani

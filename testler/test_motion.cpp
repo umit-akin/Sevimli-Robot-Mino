@@ -48,13 +48,14 @@ static void touchTests(){
   run(HIGH,100);run(LOW,120);run(HIGH,100);CHECK(run(LOW,500)==2);
   for(int n:{3,4,6}){for(int i=0;i<n;i++){run(HIGH,100);if(i<n-1)CHECK(run(LOW,120)==0);}CHECK(run(LOW,500)==4);}   // uc ve fazlasi: menu
   CHECK(run(HIGH,1000)==0&&t.held(arduino.now)>=Config::HOLD_SLEEP_MS);CHECK(run(LOW,600)==3&&!t.held(arduino.now));   // uzun: parmak kalkinca
+  CHECK(run(HIGH,Config::HOLD_PAIR_MS+100)==0);CHECK(run(LOW,600)==6);
   CHECK(run(HIGH,Config::HOLD_OFF_MS-100)==0&&t.held(arduino.now));CHECK(run(HIGH,300)==5&&!t.held(arduino.now));       // cok uzun: basiliyken
   CHECK(run(HIGH,3000)==0&&run(LOW,600)==0);                   // kapanistan sonra birakmak uyku sayilmaz
   run(HIGH,100);run(LOW,120);CHECK(run(HIGH,1000)==0&&run(LOW,600)==3);   // kisa + uzun: yalniz uzun
   run(HIGH,20);CHECK(run(LOW,600)==0);                         // 40 ms alti parazit
   arduino={};arduino.touchLevel=HIGH;Touch s;s.begin();int r=0;  // acilista basili kalmis sensor
   for(int e=0;e<9000;e+=5){arduino.now+=5;if(int v=s.tick())r=v;}CHECK(r==0);
-  std::printf("GECTI dokunma: tek, cift, uc, uzun, 4 sn kapanis, parazit, acilista takili\n");
+  std::printf("GECTI dokunma: tek, cift, uc, uzun, 5 sn eslestirme, 8 sn kapanis, parazit, acilista takili\n");
 }
 static void hapticTests(){
   arduino={};Motion m;m.begin();

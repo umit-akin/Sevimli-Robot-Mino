@@ -52,5 +52,5 @@ struct SerialMock {
   __attribute__((format(printf,2,3))) void printf(const char* f,...){char b[600];va_list a;va_start(a,f);vsnprintf(b,sizeof(b),f,a);va_end(a);board.out+=b;}
 };
 inline SerialMock Serial;
-struct EspMock{uint32_t getFreeHeap(){return 200000;}uint32_t getMinFreeHeap(){return 180000;}};
+struct EspMock{uint64_t getEfuseMac(){return 0x123456789abcULL;}uint32_t getFreeHeap(){return 200000;}uint32_t getMinFreeHeap(){return 180000;}};
 inline EspMock ESP;

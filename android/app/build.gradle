@@ -6,8 +6,8 @@ android {
         applicationId 'com.mino.companion'
         minSdk 26
         targetSdk 35
-        versionCode 9
-        versionName '0.9.4'
+        versionCode 10
+        versionName '0.9.5'
     }
     signingConfigs {
         // Use the same private signing key for every distributed version. Never commit it.

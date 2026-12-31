@@ -43,7 +43,7 @@ Mino'nun başı telefonda: robotun ekranını, hareketini ve duyduğu sesli komu
 
 ## v0.9.0 — otomatik sanal yaşam ve profil eşitleme
 
-Sanal Mino ilk açılışta kendiliğinden başlar. Bakım, oyun, eğitim kayıtları ve ayarlar telefonda kalıcı saklanır. Ayarlar bölümünde robot PIN'ini girip Bluetooth ile bağlan. Evet sanal profili robota yazar, Hayır robot profilini telefona alır, Vazgeç sanala döner. İki yönlü kalıcı profil için v0.9.0 firmware gerekir; v0.8 canlı kontrolü destekler, profil aktarımı yapamaz. Yükleme sırasında iki ekranda animasyon, doğrulanınca uyanış/silkeleme. V0.3 APK arşivden çıkarılmıştır. PIN, ağ bilgileri ve robotun gerçek ses örnekleri aktarılmaz.
+Sanal Mino ilk açılışta kendiliğinden başlar. Bakım, oyun, eğitim kayıtları ve ayarlar telefonda kalıcı saklanır. Eski sürümlerdeki sabit PIN yöntemi v0.9.5'te fiziksel eşleştirmeyle değiştirilmiştir. Evet sanal profili robota yazar, Hayır robot profilini telefona alır, Vazgeç sanala döner. İki yönlü kalıcı profil için v0.9.0 firmware gerekir; v0.8 canlı kontrolü destekler, profil aktarımı yapamaz. Yükleme sırasında iki ekranda animasyon, doğrulanınca uyanış/silkeleme. V0.3 APK arşivden çıkarılmıştır. PIN, ağ bilgileri ve robotun gerçek ses örnekleri aktarılmaz.
 
 ## v0.9.2 — Aksesuarlar ve GitHub güncellemesi
 
@@ -59,14 +59,15 @@ Tüm dağıtılan APK'ları aynı imza anahtarıyla imzala. Eski Mino'nun imza a
 
 Yerel Gradle için `MINO_KEYSTORE` (mutlak yol), `MINO_STORE_PASSWORD`, `MINO_KEY_ALIAS`, `MINO_KEY_PASSWORD` ortam değişkenlerini güvenli olarak ayarla. GitHub Actions için repository secrets'da `MINO_KEYSTORE_BASE64`, `MINO_STORE_PASSWORD`, `MINO_KEY_ALIAS`, `MINO_KEY_PASSWORD` kullan. Kalıcı imza verilmezse workflow yalnızca test amaçlı debug imzası üretir. Anahtarı veya şifreleri GitHub dosyalarına, Drive'a veya rapora koyma.
 
-## İlk bağlantı
+## İlk bağlantı ve yeniden eşleştirme (v0.9.5 kaynak)
 
-1. Robotta `net_secrets.example.h` dosyasını `net_secrets.h` adıyla kopyala, kendi 6 rakamlı PIN'ini ve AP parolanı yaz, yazılımı yükle. PIN yoksa Bluetooth açılmaz.
-2. Telefonda Bluetooth'u aç, Mino'yu aç, Ayarlar bölümünde PIN'i gir, **Bluetooth ile bağlan**. Android 12 ve sonrası "Yakındaki cihazlar", Android 8–11 konum izni ister; konumun okunmaz.
-3. Telefon eşleştirme sorarsa aynı PIN'i gir. Eski bir eşleştirme varsa önce Bluetooth ayarlarından "unut".
-4. Robotun yoksa Sanal Mino otomatik devreye girer.
+Robot ve APK birlikte v0.9.5 olmalıdır. [Güvenli eşleştirme kılavuzu](../belgeler/AG_VE_ANDROID.md).
 
-PIN yalnız "Bu telefonda hatırla" işaretliyse saklanır ve yedeklere girmez.
+1. Mino'nun başına 5 saniye basıp bırak. Ekranda kimlik, 6 haneli kod ve süre görünür.
+2. Ayarlar → Bağlantı'da kimliği ve güncel kodu gir, **Eşleştir / kodu yenile** seç.
+3. Android sorarsa aynı kodu sistem penceresine gir; 30 saniyede bir yeni kod oluşur. Toplam süre 2 dakika.
+4. Son eşleşen telefon kalıcı olarak yetkilidir; başka telefonla başarılı fiziksel eşleşme eskisini iptal eder.
+5. Bir sonraki bağlantıda **Kayıtlı Mino’ya bağlan**; geçici kod saklanmaz. Eski Wi-Fi/HTTP kontrolü kapalı.
 
 ## Sayfalar
 
@@ -76,9 +77,9 @@ PIN yalnız "Bu telefonda hatırla" işaretliyse saklanır ve yedeklere girmez.
 | Konuşma | Sesli komutların, yanıtların ve olayların dökümü; bütün komutların düğmesi |
 | Eğitim | Ders, sınav, tek kelime öğretme, kelime başına örnek sayısı |
 | Aksesuar | Baş aksesuarları, kurdele, arkalık, renk |
-| Ayarlar | GitHub güncellemesi, bağlantı, robot adı, ses, ev Wi-Fi'si, hava durumu, yapay zekâ sunucusu |
+| Ayarlar | GitHub güncellemesi, bağlantı, robot adı, ses, güvenli eşleştirme, hava durumu, yapay zekâ sunucusu |
 
-Öğretme, ayarlar ve Wi-Fi parolası yalnız şifreli Bluetooth ile çalışır.
+Öğretme ve ayarlar yalnız doğrulanmış şifreli Bluetooth ile çalışır.
 
 ## Yapı
 
@@ -89,7 +90,7 @@ PIN yalnız "Bu telefonda hatırla" işaretliyse saklanır ve yedeklere girmez.
 | `assets/guncelleme.js`, `UpdateDownload.java`, `UpdatePolicy.java`, `UpdateProvider.java` | Sürüm karşılaştırması, güvenli indirme ve Android kurulum köprüsü |
 | `assets/app.js`, `index.html` | Ekran |
 | `assets/sanal.js` | Sanal Mino. `sanal_mino.js` (WebAssembly) GitHub'da derlenirken eklenir |
-| `BleLink.java` | Bluetooth: arama, eşleştirme, sıralı yazma |
+| `BleLink.java`, `PairStore.java` | Kimliğe özel Bluetooth, HMAC doğrulama ve Android Keystore ile anahtar saklama |
 | `MainActivity.java` | WebView, izinler, ağ, uygulamadan çıkış |
 
 Sayfa yalnız APK'nin içinden açılır; WebView'ın ağ erişimi kapalıdır. Ağ istekleri yalnız HTTPS'e veya yerel IP'ye gider, yönlendirme izlenmez.

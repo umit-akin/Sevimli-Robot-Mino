@@ -19,7 +19,7 @@ final class BleLink {
         void read(boolean ok, String text);
         void profile(int id, boolean ok, String text);
     }
-    private static final UUID SVC = id("ea2c2200"), CMD = id("ea2c2201"), CFG = id("ea2c2203"), LIVE = id("ea2c2204"), PROFILE = id("ea2c2205"), CCCD = UUID.fromString("00002902-0000-1000-8000-00805f9b34fb");
+    private static final UUID SVC = id("ea2c2200"), CMD = id("ea2c2201"), CFG = id("ea2c2203"), LIVE = id("ea2c2204"), PROFILE = id("ea2c2205"), AUTH = id("ea2c2206"), CCCD = UUID.fromString("00002902-0000-1000-8000-00805f9b34fb");
     private static UUID id(String s) { return UUID.fromString(s + "-7816-437e-8bd8-e2f04c39c501"); }
 
     private final Context ctx;
@@ -31,19 +31,29 @@ final class BleLink {
     private BluetoothLeScanner scanner;
     private BluetoothDevice device;
     private BluetoothGatt gatt;
-    private BluetoothGattCharacteristic cmd, cfg, live, profile;
+    private BluetoothGattCharacteristic cmd, cfg, live, profile, auth;
+    private final PairStore owners;
+    private PairStore.Owner saved;
+    private String target="", code="", serverNonce="", clientNonce="", key="", expected="";
+    private boolean pairing, authWriting, authAnswer;
+    private int authReads;
     private boolean busy, discovering, isReady, receiver;
     private int mtu = 23, writing = -1, epoch;                     // epoch: eski zamanlayici yeni baglantiya karismasin
     private Runnable afterWrite;
 
-    BleLink(Context c, Listener l) { ctx = c; out = l; }
+    BleLink(Context c, Listener l) { ctx = c; out = l; owners=new PairStore(c); }
     boolean ready() { return isReady; }
+    boolean pairingInProgress(){return pairing&&!isReady;}
+    String pairedId(){PairStore.Owner o=owners.load();return o==null?"":o.id;}
 
     private BluetoothAdapter adapter() { BluetoothManager m = (BluetoothManager) ctx.getSystemService(Context.BLUETOOTH_SERVICE); return m == null ? null : m.getAdapter(); }
     private void later(long ms, Runnable r) { final int e = epoch; main.postDelayed(() -> { if (e == epoch) r.run(); }, ms); }
 
-    void connect(boolean again) {
+    void connect(String id,String otp) {
         close();
+        pairing=otp!=null&&!otp.isEmpty();saved=owners.load();
+        if(pairing){target=id==null?"":id.toLowerCase(Locale.ROOT);code=otp;if(!target.matches("[0-9a-f]{12}")||!code.matches("[0-9]{6}")){fail("Robot kimliği ve 6 haneli kod gerekli.");return;}}
+        else{if(saved==null){fail("Önce başına 5 saniye basarak Mino’yu eşleştir.");return;}target=saved.id;}
         BluetoothAdapter a = adapter();
         if (a == null) { out.state("error", "Bu telefonda Bluetooth LE yok."); return; }
         if (!a.isEnabled()) { out.state("error", "Telefonun Bluetooth’unu aç."); return; }
@@ -52,7 +62,7 @@ final class BleLink {
             if (Build.VERSION.SDK_INT >= 33) ctx.registerReceiver(bonds, f, Context.RECEIVER_EXPORTED); else ctx.registerReceiver(bonds, f);
             receiver = true;
         }
-        if (again && device != null) { open(); return; }             // kisa kopmadan sonra aramadan dogrudan baglan
+        if(!pairing){try{device=a.getRemoteDevice(saved.address);if(device.getBondState()!=BluetoothDevice.BOND_BONDED){fail("Android eşleştirmesi yok. Fiziksel olarak yeniden eşleştir.");return;}open();return;}catch(Exception e){fail("Kayıtlı Mino bulunamadı.");return;}}
         scanner = a.getBluetoothLeScanner();
         if (scanner == null) { out.state("error", "Bluetooth taraması başlatılamadı."); return; }
         out.state("scan", "");
@@ -64,7 +74,7 @@ final class BleLink {
     }
     private void stopScan() { BluetoothLeScanner s = scanner; scanner = null; if (s != null) try { s.stopScan(found); } catch (Exception ignored) { } }
     private final ScanCallback found = new ScanCallback() {
-        @Override public void onScanResult(int type, ScanResult r) { main.post(() -> { if (scanner == null) return; stopScan(); device = r.getDevice(); open(); }); }
+        @Override public void onScanResult(int type, ScanResult r) { main.post(() -> { if (scanner == null) return; String name=r.getScanRecord()==null?null:r.getScanRecord().getDeviceName();if(name==null||!name.equalsIgnoreCase("MINO-"+target))return;stopScan(); device = r.getDevice(); open(); }); }
         @Override public void onScanFailed(int e) { main.post(() -> { if (scanner == null) return; scanner = null; out.state("error", "Bluetooth taraması başarısız (" + e + ")."); }); }
     };
 
@@ -79,7 +89,7 @@ final class BleLink {
     private void prepare() {
         if (gatt == null || discovering) return;
         int b = device.getBondState();
-        if (b == BluetoothDevice.BOND_NONE) { out.state("pair", ""); if (!device.createBond()) fail("Eşleştirme başlatılamadı"); return; }
+        if (b == BluetoothDevice.BOND_NONE) { if(!pairing){fail("Eşleştirme yenilenmeli.");return;}out.state("pair", ""); if (!device.createBond()) fail("Eşleştirme başlatılamadı"); return; }
         if (b == BluetoothDevice.BOND_BONDING) { out.state("pair", ""); return; }
         discovering = true; out.state("prepare", "");
         gatt.requestConnectionPriority(BluetoothGatt.CONNECTION_PRIORITY_HIGH);
@@ -93,7 +103,7 @@ final class BleLink {
             if (gatt == null || d == null || !d.equals(device)) return;
             int s = i.getIntExtra(BluetoothDevice.EXTRA_BOND_STATE, BluetoothDevice.BOND_NONE), was = i.getIntExtra(BluetoothDevice.EXTRA_PREVIOUS_BOND_STATE, BluetoothDevice.BOND_NONE);
             if (s == BluetoothDevice.BOND_BONDED) later(300, BleLink.this::prepare);
-            else if (s == BluetoothDevice.BOND_NONE && was == BluetoothDevice.BOND_BONDING) { close(); out.state("error", "Eşleştirme olmadı. Telefon sorunca robotun PIN’ini gir."); }
+            else if (s == BluetoothDevice.BOND_NONE && was == BluetoothDevice.BOND_BONDING) { close(); out.state("error", "Eşleştirme olmadı. Telefon sorunca robotun güncel koduni gir."); }
         }
     };
 
@@ -107,31 +117,63 @@ final class BleLink {
             on(g, () -> {
                 BluetoothGattService s = g.getService(SVC);
                 if (st != 0 || s == null) { fail("Mino servisi bulunamadı"); return; }
-                cmd = s.getCharacteristic(CMD); cfg = s.getCharacteristic(CFG); live = s.getCharacteristic(LIVE); profile = s.getCharacteristic(PROFILE);
-                BluetoothGattDescriptor d = live == null ? null : live.getDescriptor(CCCD);
-                if (cmd == null || cfg == null || d == null) { close(); out.state("error", "Robotun yazılımı eski. v0.8 veya sonrasını yükle."); return; }
-                g.setCharacteristicNotification(live, true);
-                boolean ok;
-                if (Build.VERSION.SDK_INT >= 33) ok = g.writeDescriptor(d, BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE) == BluetoothStatusCodes.SUCCESS;
-                else { d.setValue(BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE); ok = g.writeDescriptor(d); }
-                if (!ok) fail("Canlı yayın açılamadı");
+                cmd = s.getCharacteristic(CMD); cfg = s.getCharacteristic(CFG); live = s.getCharacteristic(LIVE); profile = s.getCharacteristic(PROFILE); auth=s.getCharacteristic(AUTH);
+                if(cmd==null||cfg==null||live==null||auth==null||mtu<115){fail("Güvenli eşleştirme için robotun v0.9.5 yazılımını ve Bluetooth MTU desteğini kontrol et.");return;}
+                if(!g.readCharacteristic(auth))fail("Robot kimliği okunamadı");
             });
         }
-        @Override public void onDescriptorWrite(BluetoothGatt g, BluetoothGattDescriptor d, int st) { on(g, () -> { if (st != 0) { fail("Canlı yayın açılamadı (" + st + ")"); return; } isReady = true; out.ready(mtu); }); }
-        @Override public void onCharacteristicChanged(BluetoothGatt g, BluetoothGattCharacteristic c) { if (Build.VERSION.SDK_INT < 33) { byte[] v = c.getValue(); if (v != null && LIVE.equals(c.getUuid())) { byte[] k = v.clone(); on(g, () -> out.packet(k)); } } }
-        @Override public void onCharacteristicChanged(BluetoothGatt g, BluetoothGattCharacteristic c, byte[] v) { if(LIVE.equals(c.getUuid())) { byte[] copy=v.clone();on(g, () -> out.packet(copy)); } }
+        @Override public void onDescriptorWrite(BluetoothGatt g, BluetoothGattDescriptor d, int st) { on(g, () -> { if (!authAnswer || !CCCD.equals(d.getUuid()) || st != 0) { fail("Canlı yayın açılamadı (" + st + ")"); return; } isReady = true; pairing=false;code="";key="";expected="";out.ready(mtu); }); }
+        @Override public void onCharacteristicChanged(BluetoothGatt g, BluetoothGattCharacteristic c) { if (Build.VERSION.SDK_INT < 33) { byte[] v = c.getValue(); if (v != null && isReady && LIVE.equals(c.getUuid())) { byte[] k = v.clone(); on(g, () -> out.packet(k)); } } }
+        @Override public void onCharacteristicChanged(BluetoothGatt g, BluetoothGattCharacteristic c, byte[] v) { if(LIVE.equals(c.getUuid())) { byte[] copy=v.clone();on(g, () -> {if(isReady)out.packet(copy);}); } }
         @Override public void onCharacteristicWrite(BluetoothGatt g, BluetoothGattCharacteristic c, int st) {
-            on(g, () -> { if(!busy||!CMD.equals(c.getUuid())||(writing<0&&afterWrite==null))return; int w = writing; writing = -1; Runnable r = afterWrite; afterWrite = null; if (r != null) {r.run();return;} else if (w >= 0) out.written(w, st == 0, st); done(); });
+            on(g, () -> { if(AUTH.equals(c.getUuid())&&authWriting){authWriting=false;if(st!=0){fail("Güvenli yazma başarısız.");return;}authAnswer=true;authReads=0;later(300,BleLink.this::readAuth);return;} if(!busy||!CMD.equals(c.getUuid())||(writing<0&&afterWrite==null))return; int w = writing; writing = -1; Runnable r = afterWrite; afterWrite = null; if (r != null) {r.run();return;} else if (w >= 0) out.written(w, st == 0, st); done(); });
         }
         @Override public void onCharacteristicRead(BluetoothGatt g, BluetoothGattCharacteristic c, int st) { if (Build.VERSION.SDK_INT < 33) { byte[] v = c.getValue(); finishRead(g, c, v == null ? null : v.clone(), st); } }
         @Override public void onCharacteristicRead(BluetoothGatt g, BluetoothGattCharacteristic c, byte[] v, int st) { finishRead(g, c, v, st); }
         private void finishRead(BluetoothGatt g, BluetoothGattCharacteristic c, byte[] v, int st) { on(g, () -> {
+            if(AUTH.equals(c.getUuid())&&!isReady){handleAuthRead(st,v);return;}
             if(!busy||reading==null||!reading.equals(c.getUuid()))return;
             boolean ok=st==0&&v!=null;String text=v==null?"":new String(v,StandardCharsets.UTF_8);
             if(PROFILE.equals(reading))out.profile(profileReadId,ok,text);else out.read(ok,text);
             reading=null;profileReadId=-1;done();
         }); }
     };
+
+    private void readAuth(){if(gatt==null||auth==null||!gatt.readCharacteristic(auth))fail("Kimlik yanıtı alınamadı.");}
+    private void handleAuthRead(int st,byte[] bytes){
+        if(st!=0||bytes==null){fail("Şifreli robot doğrulaması başarısız.");return;}
+        String val=new String(bytes,StandardCharsets.US_ASCII);
+        try{
+            if(authAnswer){
+                if(val.equals("OK|"+expected)&&PairStore.equal(val.substring(3),expected)){
+                    if(pairing&&!owners.save(new PairStore.Owner(target,device.getAddress(),key))){fail("Güvenli kayıt başarısız: yeniden eşleştir.");return;}
+                    enableLive();return;
+                }
+                if(val.startsWith("M1|")&&++authReads<8){later(300,this::readAuth);return;}
+                fail("Kod süresi dolmuş, robot kimliği farklı veya erişim iptal edilmiş. Yeniden eşleştir.");return;
+            }
+            String[] a=val.split("\\|",-1);
+            if(a.length!=3||!a[0].equals("M1")||!a[1].equals(target)||!a[2].matches("[0-9a-f]{32}")){fail("Robot kimliği doğrulanamadı.");return;}
+            if(!pairing&&(saved==null||!device.getAddress().equalsIgnoreCase(saved.address))){fail("Kayıtlı Mino değil.");return;}
+            serverNonce=a[2];clientNonce=PairStore.randomHex(16);key=pairing?PairStore.randomHex(32):saved.key;
+            expected=PairStore.proof(key,"robot",target,serverNonce,clientNonce);
+            String request=pairing?"P|"+code+"|"+key+"|"+clientNonce:"A|"+clientNonce+"|"+PairStore.proof(key,"phone",target,serverNonce,clientNonce);
+            byte[] data=request.getBytes(StandardCharsets.US_ASCII);authWriting=true;
+            if(data.length>mtu-3||!putTo(auth,data)){authWriting=false;fail("Güvenli eşleştirme isteği gönderilemedi.");}
+        }catch(Exception e){fail("Güvenli eşleştirme tamamlanamadı.");}
+    }
+    private void enableLive(){
+        BluetoothGattDescriptor d=live.getDescriptor(CCCD);
+        if(d==null||!gatt.setCharacteristicNotification(live,true)){fail("Canlı yayın açılamadı");return;}
+        boolean ok;
+        if(Build.VERSION.SDK_INT>=33)ok=gatt.writeDescriptor(d,BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE)==BluetoothStatusCodes.SUCCESS;
+        else{d.setValue(BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE);ok=gatt.writeDescriptor(d);}
+        if(!ok)fail("Canlı yayın açılamadı");
+    }
+    private boolean putTo(BluetoothGattCharacteristic c,byte[] data){
+        if(Build.VERSION.SDK_INT>=33)return gatt.writeCharacteristic(c,data,BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT)==BluetoothStatusCodes.SUCCESS;
+        c.setWriteType(BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT);c.setValue(data);return gatt.writeCharacteristic(c);
+    }
 
     private boolean run(Runnable op) { if(ops.size()>=12||leavingNow)return false;ops.add(op);next();return true; }
     private void next() {
@@ -142,8 +184,7 @@ final class BleLink {
     }
     private void done(){watchdog.finish();busy=false;next();}
     private boolean put(byte[] data) {
-        if (Build.VERSION.SDK_INT >= 33) return gatt.writeCharacteristic(cmd, data, BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT) == BluetoothStatusCodes.SUCCESS;
-        cmd.setWriteType(BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT); cmd.setValue(data); return gatt.writeCharacteristic(cmd);
+        return putTo(cmd,data);
     }
     void write(int id, String text) {
         byte[] data = text.getBytes(StandardCharsets.UTF_8);
@@ -165,7 +206,7 @@ final class BleLink {
     private final Runnable leaving = this::close;
     private void fail(String why) { close(); out.state("closed", why); }
     void close() {
-        epoch++;watchdog.finish();reading=null;profileReadId=-1;leavingNow=false;main.removeCallbacks(leaving); stopScan(); ops.clear(); busy = discovering = searched = isReady = false; writing = -1; afterWrite = null; mtu = 23; cmd = cfg = live = profile = null;
+        epoch++;watchdog.finish();reading=null;profileReadId=-1;leavingNow=false;main.removeCallbacks(leaving); stopScan(); ops.clear(); busy = discovering = searched = isReady = false; writing = -1; afterWrite = null; mtu = 23; cmd = cfg = live = profile = auth = null;pairing=authWriting=authAnswer=false;target=code=key=expected=serverNonce=clientNonce="";saved=null;authReads=0;
         BluetoothGatt g = gatt; gatt = null; if (g != null) try { g.disconnect(); g.close(); } catch (Exception ignored) { }
     }
     void destroy() { close(); if (receiver) try { ctx.unregisterReceiver(bonds); } catch (Exception ignored) { } receiver = false; }

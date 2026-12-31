@@ -142,7 +142,7 @@ class Touch {
   void begin(){pinMode(Config::TOUCH,Config::TOUCH_ACTIVE_HIGH?INPUT_PULLDOWN:INPUT_PULLUP);raw=stable=sample();longSent=offSent=stable;changed=down=millis();}
   // Parmak kac ms'dir basili; uzun basma esigi gecilmediyse veya kapanis verildiyse 0
   uint32_t held(uint32_t now)const{return stable&&longSent&&!offSent?now-down:0;}
-  // 1 tek, 2 cift, 3 uzun (birakinca), 4 uc ve fazlasi, 5 cok uzun (basiliyken)
+  // 1 tek, 2 cift, 3 uzun (birakinca), 4 uc ve fazlasi, 5 cok uzun (basiliyken), 6 eslestirme (5-8 sn birakinca)
   int tick(){
     const uint32_t n=millis();const bool r=sample();
     if(r!=raw){raw=r;changed=n;}
@@ -150,7 +150,7 @@ class Touch {
       stable=raw;
       if(stable){down=n;longSent=offSent=false;}
       else if(!longSent){if(taps<3)taps++;up=n;}
-      else if(!offSent){offSent=true;return 3;}              // uyku, parmak kalkinca; tutmaya devam eden kapatir
+      else if(!offSent){offSent=true;return n-down>=Config::HOLD_PAIR_MS?6:3;}              // uyku, parmak kalkinca; tutmaya devam eden kapatir
     }
     if(stable&&!longSent&&n-down>=Config::HOLD_SLEEP_MS){taps=0;longSent=true;}
     if(stable&&longSent&&!offSent&&n-down>=Config::HOLD_OFF_MS){offSent=true;return 5;}

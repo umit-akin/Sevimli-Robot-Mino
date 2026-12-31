@@ -278,7 +278,7 @@
   }
 
   /* Ekrandaki basa dokunma. Sureler robottaki dokunmatik ile aynidir (behavior.h, config.h); kaydirmak "oksama"dir. */
-  const TAP_GAP = 320, HOLD_SLEEP = 850, HOLD_OFF = 4000;
+  const TAP_GAP = 320, HOLD_SLEEP = 850, HOLD_OFF = 8000;
   class Gesture {
     constructor(onCode) { this.onCode = onCode; this.pressed = false; this.taps = 0; this.path = 0; this.sent = false; this.upAt = 0; this.downAt = 0; }
     down(x, y, now) { this.pressed = true; this.sent = false; this.path = 0; this.x = x; this.y = y; this.downAt = now; }

@@ -19,8 +19,8 @@ inline Radio radio;
 struct NimBLEConnInfo{uint16_t h=1;bool ok=true;uint16_t getConnHandle()const{return h;}bool isEncrypted()const{return ok;}bool isAuthenticated()const{return ok;}};
 struct NimBLEAttValue{std::string v;const uint8_t* data()const{return reinterpret_cast<const uint8_t*>(v.data());}size_t size()const{return v.size();}};
 class NimBLECharacteristic;class NimBLEServer;
-struct NimBLECharacteristicCallbacks{virtual ~NimBLECharacteristicCallbacks()=default;virtual void onWrite(NimBLECharacteristic*,NimBLEConnInfo&){}};
-struct NimBLEServerCallbacks{virtual ~NimBLEServerCallbacks()=default;virtual void onDisconnect(NimBLEServer*,NimBLEConnInfo&,int){}virtual uint32_t onPassKeyDisplay(){return 0;}};
+struct NimBLECharacteristicCallbacks{virtual ~NimBLECharacteristicCallbacks()=default;virtual void onWrite(NimBLECharacteristic*,NimBLEConnInfo&){}virtual void onRead(NimBLECharacteristic*,NimBLEConnInfo&){}};
+struct NimBLEServerCallbacks{virtual ~NimBLEServerCallbacks()=default;virtual void onConnect(NimBLEServer*,NimBLEConnInfo&){}virtual void onDisconnect(NimBLEServer*,NimBLEConnInfo&,int){}virtual uint32_t onPassKeyDisplay(){return 0;}};
 class NimBLECharacteristic{
  public:
   std::string uuid;NimBLEAttValue value;NimBLECharacteristicCallbacks* cb=nullptr;
@@ -46,6 +46,7 @@ class NimBLEServer{
   void advertiseOnDisconnect(bool){}
   NimBLEService* createService(const char*){return &svc;}
   bool start(){return true;}
+  bool disconnect(uint16_t h){if(radio.linked&&radio.handle==h){radio.linked=false;NimBLEConnInfo i{h,true};if(cb)cb->onDisconnect(this,i,0);}return true;}
   uint16_t getPeerMTU(uint16_t)const{return uint16_t(radio.mtu);}
   void updateConnParams(uint16_t,uint16_t lo,uint16_t,uint16_t,uint16_t)const{radio.interval=lo*5/4;}
   NimBLECharacteristic* find(const char* part){for(auto* c:svc.chars)if(c->uuid.find(part)!=std::string::npos)return c;return nullptr;}

@@ -14,6 +14,10 @@ Telefonunla QR kodunu okut veya indirme bağlantısına dokun. [QR kodunu ayrı 
 
 ---
 
+## Güvenli eşleştirme — v0.9.5 kaynak güncellemesi
+
+Başına 5 saniye basıp bırak → kimlik ve 6 haneli kodu uygulamaya gir. Kod 30 saniyede bir değişir, toplam süre 2 dakikadır. Son eşleşen telefon yetkili kalır; 8 saniye tutma veya KAPAT menüsüyle kapanır. [Kullanım ve güvenlik kılavuzu](belgeler/AG_VE_ANDROID.md). Yeni eşleştirme için robot ve APK birlikte güncellenmelidir. Eski şifresiz Wi-Fi kumandası yeni firmware’de kapalıdır.
+
 ## Mino nedir?
 
 Mino; ESP32-C3 Super Mini ile çalışan, Türkçe sesli komutlar öğrenen, 3B yazıcıyla üretilebilen sevimli bir masaüstü arkadaş robotudur. Başını hareket ettirir, OLED ekranındaki mimikleriyle tepki verir, dokunmayla etkileşir ve seninle oyun oynayarak zaman içinde gelişir. Temel işlevleri için internet gerekmez.
@@ -40,7 +44,7 @@ Mino'yu telefonundan yönetebilir veya gerçek robotun henüz yoksa aynı firmwa
 
 | Gerçek Mino | Sanal Mino |
 | --- | --- |
-| Şifreli Bluetooth veya yerel Wi-Fi ile bağlan. Gerçek robotun OLED ekranını ve baş hareketini canlı izle, dansları başlat, dokunma ve komutlarla etkileş. | Robot olmadan çevrimdışı kullan. Mino'nun yaşamını, eğitimini, oyunlarını ve dijital aksesuarlarını keşfet. Profil telefonda saklanır. |
+| Güncel kaynakta kimliği doğrulanan şifreli Bluetooth ile bağlan. Gerçek robotun OLED ekranını ve baş hareketini canlı izle, dansları başlat, dokunma ve komutlarla etkileş. | Robot olmadan çevrimdışı kullan. Mino'nun yaşamını, eğitimini, oyunlarını ve dijital aksesuarlarını keşfet. Profil telefonda saklanır. |
 
 - Yaşam evresini ve öğrenme ilerlemesini görüntüle.
 - Gerçek robotla bağlantı durumunu ve ekranını takip et; uygun bağlantıda profil eşitle.
@@ -66,7 +70,7 @@ flowchart TB
     APP["Gerçek robot modu"]
     VIRTUAL["Sanal Mino · çevrimdışı WASM"]
   end
-  C3 <-->|"BLE veya yerel Wi-Fi"| APP
+  C3 <-->|"Doğrulanmış BLE"| APP
 ```
 
 [Donanım, yazılım ve bağlantı mimarisinin ayrıntılı grafikleri](belgeler/MIMARI.md).
@@ -132,7 +136,7 @@ flowchart TB
 | **[Android uygulama kılavuzu](android/README.md)** | APK kurulumu, bağlantı, uygulama kullanımı ve imzalama uyarıları. |
 | [Robot yazılımı ve komutlar](belgeler/YAZILIM.md) | Arduino IDE kurulumu, ayarlar, servo güvenliği ve robot komutları. |
 | [Mino'ya kelime öğretme](belgeler/EGITIM.md) | Ders, sınav, kişisel komutlar ve öğrenme. |
-| [Bluetooth, Wi-Fi ve telefon](belgeler/AG_VE_ANDROID.md) | Ağ kurulumu, PIN, isteğe bağlı çevrim içi özellikler ve güvenlik. |
+| [Güvenli eşleştirme ve telefon](belgeler/AG_VE_ANDROID.md) | Fiziksel onay, kod, robot kimliği, yeniden bağlantı ve güvenlik. |
 
 ### Testler ve geliştirici belgeleri
 

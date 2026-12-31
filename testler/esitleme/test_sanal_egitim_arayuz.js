@@ -22,7 +22,7 @@ class Head{setScreen(bits){painted=bits;}draw(dt,p){pose=p;}resize(){}}
 const document={getElementById:get,querySelector:()=>single,querySelectorAll:()=>[],createElement:()=>new Node(),documentElement:new Node(),addEventListener(){}};
 const context={document,Mino:M,Bas:{Head},Aksesuar:A,Guncelleme:U,SanalPort:Port,performance:{now:()=>1000},console,
   Date,Uint8Array,Map,Set,Promise,Math,JSON,Number,Array,Object,Error,RegExp,setTimeout:(fn,ms)=>setTimeout(fn,ms).unref(),clearTimeout,setInterval:(fn,ms)=>{intervals.set(ms,fn);return 0;},clearInterval(){},requestAnimationFrame(cb){raf=cb;},addEventListener(){},sanalExec:async()=>()=>'',
-  MinoNative:{version:()=> '0.9.3',load:()=> '{}',post(){}}};
+  MinoNative:{version:()=> '0.9.5',load:()=> '{}',pairedId:()=> '123456789abc',post(m){posted.push(JSON.parse(m));}}};
 context.window=context;vm.createContext(context);vm.runInContext(fs.readFileSync(assets+'/app.js','utf8'),context);
 const refresh=()=>intervals.get(150)(),flush=()=>new Promise(r=>setImmediate(r));
 let passed=0;function check(name,fn){fn();passed++;console.log('GECTI '+name);}
@@ -54,9 +54,12 @@ let passed=0;function check(name,fn){fn();passed++;console.log('GECTI '+name);}
     }
     fakePort.state(2,M.A.LESSON,2,255);refresh();assert.equal(get('demo-prompt').disabled,true);get('demo-prompt').onclick();assert.equal(spoken.length,before+3);
   });
-  get('pin2').value=String(100000+Math.floor(Math.random()*900000));get('ip').value='192.168.4.1';await t.connect('wifi');
+  await t.connect('wifi');assert.equal(t.kind,'demo');
+  get('robot-id2').value='MINO-123456789abc';get('pin2').value='012345';get('pair2').onclick();await flush();await flush();
+  assert(posted.some(m=>m.op==='connect'&&m.robotId==='123456789abc'&&m.code==='012345'));assert.equal(get('pin2').value,'');
+  context.fromNative({t:'ble',s:'ready',mtu:160});
   check('Fiziksel bağlantıya geçerken sanal mikrofon gizli ve eski tıklama etkisiz',()=>{
-    assert.equal(t.kind,'wifi');assert.equal(get('demo-training').hidden,true);const before=spoken.length;
+    assert.equal(t.kind,'ble');assert.equal(get('demo-training').hidden,true);const before=spoken.length;
     get('demo-word').value='4';get('demo-say').onclick();get('demo-prompt').onclick();assert.equal(spoken.length,before);
   });
   check('Gerçek robotta ilk ekran gelene kadar sahte yüz yok',()=>{
@@ -71,6 +74,6 @@ let passed=0;function check(name,fn){fn();passed++;console.log('GECTI '+name);}
   });
   context.fromNative({t:'life',s:'stop'});assert.equal(t.kind,'');
   context.fromNative({t:'life',s:'start'});await flush();await flush();
-  check('Ön plana dönünce önceki gerçek Wi-Fi bağlantısı denenir',()=>assert.equal(t.kind,'wifi'));
+  check('Ön plana dönünce önceki kayıtlı Bluetooth bağlantısı denenir',()=>assert.equal(t.kind,'ble'));
   console.log('GECTI '+passed+'/'+passed+' sanal mikrofon ve gerçek OLED arayüz grubu');
 })().catch(e=>{console.error(e);process.exitCode=1;});

@@ -23,7 +23,7 @@ for (const id of new Set([...read('android/app/src/main/assets/app.js').matchAll
 function touch(f) { const out = [], g = new M.Gesture(c => out.push(c)); let t = 1000; f({ down: () => g.down(50, 50, t), up: () => g.up(t), move: x => g.move(x, 50, t, 200), wait: ms => { for (let i = 0; i < ms; i += 10) { t += 10; g.tick(t); } } }); return out.join(); }
 const tap = (h, n) => { for (let i = 0; i < n; i++) { h.down(); h.wait(80); h.up(); h.wait(120); } h.wait(500); };
 assert.strictEqual(touch(h => tap(h, 1)), 't1'); assert.strictEqual(touch(h => tap(h, 2)), 't2'); assert.strictEqual(touch(h => tap(h, 3)), 't4'); assert.strictEqual(touch(h => tap(h, 5)), 't4');
-assert.strictEqual(touch(h => { h.down(); h.wait(1500); h.up(); h.wait(500); }), 't3'); assert.strictEqual(touch(h => { h.down(); h.wait(6000); h.up(); h.wait(500); }), 't5');
+assert.strictEqual(touch(h => { h.down(); h.wait(1500); h.up(); h.wait(500); }), 't3'); assert.strictEqual(touch(h => { h.down(); h.wait(9000); h.up(); h.wait(500); }), 't5');
 assert.strictEqual(touch(h => { h.down(); for (let x = 50; x < 200; x += 10) { h.wait(20); h.move(x); } h.up(); h.wait(900); }), 'stroke');
 // Girdi denetimi
 for (const a of ['192.168.4.1', '10.0.2.2:8080', '172.16.0.9', '172.31.255.1']) assert.strictEqual(M.localAddress(a), a);

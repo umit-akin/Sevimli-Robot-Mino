@@ -144,10 +144,12 @@ nav button[aria-selected=true]{color:var(--mint);background:#1a363e}
   <section id="p-mino">
     <div id="hello" class="card">
       <strong>Mino'ya bağlan</strong>
-      <p class="note">PIN, robotun <code>net_secrets.h</code> dosyasına yazdığın 6 rakamdır.</p>
-      <label>Kontrol PIN'i<input id="pin" type="password" inputmode="numeric" maxlength="6" autocomplete="off"></label>
-      <label class="check"><input id="keep" type="checkbox">PIN'i bu telefonda hatırla</label>
-      <button class="btn main wide" id="ble">Bluetooth ile bağlan</button>
+      <p class="note">İlk bağlantı veya telefon değişikliği: Mino’nun başına 5 saniye basıp bırak. Ekrandaki kimliği ve 30 saniyelik kodu gir.</p>
+      <label>Robot kimliği (MINO- sonrasındaki 12 karakter)<input id="robot-id" type="text" maxlength="17" autocomplete="off" autocapitalize="none" placeholder="MINO-…"></label>
+      <label>Geçici 6 haneli kod<input id="pin" type="text" inputmode="numeric" maxlength="6" autocomplete="off"></label>
+      <button class="btn main wide" id="pair">Eşleştir / kodu yenile</button>
+      <p class="note" id="paired-id">Henüz eşleştirilmiş robot yok.</p>
+      <button class="btn wide" id="ble">Kayıtlı Mino’ya bağlan</button>
       <button class="btn wide" id="demo">Sanal Mino ile devam et</button>
       <p id="trouble" class="alert" hidden></p>
     </div>
@@ -231,13 +233,14 @@ nav button[aria-selected=true]{color:var(--mint);background:#1a363e}
     </div>
     <h2>Bağlantı</h2>
     <div class="card"><p id="link">Bağlı değil</p>
-      <label>Robot kontrol PIN'i<input id="pin2" type="password" inputmode="numeric" maxlength="6" autocomplete="off"></label>
-      <label class="check"><input id="keep2" type="checkbox">PIN'i bu telefonda hatırla</label>
+      <p class="note">Başına 5 saniye basıp bırak. Kod 30 saniyede değişir; 2 dakika içinde eşleşmezsen mod kapanır. Yeni eşleşme eski telefonun erişimini iptal eder.</p>
+      <label>Robot kimliği<input id="robot-id2" type="text" maxlength="17" autocomplete="off" autocapitalize="none" placeholder="MINO-…"></label>
+      <label>Geçici 6 haneli kod<input id="pin2" type="text" inputmode="numeric" maxlength="6" autocomplete="off"></label>
+      <button class="btn main wide" id="pair2">Eşleştir / kodu yenile</button>
+      <p class="note" id="paired-id2">Henüz eşleştirilmiş robot yok.</p>
       <p id="sync-note" class="note">Sanal Mino'nun deneyimi bu cihazda saklanır.</p>
-      <div class="grid two"><button class="btn main" id="again">Bluetooth ile bağlan</button><button class="btn warn" id="bye">Sanal Mino’ya dön</button></div>
-      <label>Yerel Wi-Fi adresi<input id="ip" type="text" inputmode="decimal" autocomplete="off" placeholder="192.168.4.1"></label>
-      <button class="btn wide" id="wifi">Yerel Wi-Fi ile bağlan</button>
-      <p class="note">Wi-Fi yalnız evindeki ağda ve şifresiz HTTP ile çalışır. Kalıcı profil eşitlemesi, öğretme ve ayarlar için Bluetooth kullan.</p></div>
+      <div class="grid two"><button class="btn main" id="again">Kayıtlı Mino’ya bağlan</button><button class="btn warn" id="bye">Sanal Mino’ya dön</button></div>
+      <p class="note">Eski şifresiz HTTP robot kumandası bu güvenlik sürümünde kapalı. Gerçek Mino’ya yalnız doğrulanmış Bluetooth ile bağlan.</p></div>
     <h2>Robot</h2>
     <div class="card"><label>Adı<input id="s-name" type="text" maxlength="20"></label>
       <label>Ses seviyesi <span id="o-volume"></span><input id="s-volume" type="range" min="0" max="100"></label>
@@ -245,10 +248,6 @@ nav button[aria-selected=true]{color:var(--mint);background:#1a363e}
       <label class="check"><input id="s-playful" type="checkbox">Kendiliğinden hareket etsin</label>
       <label class="check"><input id="s-online" type="checkbox">Hava durumu ve yapay zekâ tepkilerine izin ver</label>
       <div class="grid two"><button class="btn main" id="s-save">Kaydet</button><button class="btn" id="s-read">Robottan oku</button></div><p class="note" id="s-note"></p></div>
-    <h2>Robotun Wi-Fi'si</h2>
-    <div class="card"><label>Ağ adı (2,4 GHz)<input id="w-ssid" type="text" autocomplete="off"></label><label>Parola<input id="w-pass" type="password" autocomplete="off"></label>
-      <button class="btn wide" id="w-join">Şifreli Bluetooth ile gönder ve bağlan</button>
-      <div class="grid three"><button class="btn" data-cmd="wifiap" data-ble>Robot ağı aç</button><button class="btn" data-cmd="wifioff" data-ble>Wi-Fi kapat</button><button class="btn warn" data-cmd="wififorget" data-ble>Ağı unut</button></div></div>
     <h2>Hava durumu</h2>
     <div class="card"><div class="grid two"><label>Enlem<input id="lat" type="text" inputmode="decimal" placeholder="38.42"></label><label>Boylam<input id="lon" type="text" inputmode="decimal" placeholder="27.14"></label></div>
       <button class="btn wide" id="weather">Al ve Mino'ya göster</button><p class="note" id="wx">Konum izni istenmez. Veri: Open-Meteo.</p></div>

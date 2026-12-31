@@ -1,6 +1,5 @@
 #pragma once
-// Copy net_secrets.example.h to net_secrets.h; fill your own private PIN/AP password.
-// That optional file is gitignored. Without a valid PIN, radios stay offline.
+// Gercek robotta fiziksel eslestirme ve BLE kullanilir. Eski statik PIN/HTTP yolu kapali.
 #if __has_include("net_secrets.h")
 #include "net_secrets.h"
 #endif
@@ -8,7 +7,7 @@
 #define MINO_ENABLE_BLE 1
 #endif
 #ifndef MINO_ENABLE_WIFI
-#define MINO_ENABLE_WIFI 1
+#define MINO_ENABLE_WIFI 0
 #endif
 #ifndef MINO_BLE_START
 #define MINO_BLE_START 1

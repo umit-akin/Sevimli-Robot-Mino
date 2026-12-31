@@ -39,7 +39,7 @@ flowchart TB
   PERSON --> TOUCH
   PERSON --> MIC
   PERSON --> UI
-  REAL <-->|BLE / yerel Wi-Fi| CORE
+  REAL <-->|Kimlik doğrulamalı BLE| CORE
 ```
 
 Gerçek robot ve Sanal Mino ayrı kullanım modlarıdır. Uygulama gerçek bağlantıdayken robotun OLED tamponunu gösterir; Sanal Mino firmware mantığını telefon içinde çalıştırır. Temel kullanım internet bağlantısı gerektirmez. İsteğe bağlı çevrim içi özellikler telefon üzerinden kullanıcı ayarıyla çalışır.
@@ -58,12 +58,10 @@ flowchart TB
   SLEEP --> FACE
   MOTION --> STATE["Canlı durum ve olay paketleri"]
   FACE --> FRAME["Gösterilen OLED karesi"]
-  FRAME --> LIVE["Canlı yayın ve PIN koruması"]
+  FRAME --> LIVE["Canlı yayın ve oturum doğrulaması"]
   STATE --> LIVE
   LIVE --> BLE["BLE bildirimi"]
-  LIVE --> WIFI["Yerel Wi-Fi /live"]
   BLE --> VERIFY["Android tam kare ve bütünlük doğrulaması"]
-  WIFI --> VERIFY
   VERIFY --> DISPLAY["Robot ekranı ve baş açısı"]
 ```
 
@@ -74,6 +72,8 @@ flowchart TB
 | Yaşam ve öğrenme | [Yaşam evreleri](YASAM_V093.md), [eğitim](EGITIM.md). |
 | Android uygulaması | [Uygulama kaynağı ve kılavuz](../android/README.md). |
 | Uyku, motor ve geniş boyun | [Güncel kaynak yaması](YAMA_BOYUN_UYKU_TITRESIM.md). |
+
+[Fiziksel eşleştirme ve HMAC doğrulama akışı](AG_VE_ANDROID.md). Eski şifresiz HTTP kumanda yolu kapalıdır.
 
 ## 3. Donanım: besleme ve hareket
 

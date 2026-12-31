@@ -16,7 +16,7 @@ NODE = [os.environ["NODE"]] if os.environ.get("NODE") else ["node"] if shutil.wh
 def node_env(): return dict(os.environ, ELECTRON_RUN_AS_NODE="1")
 def sanal_flags(root):
     """Sanal Mino: iki radyo acik, PIN ve ag parolasi yalniz deneme icin."""
-    return [*FLAGS, "-DMINO_NECK_ARMED=2", "-DARDUINO_USB_CDC_ON_BOOT=1", "-I", str(root / "testler/mocks/kart")]
+    return [*FLAGS, "-DMINO_LOCAL_SIMULATOR=1", "-DMINO_ENABLE_WIFI=1", "-DMINO_NECK_ARMED=2", "-DARDUINO_USB_CDC_ON_BOOT=1", "-I", str(root / "testler/mocks/kart")]
 sys.path.insert(0, str(ROOT / "araclar"))
 for stream in (sys.stdout, sys.stderr):
     stream.reconfigure(encoding="utf-8", errors="replace")
@@ -30,6 +30,10 @@ def sh(*args, ok=True):
 def cpp(t, name, src, *extra):
     exe = t / (name + ".exe")
     sh(CXX, *FLAGS, *extra, TESTS / src, "-o", exe)
+    return sh(exe).stdout.strip()
+
+def security(t):
+    exe=t / "pair.exe";sh(CXX,*FLAGS,"-I",TESTS / "mocks/kart",TESTS / "test_pairing.cpp","-lcrypto","-o",exe)
     return sh(exe).stdout.strip()
 
 def motion(t, armed):
@@ -118,7 +122,7 @@ def main():
     start, failed = time.time(), 0
     with tempfile.TemporaryDirectory() as tmp:
         jobs = [("model", lambda t: cpp(t, "model", "test_model.cpp")), ("dsp", lambda t: cpp(t, "dsp", "test_dsp.cpp")),
-                ("protokol", lambda t: cpp(t, "protokol", "test_protocol.cpp")),
+                ("protokol", lambda t: cpp(t, "protokol", "test_protocol.cpp")), ("eslestirme", lambda t: security(t)),
                 ("yuz", lambda t: cpp(t, "yuz", "test_face.cpp")), ("dans", lambda t: cpp(t, "dans", "test_dance.cpp")),
                 ("ogrenme", lambda t: cpp(t, "ogrenme", "test_learn.cpp")), ("yasam", growth), ("yasam360", lambda t: cpp(t, "yasam360", "esitleme/test_growth_360.cpp")), ("canli", lambda t: cpp(t, "canli", "test_live.cpp")), ("esitleme", sync), ("uygulama", app), ("profil", portable_profile),
                 ("cekirdek", lambda t: node("test_mino.js")), ("ekran", lambda t: node("test_ekran_sync.js")), ("ekran_arayuz", lambda t: node("test_sanal_egitim_arayuz.js")), ("denetim_girdi",audit_input), ("denetim_kayit",audit_store), ("denetim_profil",audit_wire), *[(f"boyun{a}", lambda t, a=a: motion(t, a)) for a in (0, 1, 2)],

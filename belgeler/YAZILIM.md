@@ -31,18 +31,19 @@
 | `PAN_REVERSE`, `TILT_REVERSE` | false | Yön tersse |
 | `MIC_LEFT` | 0 | `mic` komutu "diğer yuvada" derse 1 |
 | `HOLD_SLEEP_MS` | 850 | Uyutmak için en kısa dokunma süresi (ms) |
-| `HOLD_OFF_MS` | 4000 | Kapatmak için dokunma süresi (ms) |
+| `HOLD_PAIR_MS` | 5000 | Fiziksel eşleştirme eşiği (bırakınca) |
+| `HOLD_OFF_MS` | 8000 | Kapatmak için dokunma süresi (ms) |
 
 Hatalı bir değer (örneğin sınırı aşan açı) derleme sırasında reddedilir.
 
-Bluetooth ve Wi-Fi için `net_secrets.example.h` dosyasını aynı klasörde `net_secrets.h` adıyla kopyala, 6 haneli PIN ve en az 12 karakterli AP parolası yaz. Bu dosya yoksa radyo hiç açılmaz. Dosyayı kimseyle paylaşma.
+v0.9.5 kaynak sürümünde sabit PIN gerekmez. Mino'nun başına 5 saniye basıp bırak; [güvenli eşleştirme kılavuzu](AG_VE_ANDROID.md). Eski şifresiz HTTP kumandası kapalıdır.
 
 [Boyun, uyku saati ve çift titreşim yamasının uygulama kılavuzu](YAMA_BOYUN_UYKU_TITRESIM.md).
 
 ## Açılış ve kapanış
 
 - **Açılış:** adaptör takılınca gözler aralanır, etrafa bakar, **göz kırpar** ve "Merhaba, ben Mino" der. Dokunursan sahne kısalır.
-- **Kapanış:** Mino'ya 4 saniye dokun (veya menüden KAPAT, seri portta `off`, Wi-Fi sayfasında "Kapat"). Önce bilgiler kaydedilir, sonra üzgün yüz, gözyaşı ve ekranda **sallanan el** görünür, ekran kapanır. Veda sırasında dokunursan vazgeçer.
+- **Kapanış:** Mino'ya 8 saniye dokun (veya menüden KAPAT, seri portta `off`, yetkili uygulamada Kapat). Önce bilgiler kaydedilir, sonra üzgün yüz, gözyaşı ve ekranda **sallanan el** görünür, ekran kapanır. Veda sırasında dokunursan vazgeçer.
 - Kapalıyken ekran, ses, mikrofon ve servolar durur; kart uyanık kalır ve az akım çeker. Tek dokunuş, `on` veya telefondaki "Uyan" yeniden açar.
 - **Adaptörü çekersen veda oynamaz**, çünkü o anda enerji kesilir. Önce kapat, sonra fişi çek.
 - El ekranda sallanır. Kolların motoru yoktur; başı yavaşça iki yana gider.
@@ -54,8 +55,9 @@ Bluetooth ve Wi-Fi için `net_secrets.example.h` dosyasını aynı klasörde `ne
 | 1 | Sevinir | Sonraki | Kelimeyi geç | Evet |
 | 2 | Âşık olur, bağ artar | Seç | Son örneği geri al | Hayır |
 | 3 | Menüyü açar | Kapat | – | – |
-| Uzun (1–4 sn) | Bırakınca uyur | Kapat | Dersi bitir | Soruyu kapat |
-| 4 sn | Veda edip kapanır | Aynı | Kaydedip kapanır | Aynı |
+| Uzun (0,85–5 sn) | Bırakınca uyur | Uyanır | Dersi bitir | Soruyu kapat |
+| 5–8 sn, bırakınca | Güvenli eşleştirme | Eşleştirme | Dersi bırakıp eşleştirme | Eşleştirme |
+| 8 sn | Veda edip kapanır | Aynı | Kaydedip kapanır | Aynı |
 
 Uzun basarken ekran, bırakınca ne olacağını ve kapanmaya ne kadar kaldığını gösterir. Ara vermeden 6 kez okşarsan başı döner. Dans ederken dokunmak dansı durdurur.
 
@@ -110,7 +112,7 @@ Dans en çok 7 saniye sürer, kendi melodisi vardır. **Mino neyi sevdiğini ö�
 | `mute`, `unmute`, `save` | Sesi kapat, aç; profili hemen kaydet |
 | `ble on/off`, `wifi ap/sta/off/forget` | Radyolar |
 | `phone feed/pet/game/g1/g2/g3/faces/off` | Telefon düğmelerini USB'den dener |
-| `reset YES` | Profili, öğrenilenleri ve Wi-Fi kaydını siler |
+| `reset YES` | Profili, öğrenilenleri, eşleşme anahtarını ve eski Wi-Fi kaydını siler |
 
 `dur` komutu acil durdurma değildir. Tehlikede adaptörü çek.
 
@@ -135,7 +137,7 @@ Dans en çok 7 saniye sürer, kendi melodisi vardır. **Mino neyi sevdiğini ö�
 | `face.h` | OLED sürücüsü: `expr.h` çizimini ekrana gönderir |
 | `pet.h` | Tokluk, enerji, tahmin oyunu |
 | `live.h` | Uygulamaya canlı yayın: durum, olaylar, ekran görüntüsü, oturum ([ESITLEME.md](ESITLEME.md)) |
-| `protocol.h`, `mino_net.h`, `net_config.h` | PIN, komut izin listesi, BLE, Wi-Fi |
+| `protocol.h`, `mino_net.h`, `net_config.h` | Komut izin listesi, fiziksel eşleştirme, BLE kimlik doğrulama |
 
 ## Nasıl çalışır
 

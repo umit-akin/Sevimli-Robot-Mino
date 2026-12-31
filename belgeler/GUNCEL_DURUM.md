@@ -2,7 +2,11 @@
 
 [← Proje ana sayfası](../README.md) · [Sistem mimarisi](MIMARI.md)
 
-## Doğrulanan güncel durum
+## Yeni kaynak: v0.9.5 fiziksel eşleştirme
+
+[Kullanım, protokol ve kabul denemesi](AG_VE_ANDROID.md). Aşağıdaki önceki doğrulanmış denetim tabanı korunur; v0.9.5 sonuçları ayrı GitHub Actions çalışmasıyla doğrulanmalıdır.
+
+## Önceki doğrulanan durum (v0.9.4 / boyun-uyku-titreşim yaması)
 
 | | Durum |
 | --- | --- |

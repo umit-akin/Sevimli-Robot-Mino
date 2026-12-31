@@ -68,7 +68,7 @@ int main(int n,char** a){
   run(610000);CHECK(sleeping&&board.screenOn&&quietNow());
   tap(1);CHECK(!sleeping);run(3000);
   // Cok uzun dokunma: uyumadan vedaya gecer, el sallar, kapanir
-  board.out.clear();board.touch=HIGH;CHECK(until([]{return scene.id==Scene::BYE;},4600)&&!sleeping&&said("Hosca kal"));
+  board.out.clear();board.touch=HIGH;CHECK(until([]{return scene.id==Scene::BYE;},8600)&&!sleeping&&said("Hosca kal"));
   run(1500);board.touch=LOW;int moved=0;Oled before=board.screen;for(int i=0;i<6;i++){run(240);moved+=board.screen.diff(before)>60;before=board.screen;}CHECK(moved>=5&&board.screen.lit(74,20,128,64)>300);
   CHECK(until([]{return off;},5000));run(1500);CHECK(!board.screenOn&&!board.rx&&!board.tx&&quietNow()&&said("Mino kapandi"));
   // Kapaliyken sessiz: ses, servo, ekran, ogrenme yok; telefon yalniz uyandirabilir
@@ -88,7 +88,7 @@ int main(int n,char** a){
   const char* const phone[]={"feed","pet","game","g1","g2","sleep","wake","dance3","dance9","faces","off","stop","cancelteach","teachhey","quiz"};
   uint32_t r=99+board.now;auto dice=[&](uint32_t k){r=r*1664525u+1013904223u;return (r>>10)%k;};int offs=0,lessons=0,dances=0;
   for(int i=0;i<900;i++){
-    switch(dice(6)){case 0:tap(1+int(dice(4)));break;case 1:hold(200+dice(5000));break;case 2:type(cmds[dice(sizeof(cmds)/sizeof(*cmds))]);break;case 3:phoneCommand(phone[dice(sizeof(phone)/sizeof(*phone))],dice(2));break;case 4:speak(hz(int(dice(16))));break;default:run(dice(3000));}
+    switch(dice(6)){case 0:tap(1+int(dice(4)));break;case 1:hold(200+dice(9000));break;case 2:type(cmds[dice(sizeof(cmds)/sizeof(*cmds))]);break;case 3:phoneCommand(phone[dice(sizeof(phone)/sizeof(*phone))],dice(2));break;case 4:speak(hz(int(dice(16))));break;default:run(dice(3000));}
     offs+=off;lessons+=lesson.active();dances+=dance>=0;CHECK(brain.valid()&&!(board.rx&&board.tx));if(board.out.size()>200000){CHECK(!said("HATA"));board.out.clear();}
   }
   CHECK(!said("HATA")&&offs>10&&lessons>10&&dances>10);

@@ -66,3 +66,31 @@ jobs:
         with:
           name: MINO-android-debug
           path: android/app/build/outputs/apk/debug/*.apk
+  yayin-v095:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[MINO-YAYIN-0.9.5]')
+    needs: [yazilim-ve-belgeler, mekanik, esp32c3, android]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: MINO-android-debug
+          path: dist
+      - name: Hazirla
+        run: |
+          set -eu
+          test -f dist/app-debug.apk
+          mv dist/app-debug.apk dist/Mino-Apk-Android-v0.9.5.apk
+          git archive --format=zip --output=dist/Mino-ESP32-C3-v0.9.5-kaynak.zip HEAD yazilim/MINO_C3 belgeler/AG_VE_ANDROID.md belgeler/YAZILIM.md
+          (cd dist && sha256sum Mino-Apk-Android-v0.9.5.apk Mino-ESP32-C3-v0.9.5-kaynak.zip > SHA256SUMS.txt)
+      - name: Test surumunu yayinla
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          gh release create v0.9.5 dist/Mino-Apk-Android-v0.9.5.apk dist/Mino-ESP32-C3-v0.9.5-kaynak.zip dist/SHA256SUMS.txt \
+            --target "$GITHUB_SHA" --prerelease --title "Mino v0.9.5 — Güvenli eşleştirme (test)" \
+            --notes-file belgeler/v0.9.5-YAYIN_NOTLARI.md
+          gh release view v0.9.5 --json url,assets,isPrerelease

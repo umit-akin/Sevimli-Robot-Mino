@@ -3,15 +3,15 @@
   'use strict';
   const M = window.Mino, $ = id => document.getElementById(id), now = () => performance.now(), { E, F, A } = M;
   let windowAwake=null;
-  let VERSION='0.9.4'; // Browser preview fallback; Android reports the actual installed package version.
+  let VERSION='0.9.5'; // Browser preview fallback; Android reports the actual installed package version.
   try{const v=window.MinoNative&&typeof window.MinoNative.version==='function'?window.MinoNative.version():'';if(/^\d+\.\d+\.\d+$/.test(v))VERSION=v;}catch(_){}
-  const native = window.MinoNative ? { post: m => window.MinoNative.post(JSON.stringify(m)), load: () => window.MinoNative.load() } : null;
+  const native = window.MinoNative ? { post: m => window.MinoNative.post(JSON.stringify(m)), load: () => window.MinoNative.load(), pairedId: () => typeof window.MinoNative.pairedId==='function'?window.MinoNative.pairedId():'' } : null;
   let port = native, demo = null, kind = '', wanted = false, stage = 'off', tries = 0, retry = 0, writeId = 0, headAtOpen = null, settings = null, prefs = { pin: '', keep: false, ip: '192.168.4.1', lat: '', lon: '', url: '', last: '', virtualProfile: '', legacyProfile: '', virtualModels: '', accessories: '', pendingUpdate: '' };
   const httpWait = new Map(); let httpId = 1;
   try {
     const stored=JSON.parse((native?native.load():localStorage.getItem('mino-v090'))||'{}');
     if(stored&&typeof stored==='object')for(const k of Object.keys(prefs)){if(typeof stored[k]===typeof prefs[k])prefs[k]=stored[k];}
-    if(!prefs.keep||!/^\d{6}$/.test(prefs.pin))prefs.pin='';
+    prefs.pin='';prefs.keep=false;if(prefs.last==='wifi')prefs.last='';
     if(!M.localAddress(prefs.ip))prefs.ip='192.168.4.1';
     if(!M.validProfileWire(prefs.virtualProfile))prefs.virtualProfile='';
     if(!M.validProfileWire(prefs.legacyProfile)||M.parseProfileWire(prefs.legacyProfile).version!==1)prefs.legacyProfile='';
@@ -35,7 +35,7 @@
   let syncPhase = '', profileWait = null, profileId = 0, epoch = 0, demoSaving = false, switching = false, lastProfileAt = 0, offered = false, nativeMtu = 23, activeProfileWire='', remoteWire='', lastDaySent=0, lastDayAt=-1e9, lastClockAt=-1e9, resumeKind='', curiosityTurn=0, storyTurn=0;
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const validWire=M.validProfileWire;
-  function save() { const s = Object.assign({}, prefs); if (!s.keep) { s.pin = ''; s.last = ''; } if (native) native.post({ op: 'save', data: JSON.stringify(s) }); else try { localStorage.setItem('mino-v090', JSON.stringify(s)); } catch (_) {} }
+  function save() { const s = Object.assign({}, prefs); s.pin='';s.keep=false; if (native) native.post({ op: 'save', data: JSON.stringify(s) }); else try { localStorage.setItem('mino-v090', JSON.stringify(s)); } catch (_) {} }
   function remember(v) {
     const p=M.parseProfileWire(v);if(!p)return;
     activeProfileWire=v;
@@ -57,9 +57,16 @@
   }
   function rememberModels(v){if(typeof v==='string'&&/^[0-9a-f]{16416}$/.test(v)&&v!==prefs.virtualModels){prefs.virtualModels=v;save();}}
   async function saveDemo(my){const v=await demo.snapshot(),models=await demo.models();if(my===epoch){remember(v);rememberModels(models);}}
-  function pinOk() { const p = $('pin2').value.trim() || $('pin').value.trim() || prefs.pin; if (!/^\d{6}$/.test(p)) { trouble('6 rakamlı PIN’i gir.'); show('ayar'); $('pin2').focus(); return false; } prefs.pin = p; save(); return true; }
-  for (const id of ['pin','pin2']) $(id).oninput = () => { $(id === 'pin' ? 'pin2' : 'pin').value = $(id).value; };
-  for (const id of ['keep','keep2']) $(id).onchange = () => { prefs.keep = $(id).checked; $('keep').checked = $('keep2').checked = prefs.keep; save(); };
+  function pairedId(){try{return native?native.pairedId():'';}catch(_){return '';}}
+  function updatePairLabel(){const id=pairedId(),label=id?'Kayıtlı robot: MINO-'+id:'Henüz eşleştirilmiş robot yok.';for(const el of ['paired-id','paired-id2'])$(el).textContent=label;}
+  function pairRequest(){
+    const id=($('robot-id2').value||$('robot-id').value).trim().toLowerCase().replace(/^mino-/,'');
+    const code=($('pin2').value||$('pin').value).trim();
+    if(!/^[0-9a-f]{12}$/.test(id)||!/^\d{6}$/.test(code)){trouble('Ekrandaki 12 karakterli robot kimliğini ve geçerli 6 rakamı gir.');show('ayar');return;}
+    $('pin').value=$('pin2').value='';
+    connect('ble',true,{robotId:id,code});
+  }
+  for(const [a,b] of [['pin','pin2'],['robot-id','robot-id2']])for(const id of [a,b])$(id).oninput=()=>{$(id===a?b:a).value=$(id).value;};
   function cancelProfile() { if (profileWait) { const p = profileWait; profileWait = null; clearTimeout(p.timer); p.resolve(''); } }
   function queryProfile() {
     if (profileWait) return Promise.resolve('');
@@ -67,11 +74,12 @@
   }
   function closeDialog() { if ($('sync-dialog').open) $('sync-dialog').close(); }
   function resetSync() { cancelProfile(); closeDialog(); syncPhase = ''; offered = false; remoteWire=''; }
-  async function connect(k, again) {
+  async function connect(k, again, pair) {
     if (switching || (k === kind && stage === 'on' && !again)) return;
-    if (k !== 'demo' && !pinOk()) return;
+    if(k==='wifi'){trouble('Wi-Fi kumandası kapalı. Güvenli Bluetooth kullan.');return;}
+    if(k==='ble'&&!pair&&!pairedId()){trouble('Önce Mino’nun başına 5 saniye basıp kimlik ve kodla eşleştir.');show('ayar');return;}
     if (k !== 'demo' && !native) { trouble('Bu sayfada Bluetooth yok. APK’yı telefona kur.'); return; }
-    if (k === 'wifi' && !M.localAddress($('ip').value)) { trouble('Yerel adres gir, örneğin 192.168.4.1'); return; }
+    
     switching = true; const my = ++epoch; clearTimeout(retry);
     if (kind === 'demo' && demo) { try { await saveDemo(my); } catch (_) {} }
     else if (kind === 'ble' && syncPhase === 'active' && stage === 'on' && !profileWait) { const v=await queryProfile();if(my===epoch)remember(v); }
@@ -84,8 +92,7 @@
     wanted = true; kind = k; headAtOpen = null; tries = 0; settings = null; lastProfileAt = 0;
     if (k === 'demo') { await startDemo(my); if(my===epoch)switching=false; return; }
     switching = false; port = native; prefs.last = k; save();
-    if (k === 'wifi') { const a = M.localAddress($('ip').value); prefs.ip = a; save(); session.pipe = wifi; wifi.start(session); native.post({ op: 'session', kind: 'wifi', pin: prefs.pin, url: 'http://' + a + '/cmd' }); $('sync-note').textContent = 'Profil eşitlemesi için şifreli Bluetooth ile bağlan.'; setStage('wait', 'Wi-Fi ile bağlanıyor…'); session.open(now(), true); return; }
-    syncPhase = 'pending'; session.pipe = blePipe; setStage('wait', 'Mino aranıyor…'); native.post({op:'connect',pin:prefs.pin,again:!!again});
+    syncPhase = 'pending'; session.pipe = blePipe; setStage('wait', 'Mino aranıyor…'); native.post(Object.assign({op:'connect'},pair||{}));
   }
   async function startDemo(my) {
     setStage('wait','Sanal Mino açılıyor…');
@@ -198,10 +205,10 @@
     }
     else if (m.t === 'ble') {
       if (kind === 'wifi') return;
-      if (m.s === 'ready') { if(kind==='ble')nativeMtu=m.mtu||23; tries = 0; session.open(t, false); readSoon(1200); }
+      if (m.s === 'ready') { if(kind==='ble'){nativeMtu=m.mtu||23;updatePairLabel();} tries = 0; session.open(t, false); readSoon(1200); }
       else if (m.s === 'closed') lost(m.msg || 'Bağlantı kesildi');
       else if (m.s === 'error') lost(m.msg || 'Bağlantı kurulamadı');
-      else setStage('wait', { scan: 'Mino aranıyor…', connect: 'Bağlanıyor…', pair: 'Eşleştiriliyor: PIN’i gir', prepare: 'Hazırlanıyor…' }[m.s]);
+      else setStage('wait', { scan: 'Mino aranıyor…', connect: 'Bağlanıyor…', pair: 'Eşleştiriliyor: Android sorarsa ekrandaki kodu gir', prepare: 'Hazırlanıyor…' }[m.s]);
     }
   }
   window.fromNative = m => { if(kind==='demo' && ['n','ack','read','profile','ble'].includes(m.t)) return; if(!kind&&['n','ack','read','profile','ble'].includes(m.t))return; receive(m); };
@@ -218,7 +225,7 @@
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.cmd) send(b.dataset.cmd); else if (b.dataset.side && demo && kind === 'demo' && stage === 'on' && !switching) demo.post({ op: 'side', line: b.dataset.side }); else if (b.dataset.page) show(b.dataset.page);
   });
-  $('ble').onclick = $('again').onclick = () => connect('ble'); $('demo').onclick = chooseDemo; $('bye').onclick = hangup; $('wifi').onclick = () => connect('wifi');
+  $('ble').onclick = $('again').onclick = () => connect('ble'); $('demo').onclick = chooseDemo; $('bye').onclick = hangup; $('pair').onclick=$('pair2').onclick=pairRequest;
   $('pill').onclick = () => show(stage === 'on' ? 'ayar' : 'mino');
 
 
@@ -366,7 +373,7 @@
   function takeSettings(s) {
     if (!s) { $('s-note').textContent = 'Ayarlar okunamadı; bağlantıyı kontrol et.'; return; }
     settings = s; $('name').textContent = s.name; $('s-name').value = s.name; $('s-volume').value = s.volume; $('s-bond').value = s.bond; $('s-playful').checked = s.playful; $('s-online').checked = s.online; ranges();
-    $('s-note').textContent = 'Wi-Fi: ' + ({ off: 'kapalı', AP: 'kendi ağı açık', STA: 'eve bağlı', connecting: 'bağlanıyor' }[s.mode] || s.mode) + (s.ip !== '-' ? ' · ' + s.ip : ''); if (M.localAddress(s.ip)) $('ip').value = s.ip;
+    $('s-note').textContent = 'Wi-Fi: ' + ({ off: 'kapalı', AP: 'kendi ağı açık', STA: 'eve bağlı', connecting: 'bağlanıyor' }[s.mode] || s.mode) + (s.ip !== '-' ? ' · ' + s.ip : ''); 
     for (const b of document.querySelectorAll('.word[data-label="15"] b')) b.textContent = 'Hey ' + s.name;
     demoOptions[15].textContent=demoWordLabel(15);
   }
@@ -374,7 +381,7 @@
   const bleOnly = f => () => { if (kind === 'wifi' && stage === 'on') { toast('Bu ayar için Bluetooth ile bağlan'); return; } f(); };
   $('s-read').onclick = bleOnly(() => readSoon(0));
   $('s-save').onclick = bleOnly(() => { const r = M.settingsCommand({ name: $('s-name').value, bond: $('s-bond').value, volume: $('s-volume').value, playful: $('s-playful').checked, online: $('s-online').checked }); if (r.error) { $('s-note').textContent = r.error; return; } if (send(r.cmd)) { toast('Kaydedildi'); readSoon(1300); } });
-  $('w-join').onclick = bleOnly(() => { const r = M.joinCommand($('w-ssid').value, $('w-pass').value); if (r.error) { toast(r.error); return; } if (send(r.cmd)) { $('w-pass').value = ''; toast('Gönderildi; 20 saniye içinde bağlanır'); readSoon(9000); } });
+
   const online = () => { if (stage !== 'on' || !settings || !settings.online) { toast('Önce bağlan ve “Hava durumu ve yapay zekâ” iznini kaydet'); return false; } return true; };
   $('weather').onclick = bleOnly(async () => {
     if (!online()) return; const lat = parseFloat($('lat').value.replace(',', '.')), lon = parseFloat($('lon').value.replace(',', '.')); if (!(Math.abs(lat) <= 90 && Math.abs(lon) <= 180)) { $('wx').textContent = 'Geçerli enlem ve boylam gir.'; return; }
@@ -477,11 +484,11 @@
     if (kind === 'wifi' && session.on && wifi.trouble && stage !== 'on') { const p = { pin: 'PIN hatalı.', kilit: 'Çok fazla hatalı PIN; biraz bekle.', eski: 'Robotun yazılımı eski. v0.8 veya sonrası gerekir.', yok: 'Adrese ulaşılamadı. Telefon ve robot aynı ağda mı?' }[wifi.trouble]; trouble(p); if (wifi.trouble !== 'yok') lost(p || 'Wi-Fi bağlantısı kurulamadı'); }
     refresh();
   }, 150);
-  $('keep').checked = $('keep2').checked = prefs.keep; $('ip').value = prefs.ip; $('lat').value = prefs.lat; $('lon').value = prefs.lon; $('ai-url').value = prefs.url; if (prefs.keep && prefs.pin) $('pin').value = $('pin2').value = prefs.pin; ranges();
+  updatePairLabel(); $('lat').value = prefs.lat; $('lon').value = prefs.lon; $('ai-url').value = prefs.url; ranges();
   $('about').textContent = 'Mino Apk Android ' + VERSION + ' · Sanal Mino çevrimdışı devam eder; gerçek robot bağlanınca aktarım yönünü seçersin.';
   setStage('off'); refresh();
   window.MinoTest = { session, mirror, connect, send, get stage() { return stage; }, get kind() { return kind; }, get life() { return M.lifeView(stage==='on'?mirror.state:null,currentProfile()); }, get profile(){return currentProfile();} };
-  if (native) native.post({ op: 'hello' });
-  connect(native&&prefs.keep&&prefs.pin&&['ble','wifi'].includes(prefs.last)?prefs.last:'demo');
+  if (native) {native.post({ op: 'hello' });save();}
+  connect(native&&pairedId()&&prefs.last==='ble'?'ble':'demo');
   installedCelebration();checkUpdate(false);
 })();

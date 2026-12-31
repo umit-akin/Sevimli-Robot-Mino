@@ -12,6 +12,8 @@
 //   truth           -> T alan=deger ... ekran=<2048 hex>
 // These mock credentials do not exist in the physical firmware or Android networking.
 static char simulationPin[7]{};
+#define MINO_LOCAL_SIMULATOR 1
+#define MINO_ENABLE_WIFI 1
 #define MINO_CONTROL_PIN simulationPin
 #define MINO_AP_PASSWORD "PUBLIC-MOCK-NETWORK"
 #include "../yazilim/MINO_C3/app.cpp"

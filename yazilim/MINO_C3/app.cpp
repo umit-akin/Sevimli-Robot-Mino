@@ -289,9 +289,12 @@ void onTouch(int t,bool virtualTouch=false,bool fromApp=false){
   if(virtualTouch&&(off||scene.id!=Scene::NONE||lesson.active()||ask.active()||menu.open||dance>=0||danceWait>=0||tour>=0))return;
   live.event(Live::E_TOUCH,t,virtualTouch?2:fromApp?1:0);
   if(!fromApp&&!virtualTouch&&phone.fading())phone.close();   // telefon gitti ama biri burada: uyuma, uygulamasiz devam et
-  if(off){powerOn();userEngaged();return;}
-  if(scene.id==Scene::BYE){cancelBye();userEngaged();return;}
-  if(t==5){startBye();return;}
+  if(off){powerOn();userEngaged();if(t!=6)return;}
+  if(scene.id==Scene::BYE){cancelBye();userEngaged();if(t!=6)return;}
+  if(t==5){network.cancelPair();startBye();return;}
+  if(t==6){if(fromApp||virtualTouch)return;
+    if(network.beginPair()){phone.close();closeAll();scene.end();if(lesson.active()){lesson.abort();}teaching=-1;audio.cancel();motion.stop();resetCapture();sleeping=false;standby=false;face.power(true);lastActivity=now;}return;}
+  if(network.pairing())return;
   if(scene.id==Scene::HELLO){scene.end();motion.stop();}
   userEngaged();recordMemory(Learn::M_TOUCH);
   if(teaching>=0)return; // training remains deterministic
@@ -729,12 +732,13 @@ Mood idleMood(uint32_t now){
 }
 void render(uint32_t now){
   if(scene.id==Scene::BYE){face.bye(scene.time(now));return;}
+  if(network.pairing()){char id[18],code[7],foot[22];snprintf(id,sizeof(id),"MINO-%s",network.pairingId());snprintf(code,sizeof(code),"%06lu",(unsigned long)(network.pairCode()%1000000u));snprintf(foot,sizeof(foot),"KOD %us / %us",network.pairSeconds(now)%31u,network.windowSeconds(now)%121u);Expr::Card c;c.cap=id;c.word=code;c.foot=foot;c.eyes=CURIOUS;c.bar=int8_t(network.pairSeconds(now)*100/30);face.card(c);return;}
   if(syncUntil){if((int32_t)(syncUntil-now)>0){
     Expr::Card c;c.cap="ESITLENIYOR";c.word="MINO";c.foot="LUTFEN BEKLE";c.eyes=CURIOUS;c.bar=int8_t(((now-syncAt)/18)%101);face.card(c);return;
   }syncUntil=0;}
   Expr::Opts o;o.speaking=audio.speaking();o.bond=profile.bond;
   if(const uint32_t held=touch.held(now)){                    // parmak basili: ne olacagini onceden goster
-    Expr::Card c;c.cap=lesson.active()?"BIRAK: DERS BİTER":sleeping?"BIRAK: UYANIR":"BIRAK: UYUR";c.word="KAPAT";c.foot="TUTMAYA DEVAM ET";
+    Expr::Card c;c.cap=lesson.active()?"BIRAK: DERS BİTER":sleeping?"BIRAK: UYANIR":"BIRAK: UYUR";c.word=held>=Config::HOLD_PAIR_MS?"ESLESTIR":"5s ESLESTIR";c.foot=held>=Config::HOLD_PAIR_MS?"BIRAK / 8s KAPAT":"TUT: 8s KAPAT";
     c.eyes=SADNESS;c.bar=int8_t(min<uint32_t>(100,(held-Config::HOLD_SLEEP_MS)*100/(Config::HOLD_OFF_MS-Config::HOLD_SLEEP_MS)));face.card(c);return;
   }
   if(scene.id==Scene::HELLO){const Scene::Key& k=scene.key(now);o.bond=0;o.gaze=k.gaze;o.open=k.open;face.draw(k.mood,o);return;}
@@ -798,6 +802,7 @@ void loop(){
   now=millis();
   using Live::Link;
   if(phone.tick(now)==Link::LOST)parted(true);
+  if(network.pairing()){lastActivity=now;face.power(true);render(now);delay(5);return;}
   face.setLinked(phone.on());
   if(off){liveTick(millis());delay(5);return;}                                   // ekran, ses, mikrofon ve servo kapali; USB, telefon ve dokunma acik
   now=millis();sceneTick(now);if(off){liveTick(millis());return;}
