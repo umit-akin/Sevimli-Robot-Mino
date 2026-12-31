@@ -333,7 +333,7 @@
     $('life-memory').textContent=p?(M.memorySummary(p).join('\n')||'Henüz kaydedilmiş hatıra yok.'):kind==='wifi'?'Hatıra ayrıntılarını okumak için Bluetooth ile bağlan.':'Profil okunuyor…';
     $('life-story-next').disabled=!p;
     const hasAi=!!s&&!v.legacy&&v.stage>=6;
-    $('ai-go').disabled=!hasAi||kind==='wifi'||!settings||!settings.online;
+    $('ai-go').disabled=!hasAi||kind==='wifi'||!settings||!settings.online;$('ai-robot').disabled=!hasAi||kind!=='ble'||!settings||!settings.online;
     $('ai-stage-note').textContent=!hasAi?'Usta evresinde açılır.':kind==='wifi'?'Bağlı hizmet için Bluetooth ile bağlan.':!settings||!settings.online?'Önce Robot ayarlarında çevrimiçi izin ver ve kaydet.':'Açık izinle, seçtiğin HTTPS hizmetinden yanıt alır. Mino bağımsız web taraması yapmaz.';
   }
   $('life-question-next').onclick=()=>{if(stage==='on'&&mirror.state&&mirror.state.growth!==null&&mirror.state.level>=5)$('life-question').textContent=M.curiosity(currentProfile(),mirror.info,curiosityTurn++);};
@@ -381,6 +381,8 @@
   const bleOnly = f => () => { if (kind === 'wifi' && stage === 'on') { toast('Bu ayar için Bluetooth ile bağlan'); return; } f(); };
   $('s-read').onclick = bleOnly(() => readSoon(0));
   $('s-save').onclick = bleOnly(() => { const r = M.settingsCommand({ name: $('s-name').value, bond: $('s-bond').value, volume: $('s-volume').value, playful: $('s-playful').checked, online: $('s-online').checked }); if (r.error) { $('s-note').textContent = r.error; return; } if (send(r.cmd)) { toast('Kaydedildi'); readSoon(1300); } });
+  $('w-join').onclick=bleOnly(()=>{if(kind!=='ble'||stage!=='on'){toast('Önce gerçek Mino ile güvenli bağlantı kur.');return;}const r=M.joinCommand($('w-ssid').value,$('w-pass').value);if(r.error){toast(r.error);return;}if(send(r.cmd)){$('w-pass').value='';toast('Ağ bilgisi şifreli bağlantıyla gönderildi.');readSoon(9000);}});
+
 
   const online = () => { if (stage !== 'on' || !settings || !settings.online) { toast('Önce bağlan ve “Hava durumu ve yapay zekâ” iznini kaydet'); return false; } return true; };
   $('weather').onclick = bleOnly(async () => {
@@ -401,6 +403,8 @@
     try { if(r.code!==200)throw Error('Sunucu');const a = JSON.parse(r.body); if(!a||typeof a.reply!=='string'||!a.reply.trim())throw Error('Yanıt'); $('ai-out').textContent = a.reply.slice(0,1200); if (typeof a.action==='string'&&/^(happy|sad|surprise|heart|wink|dance|sleep|wake)$/.test(a.action)) send('ai ' + a.action); } catch (e) { $('ai-out').textContent = 'Yanıt alınamadı' + (r.err ? ': ' + r.err : '.'); }
   });
 
+
+  $('ai-robot').onclick=()=>{const q=$('ai-ask').value.trim();if(kind!=='ble'||!online()||!mirror.state||mirror.state.level<6||!q||M.bytes(q)>110){$('ai-out').textContent='Doğrulanmış gerçek Mino, çevrimiçi izin ve en çok 110 bayt soru gerekli.';return;}if(send('aiask '+q))$('ai-out').textContent='Robotun yapılandırılmış HTTPS hizmetine istek gönderildi. Robot yalnız izinli tepki verir; telefon üzerinden sor seçeneği yazılı yanıt gösterir.';};
 
   // --- GitHub application updates (not robot firmware / no automatic installation) ---
   const U=window.Guncelleme;

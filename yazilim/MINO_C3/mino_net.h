@@ -10,6 +10,12 @@
 #include <Preferences.h>
 #include <freertos/FreeRTOS.h>
 #include <freertos/queue.h>
+#if MINO_ENABLE_WIFI
+#include <WiFi.h>
+#endif
+#if MINO_ENABLE_WIFI && MINO_ONLINE_SERVICES && defined(ARDUINO_ARCH_ESP32)
+#include "online_services.h"
+#endif
 #if MINO_ENABLE_BLE
 #include <NimBLEDevice.h>
 #include "auth_crypto.h"
@@ -29,6 +35,28 @@ class MinoNetwork {
   Live::Sender* live=nullptr;Live::Link* link=nullptr;
   char portable[121]={},settings[96]="MINO|25|35|1|0|-|off|0|0",state[24]="F070B025E080S0G0W000";
   char identity[13]={};Pairing::Window window;
+#if MINO_ENABLE_WIFI
+  struct WifiCred{uint8_t ver=1;char ssid[33]={};char pass[64]={};} wifiCred;
+  bool wifiEnabled=false,wifiRunning=false;
+  uint32_t wifiAttempt=0;
+  void persistWifiEnabled(bool enabled){Preferences p;if(p.begin("minonet",false)){uint8_t v=enabled?1:0;p.putBytes("wifi_on",&v,1);p.end();}}
+  void loadWifi(){Preferences p;if(p.begin("minonet",true)){
+    WifiCred x;uint8_t enabled=0;
+    if(p.getBytesLength("sta")==sizeof(x)&&p.getBytes("sta",&x,sizeof(x))==sizeof(x)&&x.ver==1&&memchr(x.ssid,0,sizeof(x.ssid))&&memchr(x.pass,0,sizeof(x.pass)))wifiCred=x;
+    if(p.getBytes("wifi_on",&enabled,1)==1&&enabled==1)wifiEnabled=true;
+    p.end();
+  }}
+  bool startStation(){
+    if(wifiRunning)return true;
+    if(!wifiCred.ssid[0]||ESP.getFreeHeap()<85000){Serial.println("Wi-Fi: ag bilgisi veya bos bellek yetersiz");return false;}
+    WiFi.persistent(false);WiFi.mode(WIFI_STA);WiFi.begin(wifiCred.ssid,wifiCred.pass);WiFi.setTxPower(MINO_WIFI_TX_POWER);
+    WiFi.setAutoReconnect(true);wifiRunning=true;wifiAttempt=millis();return true;
+  }
+  void stopStation(){if(wifiRunning){WiFi.disconnect(true,false);WiFi.mode(WIFI_OFF);}wifiRunning=false;}
+#endif
+#if MINO_ENABLE_WIFI && MINO_ONLINE_SERVICES && defined(ARDUINO_ARCH_ESP32)
+  OnlineServices outbound;
+#endif
 #if MINO_ENABLE_BLE
   static constexpr uint16_t NONE=0xffff;
   NimBLEServer* server=nullptr;
@@ -120,6 +148,9 @@ class MinoNetwork {
   void attach(Live::Sender* s,Live::Link* l){live=s;link=l;}
   void begin(){
     q=xQueueCreate(8,sizeof(NetCommand));
+#if MINO_ENABLE_WIFI
+    loadWifi();
+#endif
 #if MINO_ENABLE_BLE
     snprintf(identity,sizeof(identity),"%012llx",static_cast<unsigned long long>(ESP.getEfuseMac()&0xffffffffffffULL));
     Preferences p;if(p.begin("minonet",true)){
@@ -131,6 +162,12 @@ class MinoNetwork {
 #if MINO_BLE_START
     if(owner[0])startBLE();
 #endif
+#if MINO_ENABLE_WIFI
+    if(owner[0]&&wifiEnabled)startStation();
+#endif
+#if MINO_ENABLE_WIFI && MINO_ONLINE_SERVICES && defined(ARDUINO_ARCH_ESP32)
+    outbound.begin(identity);
+#endif
 #endif
   }
   bool pairing()const{return window.active();}
@@ -141,6 +178,10 @@ class MinoNetwork {
   bool beginPair(){
 #if MINO_ENABLE_BLE
     startBLE();if(!ble)return false;
+
+#if MINO_ENABLE_WIFI && MINO_ONLINE_SERVICES && defined(ARDUINO_ARCH_ESP32)
+    outbound.cancelAI();
+#endif
     disconnect();window.begin(millis(),randomWord);passkey=window.code();NimBLEDevice::setSecurityPasskey(passkey);
     NimBLEDevice::getAdvertising()->start();return true;
 #else
@@ -205,11 +246,71 @@ class MinoNetwork {
     if(ble){window.cancel();disconnect();NimBLEDevice::deinit(true);server=nullptr;stateChar=cfgChar=profileChar=liveChar=authChar=nullptr;ble=false;}
 #endif
   }
-  // Legacy HTTP PIN transport is deliberately unavailable on the physical device.
-  void startWifi(bool){Serial.println("Wi-Fi kumandasi guvenli eslestirme surumunde kapali");}
-  void stopWifi(){}
-  void forgetWifi(){Preferences p;if(p.begin("minonet",false)){p.remove("sta");p.end();}}
-  bool join(const char*){return false;}
+  // Station-only: Internet/HA outbound traffic, never the legacy HTTP command listener or robot AP.
+  void startWifi(bool ap){
+    if(ap){Serial.println("Robot AP/HTTP kumandasi kapali; ev agina STA ile baglan");return;}
+#if MINO_ENABLE_WIFI
+#if MINO_ENABLE_BLE
+    if(!owner[0])return;
+#endif
+    if(!wifiCred.ssid[0])return;
+    wifiEnabled=true;persistWifiEnabled(true);startStation();
+#endif
+  }
+  void stopWifi(){
+#if MINO_ENABLE_WIFI
+    wifiEnabled=false;persistWifiEnabled(false);stopStation();
+#if MINO_ONLINE_SERVICES && defined(ARDUINO_ARCH_ESP32)
+    outbound.cancelAI();
+#endif
+#endif
+  }
+  void forgetWifi(){stopWifi();Preferences p;if(p.begin("minonet",false)){p.remove("sta");p.remove("wifi_on");p.end();}
+#if MINO_ENABLE_WIFI
+    wifiCred=WifiCred();
+#endif
+  }
+  bool join(const char* value){
+#if MINO_ENABLE_WIFI
+#if MINO_ENABLE_BLE
+    if(!owner[0])return false;
+#endif
+    const char* sep=strchr(value,'\n');if(!sep)return false;
+    size_t n=sep-value,pn=strlen(sep+1);if(n<1||n>32||pn>63||(pn>0&&pn<8)||strchr(sep+1,'\n')||strchr(value,'\r'))return false;
+    WifiCred next;memcpy(next.ssid,value,n);memcpy(next.pass,sep+1,pn);
+    Preferences p;if(!p.begin("minonet",false))return false;
+    bool ok=p.putBytes("sta",&next,sizeof(next))==sizeof(next);p.end();if(!ok)return false;
+    stopStation();wifiCred=next;startWifi(false);return true;
+#else
+    (void)value;return false;
+#endif
+  }
+  bool requestAI(const char* msg,unsigned level){
+#if MINO_ENABLE_WIFI && MINO_ONLINE_SERVICES && defined(ARDUINO_ARCH_ESP32)
+    return outbound.requestAI(msg,level);
+#else
+    (void)msg;(void)level;return false;
+#endif
+  }
+  bool aiAction(char* msg,size_t n){
+#if MINO_ENABLE_WIFI && MINO_ONLINE_SERVICES && defined(ARDUINO_ARCH_ESP32)
+    return outbound.action(msg,n);
+#else
+    (void)msg;(void)n;return false;
+#endif
+  }
+  void requestFirmwareCheck(){
+#if MINO_ENABLE_WIFI && MINO_ONLINE_SERVICES && defined(ARDUINO_ARCH_ESP32)
+    outbound.requestCheck();
+#endif
+  }
+  bool firmwareNotice(char* tag,size_t n){
+#if MINO_ENABLE_WIFI && MINO_ONLINE_SERVICES && defined(ARDUINO_ARCH_ESP32)
+    return outbound.notice(tag,n);
+#else
+    (void)tag;(void)n;return false;
+#endif
+  }
   void resetNetwork(){forgetWifi();Preferences p;if(p.begin("minonet",false)){p.remove("owner1");p.end();}
 #if MINO_ENABLE_BLE
     if(ble)NimBLEDevice::deleteAllBonds();
@@ -221,7 +322,11 @@ class MinoNetwork {
 #if MINO_ENABLE_BLE
     std::lock_guard<std::mutex> lock(authMutex);
 #endif
-    snprintf(settings,sizeof(settings),"%s|%d|%d|%d|%d|-|off|%d|%d",name,bond,vol,playful,online,wakeExamples,unknownExamples);
+    const char* mode="off";String ip="-";
+#if MINO_ENABLE_WIFI
+    if(wifiRunning){mode="connecting";if(WiFi.status()==WL_CONNECTED){mode="STA";ip=WiFi.localIP().toString();}}
+#endif
+    snprintf(settings,sizeof(settings),"%s|%d|%d|%d|%d|%s|%s|%d|%d",name,bond,vol,playful,online,ip.c_str(),mode,wakeExamples,unknownExamples);
   }
   void portableState(const char* s){
 #if MINO_ENABLE_BLE
@@ -229,6 +334,12 @@ class MinoNetwork {
 #endif
     strncpy(portable,s,sizeof(portable)-1);portable[120]=0;}
   void tick(const char* s){
+#if MINO_ENABLE_WIFI
+    if(wifiRunning&&WiFi.status()!=WL_CONNECTED&&millis()-wifiAttempt>=60000u){stopStation();if(wifiEnabled)startStation();}
+#endif
+#if MINO_ENABLE_WIFI && MINO_ONLINE_SERVICES && defined(ARDUINO_ARCH_ESP32)
+    outbound.snapshot(s,wifiRunning&&WiFi.status()==WL_CONNECTED);
+#endif
 
 #if MINO_ENABLE_BLE
     {std::lock_guard<std::mutex> lock(authMutex);strncpy(state,s,sizeof(state)-1);state[sizeof(state)-1]=0;}

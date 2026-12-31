@@ -73,7 +73,7 @@ flowchart TB
 | Android uygulaması | [Uygulama kaynağı ve kılavuz](../android/README.md). |
 | Uyku, motor ve geniş boyun | [Güncel kaynak yaması](YAMA_BOYUN_UYKU_TITRESIM.md). |
 
-[Fiziksel eşleştirme ve HMAC doğrulama akışı](AG_VE_ANDROID.md). Eski şifresiz HTTP kumanda yolu kapalıdır.
+[Fiziksel eşleştirme ve HMAC doğrulama akışı](AG_VE_ANDROID.md). Eski şifresiz HTTP kumanda yolu kapalıdır. [Ayrı Wi-Fi servis mimarisi ve yayın güvenliği](BAGLANTI_V095.md).
 
 ## 3. Donanım: besleme ve hareket
 

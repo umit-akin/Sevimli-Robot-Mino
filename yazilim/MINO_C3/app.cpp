@@ -539,6 +539,7 @@ void phoneCommand(const char* s,bool authorizedSettings){
     linkCardUntil=0;face.power(true);
   }return;}
   if(!strncmp(s,"sync ",5)){if(authorizedSettings)importPortable(s+5);return;}
+  if(!strcmp(s,"fwcheck")){if(authorizedSettings)network.requestFirmwareCheck();return;}
   if(!strcmp(s,"wifiap")){network.startWifi(true);return;}
   if(!strcmp(s,"wifista")){network.startWifi(false);return;}
   if(!strcmp(s,"wifioff")){network.stopWifi();return;}
@@ -584,6 +585,7 @@ void phoneCommand(const char* s,bool authorizedSettings){
   if(!strncmp(s,"volume ",7)){if(authorizedSettings&&parseNumber(s+7,v)&&v>=0&&v<=100){profile.volume=v;audio.setVolume(v);profileDirty=true;saveProfile();}return;}
   if(!strncmp(s,"mode ",5)){if(authorizedSettings&&(!strcmp(s+5,"play")||!strcmp(s+5,"calm"))){profile.playful=!strcmp(s+5,"play");profileDirty=true;saveProfile();}return;}
   if(!strncmp(s,"online ",7)){if(authorizedSettings&&parseNumber(s+7,v)&&(v==0||v==1)){pet.s.online=v;petDirty=true;saveProfile();}return;}
+  if(!strncmp(s,"aiask ",6)){if(authorizedSettings&&pet.s.online&&Learn::onlineAI(brain.level)&&!off&&!sleeping)network.requestAI(s+6,brain.level);return;}
   if(!strncmp(s,"ai ",3)){
     if(!authorizedSettings||!pet.s.online||!Learn::onlineAI(brain.level))return;
     const char* a=s+3;
@@ -741,6 +743,11 @@ void render(uint32_t now){
     Expr::Card c;c.cap=lesson.active()?"BIRAK: DERS BİTER":sleeping?"BIRAK: UYANIR":"BIRAK: UYUR";c.word=held>=Config::HOLD_PAIR_MS?"ESLESTIR":"5s ESLESTIR";c.foot=held>=Config::HOLD_PAIR_MS?"BIRAK / 8s KAPAT":"TUT: 8s KAPAT";
     c.eyes=SADNESS;c.bar=int8_t(min<uint32_t>(100,(held-Config::HOLD_SLEEP_MS)*100/(Config::HOLD_OFF_MS-Config::HOLD_SLEEP_MS)));face.card(c);return;
   }
+  static char newFirmware[16]={};static uint32_t fwCardUntil=0;
+  if(!sleeping&&scene.id==Scene::NONE&&!lesson.active()&&!ask.active()&&!menu.open&&dance<0&&teaching<0){
+    if(network.firmwareNotice(newFirmware,sizeof(newFirmware)))fwCardUntil=now+5000u;
+    if(fwCardUntil&&(int32_t)(fwCardUntil-now)>0){Expr::Card c;c.cap="YENI YAZILIM";c.word=newFirmware;c.foot="ONAY / USB KURULUM";c.eyes=JOY;face.card(c);return;}
+  }
   if(scene.id==Scene::HELLO){const Scene::Key& k=scene.key(now);o.bond=0;o.gaze=k.gaze;o.open=k.open;face.draw(k.mood,o);return;}
   if(linkCardUntil){if((int32_t)(linkCardUntil-now)>0&&!sleeping){face.link(now-linkAt);return;}linkCardUntil=0;}
   if(lesson.active()){lessonCard(now);return;}
@@ -797,6 +804,7 @@ void loop(){
   static uint32_t cfgAt=0;if(now-cfgAt>=500){cfgAt=now;publishPortable();network.settingsState(pet.s.robotName,profile.bond,profile.volume,profile.playful,pet.s.online,proto[KWS::HEY].count,proto[KWS::UNKNOWN].count);}
   network.tick(state);
   NetCommand msg;if(network.pop(msg)){phoneCommand(msg.text,msg.viaBle);memset(&msg,0,sizeof(msg));}
+  char aiAction[12];if(network.aiAction(aiAction,sizeof(aiAction))&&pet.s.online&&Learn::onlineAI(brain.level)&&!off&&!sleeping&&!network.pairing()){char request[16];snprintf(request,sizeof(request),"ai %.11s",aiAction);phoneCommand(request,true);}
   int t=touch.tick();if(t)onTouch(t);
   // Baglanti durumunu cizimden once, canli kareyi cizimden sonra guncelle.
   now=millis();

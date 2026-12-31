@@ -16,7 +16,7 @@ Telefonunla QR kodunu okut veya indirme bağlantısına dokun. [QR kodunu ayrı 
 
 ## Güvenli eşleştirme — v0.9.5 kaynak güncellemesi
 
-Başına 5 saniye basıp bırak → kimlik ve 6 haneli kodu uygulamaya gir. Kod 30 saniyede bir değişir, toplam süre 2 dakikadır. Son eşleşen telefon yetkili kalır; 8 saniye tutma veya KAPAT menüsüyle kapanır. [Kullanım ve güvenlik kılavuzu](belgeler/AG_VE_ANDROID.md). Yeni eşleştirme için robot ve APK birlikte güncellenmelidir. Eski şifresiz Wi-Fi kumandası yeni firmware’de kapalıdır.
+Başına 5 saniye basıp bırak → kimlik ve 6 haneli kodu uygulamaya gir. Kod 30 saniyede bir değişir, toplam süre 2 dakikadır. Son eşleşen telefon yetkili kalır; 8 saniye tutma veya KAPAT menüsüyle kapanır. [Kullanım ve güvenlik kılavuzu](belgeler/AG_VE_ANDROID.md). Yeni eşleştirme için robot ve APK birlikte güncellenmelidir. Eski şifresiz Wi-Fi kumandası kapalıdır; robotun ev ağı üzerinden MQTT, GitHub ve AI için dışa dönük TLS bağlantısı korunur.
 
 ## Mino nedir?
 
@@ -148,3 +148,12 @@ flowchart TB
 | [Öneriler](belgeler/ONERILER.md) | Gelecekteki geliştirmeler. |
 
 **Lisans:** Yazılım, betikler ve belgeler [MIT](LICENSE); 3B modeller, STL'ler, şema ve görseller [CC BY 4.0](LISANS-CIZIMLER.md).
+
+## v0.9.5 — Bağlantı ve güvenli güncelleme
+
+| Konu | Kılavuz |
+| --- | --- |
+| Bluetooth | [Fiziksel kod, kimlik, tek yetkili telefon ve oturum grafiği](belgeler/BAGLANTI_V095.md#1-bluetooth--fiziksel-onay) |
+| Wi-Fi | [Ev ağı, TLS, Home Assistant MQTT, GitHub sürüm denetimi ve AI grafiği](belgeler/BAGLANTI_V095.md#2-wi-fi--dışa-dönük-servisler) |
+| Güncelleme | [APK imzası, sürüm kontrolü ve güvenli firmware yükleme sınırı](belgeler/BAGLANTI_V095.md#3-yayın-ve-güncelleme) |
+| Denetim | [Güvenlik ve gerçek cihaz kabul planı](belgeler/AG_VE_ANDROID.md) |

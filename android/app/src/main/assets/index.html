@@ -248,12 +248,19 @@ nav button[aria-selected=true]{color:var(--mint);background:#1a363e}
       <label class="check"><input id="s-playful" type="checkbox">Kendiliğinden hareket etsin</label>
       <label class="check"><input id="s-online" type="checkbox">Hava durumu ve yapay zekâ tepkilerine izin ver</label>
       <div class="grid two"><button class="btn main" id="s-save">Kaydet</button><button class="btn" id="s-read">Robottan oku</button></div><p class="note" id="s-note"></p></div>
+    <h2>Robotun Wi-Fi bağlantısı</h2>
+    <div class="card"><p class="note">Ev ağına bağlantı, robotun dışa dönük servisleri içindir. Telefon kumandası güvenli Bluetooth üzerinden kalır.</p>
+      <label>Ağ adı (2,4 GHz)<input id="w-ssid" type="text" autocomplete="off"></label><label>Parola<input id="w-pass" type="password" autocomplete="off"></label>
+      <button class="btn main wide" id="w-join">Şifreli Bluetooth ile ağı kaydet</button>
+      <div class="grid three"><button class="btn" data-cmd="wifista" data-ble>Wi-Fi aç</button><button class="btn" data-cmd="wifioff" data-ble>Wi-Fi kapat</button><button class="btn warn" data-cmd="wififorget" data-ble>Ağı unut</button></div>
+      <button class="btn wide" data-cmd="fwcheck" data-ble>Robot firmware sürümünü denetle</button>
+      <p class="note">Robotun HTTPS/MQTT dış servis ayarları ayrıca yapılandırılır. İmzalı firmware doğrulanmadığı sürece otomatik yükleme yapılmaz.</p></div>
     <h2>Hava durumu</h2>
     <div class="card"><div class="grid two"><label>Enlem<input id="lat" type="text" inputmode="decimal" placeholder="38.42"></label><label>Boylam<input id="lon" type="text" inputmode="decimal" placeholder="27.14"></label></div>
       <button class="btn wide" id="weather">Al ve Mino'ya göster</button><p class="note" id="wx">Konum izni istenmez. Veri: Open-Meteo.</p></div>
     <h2>Yapay zekâ (isteğe bağlı)</h2>
     <div class="card"><p class="note" id="ai-stage-note">Usta evresinde açılır. Bağlı bir HTTPS yanıt hizmeti ve açık izin gerekir.</p><label>Sunucu adresi<input id="ai-url" type="text" inputmode="url" autocomplete="off" placeholder="https://mino-sunucu:8787/ask"></label><label>Erişim anahtarı (saklanmaz)<input id="ai-key" type="password" autocomplete="off"></label><label>Sorun<input id="ai-ask" type="text" maxlength="500"></label>
-      <button class="btn wide" id="ai-go">Sor</button><p id="ai-out" class="note">Yalnız gönderdiğin mesaj ve yaşam evresi iletilir; mikrofon sesi ve hatıralar gönderilmez. Bu uygulama kendi başına internette araştırma yapmaz.</p></div>
+      <button class="btn wide" id="ai-go">Telefon üzerinden sor</button><button class="btn wide" id="ai-robot">Robotun Wi-Fi bağlantısıyla sor (tepki)</button><p id="ai-out" class="note">Yalnız gönderdiğin mesaj ve yaşam evresi iletilir; mikrofon sesi ve hatıralar gönderilmez. Bu uygulama kendi başına internette araştırma yapmaz.</p></div>
     <p class="note" id="about"></p>
   </section>
 </main>

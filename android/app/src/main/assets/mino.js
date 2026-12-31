@@ -57,7 +57,7 @@
   function available(s,c) {
     if(!s||s.growth===null||s.growth===undefined) return true;
     if(s.level<2 && /^(?:dance(?:[1-8])?|game|g[123]|lesson|quiz|teach(?: .+)?|act 8)$/.test(c)) return false;
-    if(s.level<6 && /^ai /.test(c)) return false;
+    if(s.level<6 && /^(?:ai |aiask )/.test(c)) return false;
     return true;
   }
   function memorySummary(p) {

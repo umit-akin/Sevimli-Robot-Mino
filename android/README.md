@@ -67,7 +67,7 @@ Robot ve APK birlikte v0.9.5 olmalıdır. [Güvenli eşleştirme kılavuzu](../b
 2. Ayarlar → Bağlantı'da kimliği ve güncel kodu gir, **Eşleştir / kodu yenile** seç.
 3. Android sorarsa aynı kodu sistem penceresine gir; 30 saniyede bir yeni kod oluşur. Toplam süre 2 dakika.
 4. Son eşleşen telefon kalıcı olarak yetkilidir; başka telefonla başarılı fiziksel eşleşme eskisini iptal eder.
-5. Bir sonraki bağlantıda **Kayıtlı Mino’ya bağlan**; geçici kod saklanmaz. Eski Wi-Fi/HTTP kontrolü kapalı.
+5. Bir sonraki bağlantıda **Kayıtlı Mino’ya bağlan**; geçici kod saklanmaz. Eski Wi-Fi/HTTP kumandası kapalı; robotun ev ağı güvenli Bluetooth üzerinden kaydedilebilir. [Wi-Fi servisleri](../belgeler/BAGLANTI_V095.md).
 
 ## Sayfalar
 

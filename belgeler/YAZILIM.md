@@ -36,7 +36,7 @@
 
 Hatalı bir değer (örneğin sınırı aşan açı) derleme sırasında reddedilir.
 
-v0.9.5 kaynak sürümünde sabit PIN gerekmez. Mino'nun başına 5 saniye basıp bırak; [güvenli eşleştirme kılavuzu](AG_VE_ANDROID.md). Eski şifresiz HTTP kumandası kapalıdır.
+v0.9.5 kaynak sürümünde sabit PIN gerekmez. Mino'nun başına 5 saniye basıp bırak; [güvenli eşleştirme kılavuzu](AG_VE_ANDROID.md). Eski şifresiz HTTP kumandası kapalıdır; [Wi-Fi, MQTT, GitHub ve AI servisleri](BAGLANTI_V095.md) için PubSubClient 2.8 ve ArduinoJson 7.4.2 kütüphaneleri gerekir.
 
 [Boyun, uyku saati ve çift titreşim yamasının uygulama kılavuzu](YAMA_BOYUN_UYKU_TITRESIM.md).
 

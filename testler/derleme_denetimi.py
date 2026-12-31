@@ -15,6 +15,7 @@ PROFILES = {                                         # ad: (ag acik mi, ek tanim
     "ag_boyun1": (True, {"MINO_NECK_ARMED": 1}),
     "ag_boyun2_titresim": (True, {"MINO_NECK_ARMED": 2, "MINO_HAPTIC": 1}),
     "genis_boyun2_titresim": (True, {"MINO_NECK_ARMED":2, "MINO_HAPTIC":1, "MINO_WIDE_TILT":1, "MINO_KAPAN_OZEL2":1}),
+    "wifi_kapali": (False, {"MINO_ENABLE_WIFI":0, "MINO_ONLINE_SERVICES":0}),
     "ssd1306": (False, {"MINO_OLED_SH1106": 0}),
 }
 FLASH_LIMIT, RAM_LIMIT = 85, 60                      # yuzde; ustu uyari degil, KALDI sayilir

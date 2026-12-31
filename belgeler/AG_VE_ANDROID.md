@@ -2,7 +2,7 @@
 
 [Proje ana sayfası](../README.md) · [Android kullanım kılavuzu](../android/README.md) · [Robot yazılımı](YAZILIM.md)
 
-> Hem Android APK hem ESP32-C3 firmware v0.9.5 gerekir. Eski sabit PIN ve şifresiz HTTP kumandası gerçek robotta artık kullanılmaz. İlk fiziksel kabul gerçek telefon ve gerçek robotla yapılmalıdır.
+> Hem Android APK hem ESP32-C3 firmware v0.9.5 gerekir. Eski sabit PIN ve şifresiz HTTP kumandası gerçek robotta artık kullanılmaz; ev Wi-Fi ağı dışa dönük servisler için korunur. İlk fiziksel kabul gerçek telefon ve gerçek robotla yapılmalıdır.
 
 ## İlk bağlantı veya yeni telefon
 
@@ -41,7 +41,7 @@ flowchart TD
 
 ## Çevrim içi mod
 
-Hava durumu ve isteğe bağlı yapay zekâ isteğini telefon yapar; robot yalnız kısa izinli tepkiler alır. Mikrofon sesi gönderilmez. Güvenli Wi-Fi kumanda protokolü tamamlanana kadar eski yerel HTTP kontrolü kapalıdır. Sanal Mino'nun cihaz içi benzetimi ağ erişimi sağlamaz.
+Hava durumu ve isteğe bağlı yapay zekâ isteğini telefon yapar; robot yalnız kısa izinli tepkiler alır. Mikrofon sesi gönderilmez. Wi-Fi ağını yalnız yetkili Bluetooth üzerinden tanımla. Eski yerel HTTP kumandası kapalıdır; robotun doğrulanmış TLS üzerinden GitHub sürüm denetimi, MQTT keşfi ve isteğe bağlı AI tepkisi kullanılabilir. [Wi-Fi mimarisi ve kurulum](BAGLANTI_V095.md#2-wi-fi--dışa-dönük-servisler). Sanal Mino'nun cihaz içi benzetimi ağ erişimi sağlamaz.
 
 ## Kabul denemesi (gerçek cihaz)
 

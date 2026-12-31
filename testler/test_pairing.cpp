@@ -27,7 +27,8 @@ int main(){
   assert(read("2203-").empty());write("2201-","feed");drain(n);
   write("2206-",std::string("P|")+currentCode(n)+"|"+key1+"|"+client,false);drain(n);assert(n.pairing());
   write("2206-",std::string("P|")+currentCode(n)+"|"+key1+"|"+client);drain(n);
-  assert(!n.pairing());assert(board.flash.count("minonet/owner1"));assert(read("2206-").rfind("OK|",0)==0);assert(!read("2203-").empty());
+  assert(!n.pairing());assert(board.flash.count("minonet/owner1"));
+  assert(n.join("test-network\nlong-secret"));assert(WiFi.sta);n.startWifi(true);assert(WiFi.sta);n.stopWifi();assert(!WiFi.sta);n.startWifi(false);assert(WiFi.sta);assert(read("2206-").rfind("OK|",0)==0);assert(!read("2203-").empty());
   write("2201-","feed");NetCommand c;assert(n.pop(c)&&!strcmp(c.text,"feed"));drop();
   connectPeer();std::string replay=authFrame(read("2206-"),key1);write("2206-",replay);drain(n);assert(read("2206-").rfind("OK|",0)==0);drop();
   connectPeer();write("2206-",replay);drain(n);assert(read("2206-")=="ERR");write("2201-","off");drain(n);drop();
@@ -39,7 +40,7 @@ int main(){
   n.stopBLE();MinoNetwork reboot;reboot.begin();assert(radio.on);
   connectPeer();write("2206-",authFrame(read("2206-"),key2));drain(reboot);assert(read("2206-").rfind("OK|",0)==0);drop();
   assert(reboot.beginPair());board.now+=120000;reboot.tick(STATE);assert(!reboot.pairing()&&radio.on);
-  reboot.resetNetwork();MinoNetwork reset;reset.begin();assert(!radio.on&&!board.flash.count("minonet/owner1"));
+  reboot.resetNetwork();assert(!WiFi.sta);MinoNetwork reset;reset.begin();assert(!radio.on&&!board.flash.count("minonet/owner1"));
   assert(reset.beginPair());board.now+=120000;reset.tick(STATE);assert(!radio.on&&!reset.pairing());
   std::cout<<"GECTI eslestirme: fiziksel pencere, 30/120 sn, tasma, sifir, deneme siniri, BLE sifre, kalici anahtar, kimlik, replay, yeniden eslestirme, reset\n";
 }

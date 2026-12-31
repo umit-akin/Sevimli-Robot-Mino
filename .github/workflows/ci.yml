@@ -39,7 +39,7 @@ jobs:
           arduino-cli config add board_manager.additional_urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
           arduino-cli core update-index
           arduino-cli core install esp32:esp32@3.3.5
-          arduino-cli lib install 'Adafruit SSD1306@2.5.18' 'Adafruit SH110X@2.1.15' 'Adafruit GFX Library@2.0.1' 'Adafruit BusIO@1.17.4' 'NimBLE-Arduino@2.6.1'
+          arduino-cli lib install 'Adafruit SSD1306@2.5.18' 'Adafruit SH110X@2.1.15' 'Adafruit GFX Library@2.0.1' 'Adafruit BusIO@1.17.4' 'NimBLE-Arduino@2.6.1' 'PubSubClient@2.8' 'ArduinoJson@7.4.2'
       - run: python3 testler/derleme_denetimi.py
   android:
     runs-on: ubuntu-latest
@@ -74,18 +74,56 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/setup-node@v4
         with:
-          name: MINO-android-debug
-          path: dist
-      - name: Hazirla
+          node-version: '22'
+      - uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: '3.1.68'
+      - run: bash testler/esitleme/derle_wasm.sh
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"'
+      - name: Kalici imza ile APK derle
+        env:
+          MINO_KEYSTORE_BASE64: ${{ secrets.MINO_KEYSTORE_BASE64 }}
+          MINO_STORE_PASSWORD: ${{ secrets.MINO_STORE_PASSWORD }}
+          MINO_KEY_ALIAS: ${{ secrets.MINO_KEY_ALIAS }}
+          MINO_KEY_PASSWORD: ${{ secrets.MINO_KEY_PASSWORD }}
         run: |
           set -eu
-          test -f dist/app-debug.apk
-          mv dist/app-debug.apk dist/Mino-Apk-Android-v0.9.5.apk
+          if [ -z "$MINO_KEYSTORE_BASE64" ] || [ -z "$MINO_STORE_PASSWORD" ] || [ -z "$MINO_KEY_ALIAS" ] || [ -z "$MINO_KEY_PASSWORD" ]; then
+            echo 'Kalıcı imza için dört GitHub Actions secret gerekli; yayın güvenlik nedeniyle durdu.'
+            exit 1
+          fi
+          umask 077
+          export MINO_KEYSTORE="$RUNNER_TEMP/mino-signing.jks"
+          trap 'rm -f "$MINO_KEYSTORE"' EXIT
+          printf '%s' "$MINO_KEYSTORE_BASE64" | base64 -d > "$MINO_KEYSTORE"
+          gradle -p android assembleRelease
+          mkdir -p dist
+          cp android/app/build/outputs/apk/release/app-release.apk dist/Mino-Apk-Android-v0.9.5.apk
+      - name: Onceki APK imzasi ile birebir dogrula
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          mkdir -p "$RUNNER_TEMP/old"
+          gh release download v0.9.4 -p Mino-Apk-Android-v0.9.4.apk -D "$RUNNER_TEMP/old"
+          signer="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          fingerprint() { "$signer" verify --print-certs "$1" | awk -F ": " '/Signer #1 certificate SHA-256 digest:/ {print $2}'; }
+          old="$(fingerprint "$RUNNER_TEMP/old/Mino-Apk-Android-v0.9.4.apk")"
+          new="$(fingerprint dist/Mino-Apk-Android-v0.9.5.apk)"
+          test -n "$old" && test "$old" = "$new"
+          echo "APK imzası önceki v0.9.4 ile aynıdır."
           git archive --format=zip --output=dist/Mino-ESP32-C3-v0.9.5-kaynak.zip HEAD yazilim/MINO_C3 belgeler/AG_VE_ANDROID.md belgeler/YAZILIM.md
           (cd dist && sha256sum Mino-Apk-Android-v0.9.5.apk Mino-ESP32-C3-v0.9.5-kaynak.zip > SHA256SUMS.txt)
-      - name: Test surumunu yayinla
+      - name: Imzasi dogrulanmis test surumunu yayinla
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -94,3 +132,12 @@ jobs:
             --target "$GITHUB_SHA" --prerelease --title "Mino v0.9.5 — Güvenli eşleştirme (test)" \
             --notes-file belgeler/v0.9.5-YAYIN_NOTLARI.md
           gh release view v0.9.5 --json url,assets,isPrerelease
+      - name: Ana sayfadaki indirme baglantisini guncelle
+        run: |
+          set -euo pipefail
+          python3 araclar/yayin_anasayfa.py
+          git config user.name "Mino Release"
+          git config user.email "actions@users.noreply.github.com"
+          git add README.md android/README.md
+          git commit -m "v0.9.5: doğrulanmış APK bağlantısı ve QR kodu"
+          git push origin HEAD:main

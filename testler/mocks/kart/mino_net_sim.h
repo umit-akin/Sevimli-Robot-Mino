@@ -106,6 +106,10 @@ class MinoNetwork {
     c.viaBle=bleSrc;memcpy(c.text,s,n);return xQueueSend(q,&c,0)==pdTRUE;
   }
  public:
+  bool requestAI(const char*,unsigned){return false;}
+  bool aiAction(char*,size_t){return false;}
+  void requestFirmwareCheck(){}
+  bool firmwareNotice(char*,size_t){return false;}
   bool beginPair(){return false;} // sanal robot fiziksel eslestirme yapmaz
   bool pairing() const{return false;}
   void cancelPair(){}
