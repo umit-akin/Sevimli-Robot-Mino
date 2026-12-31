@@ -18,7 +18,16 @@ num = lambda s: float(s.replace(",", "."))
 # 1. Baglantilar ve resimler
 broken = [f"{d} -> {l}" for d, t in docs.items() for l in re.findall(r"\]\(([^)#\s]+)[^)]*\)", t) if not re.match(r"[a-z]+:", l) and not (ROOT / d).parent.joinpath(l).exists()]
 check(not broken, f"{len(docs)} belgede kirik yerel baglanti yok {broken or ''}")
-pics = {p.name for p in (ROOT / "belgeler/resimler").iterdir() if p.suffix in (".png", ".gif")}; used = {pathlib.Path(l).name for t in docs.values() for l in re.findall(r"\]\(([^)\s]+\.(?:png|gif))\)", t)}
+# Every catalog image must be linked, but other, valid image folders are allowed.
+# Broken local links (including images outside the catalog) are checked above.
+catalog = (ROOT / "belgeler/resimler").resolve()
+pics = {p.name for p in catalog.iterdir() if p.suffix in (".png", ".gif")}
+used = set()
+for d, t in docs.items():
+    for l in re.findall(r"\]\(([^)\s]+\.(?:png|gif))\)", t):
+        if re.match(r"[a-z]+:", l): continue
+        linked = ((ROOT / d).parent / l).resolve()
+        if linked.parent == catalog: used.add(linked.name)
 check(pics == used, f"resimlerin hepsi kullaniliyor ({len(pics)}) {sorted(pics ^ used) or ''}")
 cmds = {c for t in docs.values() for c in re.findall(r"python ((?:testler|araclar)/\w+\.py)", t)}
 check(all((ROOT / c).exists() for c in cmds), f"belgelerdeki {len(cmds)} betik yolu var")
