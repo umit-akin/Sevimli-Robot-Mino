@@ -1,0 +1,98 @@
+name: Mino v0.9.3 doğrulanmış ön sürüm yayını
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/publish-v093.yml]
+permissions:
+  actions: read
+  contents: write
+concurrency:
+  group: mino-v093-release
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      TEST_RUN_ID: '52904428985'
+      TEST_COMMIT: '2d73dba0cc1355191ac8306d0c94234480fe31ed'
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Yalnız doğrulanmış derleme ve aynı kaynak
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$TEST_RUN_ID" > run.json
+          jq -e --arg sha "$TEST_COMMIT" '.head_sha == $sha and .status == "completed" and .conclusion == "success"' run.json
+          git merge-base --is-ancestor "$TEST_COMMIT" "$GITHUB_SHA"
+          git diff --name-only "$TEST_COMMIT" "$GITHUB_SHA" -- > degisen.txt
+          while IFS= read -r f; do
+            case "$f" in
+              .github/workflows/publish-v093.yml|belgeler/v0.9.3-YAYIN_NOTLARI.md|android/app/src/main/assets/sanal_mino.js) ;;
+              *) echo "Derlemeden sonra değişmiş kaynak reddedildi: $f"; exit 1 ;;
+            esac
+          done < degisen.txt
+      - uses: actions/download-artifact@v4
+        with:
+          name: apk
+          path: cikti
+          run-id: 52904428985
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: mino-firmware
+          path: firmware
+          run-id: 52904428985
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: denetim-raporlari
+          path: rapor/denetim
+          run-id: 52904428985
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: goruntuler
+          path: rapor/telefon
+          run-id: 52904428985
+          github-token: ${{ github.token }}
+      - name: Dosyaları doğrula ve paketle
+        shell: bash
+        run: |
+          set -euo pipefail
+          (cd cikti && sha256sum -c SHA256.txt)
+          (cd firmware && sha256sum -c SHA256.txt)
+          cmp cikti/sanal_mino.js android/app/src/main/assets/sanal_mino.js
+          echo "991477e26edb677ddaf3f80861573ed0d7f74c1d30970781626bb73e77e2e7df  cikti/sanal_mino.js" | sha256sum -c -
+          echo "77f9dd5f96d05ed9890482810a4b62a98d46b4c33795b6ef91e59cd9a08d5cad  cikti/Mino-Apk-Android-v0.9.3.apk" | sha256sum -c -
+          echo "90753a70dd3febe542be4c8f5005aa0fa1c5e6100e070329d4884eff4b149159  firmware/MINO_C3-v0.9.3-varsayilan.bin" | sha256sum -c -
+          echo "190a715e3b7ca90263fc909bc131c1505204d347a6528791d7fc69ac1f014366  firmware/MINO_C3-v0.9.3-kaynak.zip" | sha256sum -c -
+          node testler/esitleme/test_wasm_yasam.js
+          test -s rapor/telefon/sonuc.json
+          cp cikti/APK-DENETIM.txt rapor/
+          cp firmware/DERLEME.txt firmware/OKU.txt rapor/
+          printf "GitHub Actions run: %s\nTest commit: %s\n" "$TEST_RUN_ID" "$TEST_COMMIT" > rapor/test-run.txt
+          git archive --format=zip --prefix=Mino-v0.9.3/ -o Mino-v0.9.3-Kaynak.zip "$GITHUB_SHA"
+          (cd rapor && zip -qr ../Mino-v0.9.3-Test-Raporlari.zip .)
+          sha256sum cikti/Mino-Apk-Android-v0.9.3.apk firmware/MINO_C3-v0.9.3-varsayilan.bin firmware/MINO_C3-v0.9.3-kaynak.zip Mino-v0.9.3-Kaynak.zip Mino-v0.9.3-Test-Raporlari.zip | sed -e 's@cikti/@@' -e 's@firmware/@@' > Mino-v0.9.3-SHA256.txt
+      - name: GitHub Releases ön sürümü
+        shell: bash
+        run: |
+          set -euo pipefail
+          if gh release view v0.9.3 >/dev/null 2>&1; then
+            echo "v0.9.3 zaten mevcut; var olan yayın otomatik değiştirilmeyecek."
+            exit 1
+          fi
+          gh release create v0.9.3 \
+            --target "$GITHUB_SHA" --prerelease \
+            --title "Mino v0.9.3 — Yaşam Döngüsü (Test)" \
+            --notes-file belgeler/v0.9.3-YAYIN_NOTLARI.md \
+            cikti/Mino-Apk-Android-v0.9.3.apk \
+            firmware/MINO_C3-v0.9.3-varsayilan.bin \
+            firmware/MINO_C3-v0.9.3-kaynak.zip \
+            Mino-v0.9.3-Kaynak.zip \
+            Mino-v0.9.3-Test-Raporlari.zip \
+            Mino-v0.9.3-SHA256.txt
+          gh release view v0.9.3 --json tagName,isPrerelease,assets,url
