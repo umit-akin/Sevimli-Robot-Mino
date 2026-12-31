@@ -78,7 +78,7 @@ flowchart TD
   VALID -->|Evet| SIGN["GitHub Secrets: önceki kalıcı imza"]
   SIGN --> CERT{"Eski v0.9.4 APK sertifikasıyla aynı mı?"}
   CERT -->|Hayır| STOP
-  CERT -->|Evet| REL["v0.9.5 Releases · APK + firmware kaynak ZIP + SHA256"]
+  CERT -->|Evet| REL["v0.9.5 Releases · APK + firmware kaynak/binary ZIP + SHA256"]
   REL --> APP["Eski APK açılışta yeni sürümü bulur"]
   APP --> APPROVE["Kullanıcı onayı · paket ve imza denetimi"]
   APPROVE --> INSTALL["Android kurulum ekranı"]
@@ -86,7 +86,7 @@ flowchart TD
   ROBOT --> USB["İmzalı firmware OTA hazır olana dek kullanıcı onayıyla USB yükleme"]
 ```
 
-APK'nın yerinde yükselmesi için önceki uygulamanın imzalama özel anahtarı gerekir. İş akışı, aynı sertifika parmak izi doğrulanmazsa yayın yapmaz. GitHub Actions'ta `MINO_KEYSTORE_BASE64`, `MINO_STORE_PASSWORD`, `MINO_KEY_ALIAS`, `MINO_KEY_PASSWORD` dört gizli değer olarak tanımlanır. Özel anahtarı/parolayı kaynak dosyasına, issue'ya veya sohbete koyma. Release başarılı olduktan sonra ana sayfa ve QR güncellenir; eski sürümler arşivde kalır.
+APK'nın yerinde yükselmesi için önceki uygulamanın imzalama özel anahtarı gerekir. İş akışı, aynı sertifika parmak izi doğrulanmazsa yayın yapmaz. GitHub Actions'ta `MINO_KEYSTORE_BASE64`, `MINO_STORE_PASSWORD`, `MINO_KEY_ALIAS`, `MINO_KEY_PASSWORD` dört gizli değer olarak tanımlanır. Özel anahtarı/parolayı kaynak dosyasına, issue'ya veya sohbete koyma. Release başarılı olduktan sonra ana sayfa ve QR güncellenir; eski sürümler arşivde kalır. Sonraki sürümlerde versionName, versionCode, sürüm notu ve QR yenilenir; ana dalda açık `[MINO-YAYIN]` işaretiyle aynı dört gizli değer ve v0.9.4 sertifika doğrulaması yeniden kullanılır.
 
 ## 4. Kabul denetimi
 

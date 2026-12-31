@@ -68,10 +68,11 @@ class OnlineServices {
       auto error=deserializeJson(doc,http.getStream(),DeserializationOption::Filter(filter),DeserializationOption::NestingLimit(12));
       if(!error){
         unsigned best=0,installed=0;version(MINO_FW_VERSION,installed);char candidate[16]={};
-        for(JsonObject release:doc.as<JsonArray>()){
+        JsonArray releases=doc.as<JsonArray>();
+        for(JsonObject release:releases){
           const char* tag=release["tag_name"]|"";
           unsigned n=0;if((release["draft"]|true)||!version(tag,n)||n<=installed||n<=best||strlen(tag)>=sizeof(candidate))continue;
-          bool fw=false;for(JsonObject asset:release["assets"].as<JsonArray>()){const char* name=asset["name"]|"";if(strstr(name,"ESP32")||strstr(name,"firmware")){fw=true;break;}}
+          bool fw=false;JsonArray assets=release["assets"].as<JsonArray>();for(JsonObject asset:assets){const char* name=asset["name"]|"";if(strstr(name,"ESP32")||strstr(name,"firmware")){fw=true;break;}}
           if(fw){best=n;strncpy(candidate,tag,sizeof(candidate)-1);}
         }
         if(best){std::lock_guard<std::mutex> lock(mutex);if(strcmp(lastTag,candidate)){strcpy(lastTag,candidate);strcpy(newTag,candidate);newNotice=true;}}

@@ -34,7 +34,9 @@ def cpp(t, name, src, *extra):
 
 def security(t):
     exe=t / "pair.exe";sh(CXX,*FLAGS,"-I",TESTS / "mocks/kart",TESTS / "test_pairing.cpp","-lcrypto","-o",exe)
-    return sh(exe).stdout.strip()
+    out=sh(exe).stdout.strip()
+    appExe=t / "pair_app.exe";sh(CXX,*FLAGS,"-DMINO_NECK_ARMED=2","-DARDUINO_USB_CDC_ON_BOOT=1","-I",TESTS / "mocks/kart",TESTS / "test_pairing_app.cpp","-lcrypto","-o",appExe)
+    return out+"\n"+sh(appExe).stdout.strip()
 
 def motion(t, armed):
     return cpp(t, f"motion{armed}", "test_motion.cpp", f"-DMINO_NECK_ARMED={armed}", "-DARDUINO_USB_CDC_ON_BOOT=1", "-I", TESTS / "mocks")

@@ -41,6 +41,15 @@ jobs:
           arduino-cli core install esp32:esp32@3.3.5
           arduino-cli lib install 'Adafruit SSD1306@2.5.18' 'Adafruit SH110X@2.1.15' 'Adafruit GFX Library@2.0.1' 'Adafruit BusIO@1.17.4' 'NimBLE-Arduino@2.6.1' 'PubSubClient@2.8' 'ArduinoJson@7.4.2'
       - run: python3 testler/derleme_denetimi.py
+      - name: Varsayilan guvenli firmware binarilerini uret
+        run: |
+          mkdir -p build/firmware
+          arduino-cli compile --fqbn esp32:esp32:esp32c3:CDCOnBoot=cdc,PartitionScheme=huge_app,FlashSize=4M --output-dir build/firmware yazilim/MINO_C3
+          test -n "$(find build/firmware -name 'MINO_C3.ino.bin' -print -quit)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MINO-esp32c3-default
+          path: build/firmware/*.bin
   android:
     runs-on: ubuntu-latest
     steps:
@@ -66,14 +75,22 @@ jobs:
         with:
           name: MINO-android-debug
           path: android/app/build/outputs/apk/debug/*.apk
-  yayin-v095:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[MINO-YAYIN-0.9.5]')
+  kalici-imzali-yayin:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[MINO-YAYIN]')
     needs: [yazilim-ve-belgeler, mekanik, esp32c3, android]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v4
+      - name: Surumu ve yayin notlarini dogrula
+        run: |
+          set -euo pipefail
+          version="$(sed -n "s/^[[:space:]]*versionName '\([0-9.]*\)'[[:space:]]*$/\1/p" android/app/build.gradle)"
+          printf '%s' "$version" | grep -Ex '[0-9]+\.[0-9]+\.[0-9]+'
+          test -f "belgeler/v${version}-YAYIN_NOTLARI.md"
+          test -f "belgeler/resimler/mino_android_v${version}_qr.png"
+          echo "MINO_TAG=v${version}" >> "$GITHUB_ENV"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -107,37 +124,43 @@ jobs:
           printf '%s' "$MINO_KEYSTORE_BASE64" | base64 -d > "$MINO_KEYSTORE"
           gradle -p android assembleRelease
           mkdir -p dist
-          cp android/app/build/outputs/apk/release/app-release.apk dist/Mino-Apk-Android-v0.9.5.apk
+          cp android/app/build/outputs/apk/release/app-release.apk "dist/Mino-Apk-Android-${MINO_TAG}.apk"
+      - uses: actions/download-artifact@v4
+        with:
+          name: MINO-esp32c3-default
+          path: build/firmware
       - name: Onceki APK imzasi ile birebir dogrula
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          set -eu
+          set -euo pipefail
           mkdir -p "$RUNNER_TEMP/old"
           gh release download v0.9.4 -p Mino-Apk-Android-v0.9.4.apk -D "$RUNNER_TEMP/old"
           signer="$ANDROID_HOME/build-tools/35.0.0/apksigner"
           fingerprint() { "$signer" verify --print-certs "$1" | awk -F ": " '/Signer #1 certificate SHA-256 digest:/ {print $2}'; }
           old="$(fingerprint "$RUNNER_TEMP/old/Mino-Apk-Android-v0.9.4.apk")"
-          new="$(fingerprint dist/Mino-Apk-Android-v0.9.5.apk)"
+          new="$(fingerprint "dist/Mino-Apk-Android-${MINO_TAG}.apk")"
           test -n "$old" && test "$old" = "$new"
           echo "APK imzası önceki v0.9.4 ile aynıdır."
-          git archive --format=zip --output=dist/Mino-ESP32-C3-v0.9.5-kaynak.zip HEAD yazilim/MINO_C3 belgeler/AG_VE_ANDROID.md belgeler/YAZILIM.md
-          (cd dist && sha256sum Mino-Apk-Android-v0.9.5.apk Mino-ESP32-C3-v0.9.5-kaynak.zip > SHA256SUMS.txt)
+          git archive --format=zip --output="dist/Mino-ESP32-C3-${MINO_TAG}-kaynak.zip" HEAD yazilim/MINO_C3 belgeler/AG_VE_ANDROID.md belgeler/BAGLANTI_V095.md belgeler/YAZILIM.md
+          test -f build/firmware/MINO_C3.ino.bin
+          (cd build/firmware && zip -q "../../dist/Mino-ESP32-C3-${MINO_TAG}-varsayilan-bin.zip" ./*.bin)
+          (cd dist && sha256sum "Mino-Apk-Android-${MINO_TAG}.apk" "Mino-ESP32-C3-${MINO_TAG}-kaynak.zip" "Mino-ESP32-C3-${MINO_TAG}-varsayilan-bin.zip" > SHA256SUMS.txt)
       - name: Imzasi dogrulanmis test surumunu yayinla
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
-          gh release create v0.9.5 dist/Mino-Apk-Android-v0.9.5.apk dist/Mino-ESP32-C3-v0.9.5-kaynak.zip dist/SHA256SUMS.txt \
-            --target "$GITHUB_SHA" --prerelease --title "Mino v0.9.5 — Güvenli eşleştirme (test)" \
-            --notes-file belgeler/v0.9.5-YAYIN_NOTLARI.md
-          gh release view v0.9.5 --json url,assets,isPrerelease
+          gh release create "$MINO_TAG" "dist/Mino-Apk-Android-${MINO_TAG}.apk" "dist/Mino-ESP32-C3-${MINO_TAG}-kaynak.zip" "dist/Mino-ESP32-C3-${MINO_TAG}-varsayilan-bin.zip" dist/SHA256SUMS.txt \
+            --target "$GITHUB_SHA" --prerelease --title "Mino $MINO_TAG — Android ve robot (test)" \
+            --notes-file "belgeler/${MINO_TAG}-YAYIN_NOTLARI.md"
+          gh release view "$MINO_TAG" --json url,assets,isPrerelease
       - name: Ana sayfadaki indirme baglantisini guncelle
         run: |
           set -euo pipefail
-          python3 araclar/yayin_anasayfa.py
+          python3 araclar/yayin_anasayfa.py "$MINO_TAG"
           git config user.name "Mino Release"
           git config user.email "actions@users.noreply.github.com"
           git add README.md android/README.md
-          git commit -m "v0.9.5: doğrulanmış APK bağlantısı ve QR kodu"
+          git commit -m "$MINO_TAG: doğrulanmış APK bağlantısı ve QR kodu"
           git push origin HEAD:main

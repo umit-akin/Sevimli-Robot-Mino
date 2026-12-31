@@ -4,7 +4,12 @@
 
 ## Yeni kaynak: v0.9.5 fiziksel eşleştirme
 
-[Kullanım, protokol ve kabul denemesi](AG_VE_ANDROID.md). Aşağıdaki önceki doğrulanmış denetim tabanı korunur; v0.9.5 sonuçları ayrı GitHub Actions çalışmasıyla doğrulanmalıdır.
+[Kullanım, protokol ve kabul denemesi](AG_VE_ANDROID.md) · [Bluetooth/Wi-Fi mimarisi, ayrı grafikler ve yayın denetimi](BAGLANTI_V095.md).
+
+- [İlk eşleştirme denetimi](https://github.com/umit-akin/Sevimli-Robot-Mino/actions/runs/52966459389): 4/4 iş başarılı.
+- [Wi-Fi güvenlik ve servis denetimi](https://github.com/umit-akin/Sevimli-Robot-Mino/actions/runs/52968221754): Android ve yazılım/belgeler başarılı; altı ESP32 profilinin tamamı derlendi, ancak ArduinoJson geçici dizi referansı uyarısı nedeniyle denetim kaldı. Uyarı düzeltilmiştir; ana daldaki son denetim ve imza doğrulaması beklenir.
+- Fiziksel 5/8 sn dokunma, 30/120 sn sınırları, kimlik/anahtar ve yeniden eşleştirme, yetkisiz komut, tekrar oynatma, şifreli STA kaydı, eski telefon iptali, gerçek app.cpp benzetimi yerel testte geçti.
+- Gerçek cihaz kabulü, CA/broker kurulumu ve aynı v0.9.4 özel APK anahtarı ile imzalı yayın henüz yapılmamıştır. Önceki APK bağlantısı yalnız yeni imzalı yayın başarılı olduğunda değişir.
 
 ## Önceki doğrulanan durum (v0.9.4 / boyun-uyku-titreşim yaması)
 
