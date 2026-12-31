@@ -7,12 +7,12 @@ static void reboot(){
   profileDirty=petDirty=brainDirty=portablePending=false;
   loadData();
 }
-static std::string encode(){char wire[105];assert(SyncProfile::encode(profile,pet.s,brain,wire));return wire;}
+static std::string encode(){char wire[SyncProfile::TEXT+1];assert(SyncProfile::encode(profile,pet.s,brain,wire));return wire;}
 static std::string nextWire(int i){
   Profile f=profile;PetState p=pet.s;Learn::Brain b=brain;
   f.bond=uint8_t((i*31)%101);p.food=uint8_t((i*43)%101);
   b.lessons=uint16_t(i*11);p.feeds=uint32_t(i*9999);
-  char wire[105];assert(SyncProfile::encode(f,p,b,wire));return wire;
+  char wire[SyncProfile::TEXT+1];assert(SyncProfile::encode(f,p,b,wire));return wire;
 }
 static const char* latest(){
   StateStore::Record a{},b{};
@@ -23,7 +23,7 @@ static const char* latest(){
 int main(){
   Profile legacy;legacy.bond=29;strcpy(legacy.name,"Eski");legacy.vad=142;
   PetState old;old.food=61;strcpy(old.robotName,"ESKI");
-  Learn::Brain learned;learned.lessons=9;
+  Learn::LegacyBrain learned;learned.lessons=9;
   board.flash["mino1/profile"]=std::string(reinterpret_cast<char*>(&legacy),sizeof(legacy));
   board.flash["mino1/pet"]=std::string(reinterpret_cast<char*>(&old),sizeof(old));
   board.flash["mino1/brain"]=std::string(reinterpret_cast<char*>(&learned),sizeof(learned));

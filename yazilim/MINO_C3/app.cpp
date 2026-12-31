@@ -39,8 +39,8 @@ uint32_t teachStart=0,nextVoice=0,lastRms=0,lastSave=0,lastActivity=0,
 bool armed=false,sleeping=false,muted=false;
 Mood mood=NEUTRAL;
 // v0.7: sahneler, dans, ders, soru, menu
-Scene::Player scene;Learn::Brain brain;Learn::Ask ask;Learn::Lesson lesson;Menu menu;
-bool off=false,brainDirty=false;                              // off: yumusak kapanis; dongu calisir, geri kalan susar
+Scene::Player scene;Learn::Brain brain;Learn::GrowthClock growth;Learn::Ask ask;Learn::Lesson lesson;Menu menu;
+bool off=false,brainDirty=false,growthDirty=false,lessonEvidence=false;             // off: yumusak kapanis; dongu calisir, geri kalan susar
 int dance=-1,danceWait=-1,nextDance=-1,lastDance=-1,tour=-1;
 uint32_t danceAt=0,danceSeed=0,likeUntil=0,tourAt=0,yawnUntil=0,pokeAt=0;uint8_t pokes=0;
 int undoLabel=-1;KWS::Prototype undoProto;                    // son ogrenilen ornegi geri almak icin
@@ -48,10 +48,11 @@ int undoLabel=-1;KWS::Prototype undoProto;                    // son ogrenilen o
 Live::Sender live;Live::Link phone;bool standby=false;         // standby: uygulama kapandigi icin uyuyor
 uint32_t syncUntil=0,syncAt=0,syncWakeUntil=0;bool portablePending=false;
 uint32_t linkAt=0,linkCardUntil=0;Mood visible=NEUTRAL;
-char input[100];uint8_t inputLen=0;bool inputOverflow=false;
+char input[144];uint8_t inputLen=0;bool inputOverflow=false;
 
 void keyFor(int i,char* key){snprintf(key,8,"p%02d",i);}
 void loadData(){
+  growthDirty=false;
   loadFactory(proto);
   nvsOK=prefs.begin("mino1",false);
   if(!nvsOK){Serial.println("NVS acilamadi: ogrenilenler yalniz guc kesilene kadar kalir.");return;}
@@ -67,8 +68,9 @@ void loadData(){
       oldPet.robotName[20]=0;if(!oldPet.robotName[0]||!Protocol::validName(oldPet.robotName))strcpy(oldPet.robotName,"MINO");
       if(StateStore::validPet(oldPet))pet.s=oldPet;
     }
-    Learn::Brain oldBrain;
-    if(prefs.getBytesLength("brain")==sizeof(oldBrain)&&prefs.getBytes("brain",&oldBrain,sizeof(oldBrain))==sizeof(oldBrain)&&StateStore::validBrain(oldBrain))brain=oldBrain;
+    Learn::LegacyBrain oldBrain;
+    if(prefs.getBytesLength("brain")==sizeof(oldBrain)&&prefs.getBytes("brain",&oldBrain,sizeof(oldBrain))==sizeof(oldBrain)&&oldBrain.valid())brain.migrate(oldBrain);
+    StateStore::legacyMemories(profile,pet.s,brain);
   }
   for(int i=0;i<KWS::CLASSES;i++){char k[8];keyFor(i,k);
     KWS::Prototype p;
@@ -78,7 +80,7 @@ void loadData(){
 void saveProfile(){
   if(profileDirty||petDirty||brainDirty){
     if(nvsOK&&profileJournal.save(prefs,profile,pet.s,brain)){
-      profileDirty=petDirty=brainDirty=false;portablePending=false;
+      profileDirty=petDirty=brainDirty=growthDirty=false;portablePending=false;
     }else Serial.println("Profil kaydedilemedi (NVS)");
   }
   lastSave=millis();
@@ -104,19 +106,44 @@ bool importPortable(const char* wire){
     publishPortable();Serial.println("Esitleme kaydedilemedi (NVS)");return false;
   }
   profile=candidate;pet.s=state;brain=learned;audio.setVolume(profile.volume);
-  pet.target=pet.lastResult=0;portablePending=false;profileDirty=petDirty=brainDirty=false;lastSave=millis();
-  if(brain.askOn)ask.resetTimer();
+  pet.target=pet.lastResult=0;portablePending=false;profileDirty=petDirty=brainDirty=growthDirty=false;lastSave=millis();
+  growth.reset();if(brain.askOn)ask.resetTimer();
   publishPortable();return true;
+}
+void recordMemory(uint8_t flag){
+  if((brain.memoryFlags&flag)!=flag){brain.memoryFlags|=flag;brainDirty=true;}
+}
+void peakBond(){if(profile.bond>brain.peakBond){brain.peakBond=profile.bond;brainDirty=true;}}
+void userEngaged(){
+  if(phone.on()&&!off&&scene.id!=Scene::BYE&&!syncUntil)growth.interact(millis());
+}
+bool setGrowthDay(uint32_t ordinal){
+  if(!phone.on()||!Learn::validDay(ordinal)||ordinal<brain.dayOrdinal)return false;
+  if(ordinal==brain.dayOrdinal)return true;
+  // New date must be durably committed, never restart the daily allowance after power loss.
+  Learn::Brain next=brain;next.dayOrdinal=ordinal;next.dailySeconds=0;
+  if(!nvsOK||!profileJournal.save(prefs,profile,pet.s,next))return false;
+  brain=next;growth.reset();profileDirty=petDirty=brainDirty=growthDirty=portablePending=false;
+  lastSave=millis();publishPortable();return true;
 }
 void changeBond(int v){
   profile.bond=constrain(int(profile.bond)+v,0,100);
-  profileDirty=true;
+  profileDirty=true;peakBond();
 }
 void resetCapture(){captureLen=preLen=0;armed=false;quietBlocks=0;}
 void setMood(Mood m,uint32_t ms=2200){mood=m;moodUntil=millis()+ms;}
 bool liking(uint32_t now){return likeUntil&&lastDance>=0&&int32_t(likeUntil-now)>0;}   // dans yeni bitti, tepki bekleniyor
 void chirp(const Tune::Song& s,uint32_t ms=0){if(!muted)audio.tune(s,ms);}
-void say(int clip){audio.play(clip);live.event(Live::E_SAY,clip);}
+void babySound(uint8_t id){
+  if(muted)return;
+  if(id==17)audio.tune(Tune::OK);else if(id==18)audio.tune(Tune::ASK);else audio.tune(Tune::NO);
+  live.event(Live::E_SAY,id);
+}
+void say(int clip){
+  if(brain.level==1){babySound(mood==SCARED||mood==SADNESS?19:profile.bond>50?17:18);return;}
+  if(brain.level==2&&clip>1&&clip<KWS::CLASSES&&clip!=KWS::WAKE&&clip!=KWS::SLEEP&&clip!=KWS::STOP&&proto[clip].count<Learn::MIN_KNOWN){babySound(18);return;}
+  audio.play(clip);live.event(Live::E_SAY,clip);
+}
 int percent(float v){return v<=0?0:v>=1?100:int(v*100+.5f);}
 bool awake(){
   if(!off&&scene.id!=Scene::BYE)return true;
@@ -136,9 +163,10 @@ void stopDance(){
 void closeAll(){stopDance();tour=-1;menu.close();if(ask.active())ask.close(millis());}
 void endLesson(){const int l=lesson.finish(millis());if(l>=0)saveProto(l);}
 void startLesson(int only=-1,bool quizOnly=false){
+  if(!Learn::learns(brain.level)){Serial.println("Ders COCUK evresinde acilir");return;}
   if(!audio.listening()&&!audio.playing()){Serial.println("Mikrofon hazir degil");return;}
   closeAll();teaching=-1;sleeping=false;motion.stop();resetCapture();weatherUntil=0;
-  lesson.start(millis(),esp_random(),proto,brain,only,quizOnly);lastActivity=millis();
+  lessonEvidence=false;lesson.start(millis(),esp_random(),proto,brain,only,quizOnly);lastActivity=millis();userEngaged();
   chirp(Tune::ASK);Serial.println("Ders basladi. Ekrandaki kelimeyi soyle. Dokun: gec, cift: geri al, uzun: bitir.");
 }
 void powerOn(){
@@ -148,6 +176,7 @@ void powerOn(){
 }
 void startBye(){
   if(off||scene.id==Scene::BYE)return;
+  growth.pause();
   if(lesson.active()){endLesson();lesson.abort();}
   closeAll();teaching=-1;sleeping=false;weatherUntil=0;resetCapture();audio.cancel();motion.stop();
   profileDirty=petDirty=brainDirty=true;saveProfile();        // once kaydet: veda sirasinda fis cekilebilir
@@ -157,7 +186,7 @@ void cancelBye(){
   scene.end();audio.cancel();motion.stop();lastActivity=millis();setMood(LAUGH,2200);chirp(Tune::OK);Serial.println("Kapanistan vazgecildi");
 }
 void powerOff(){
-  scene.end();audio.off();motion.stop();face.power(false);off=true;resetCapture();
+  growth.pause();scene.end();audio.off();motion.stop();face.power(false);off=true;resetCapture();
   Serial.println("Mino kapandi. Acmak icin dokun veya on yaz.");
 }
 // Uygulama baglandi: simge cikar, sevinir. Isi varsa bolmez, yalniz kucuk simge yanar.
@@ -171,7 +200,7 @@ void joined(){
 }
 // Uygulamadan cikildi veya sinyal kesildi: beklemeye gecer, ekranda uyur. Basina dokununca uygulamasiz devam eder.
 void parted(bool lost){
-  syncUntil=syncWakeUntil=0;
+  growth.pause();syncUntil=syncWakeUntil=0;
   live.event(Live::E_UNLINK,0,lost);
   Serial.println(lost?"Uygulama baglantisi koptu; bekleme":"Uygulama kapandi; bekleme");
   if(off||scene.id==Scene::BYE)return;
@@ -179,6 +208,8 @@ void parted(bool lost){
   if(scene.id==Scene::HELLO)scene.end();
   closeAll();teaching=-1;weatherUntil=linkCardUntil=0;resetCapture();audio.cancel();motion.stop();
   sleeping=standby=true;yawnUntil=millis()+1700;setMood(SLEEPY);
+  // Commit the final growth/quota and experiences after stopping audio on disconnect.
+  if(profileDirty||petDirty||brainDirty)saveProfile();
 }
 void react(int label,bool count=true){
   if(label<1||label>=KWS::CLASSES||!awake())return;
@@ -188,19 +219,21 @@ void react(int label,bool count=true){
   if(label==KWS::HEY)action=KWS::WAKE;
   if(label==KWS::EXTRA1)action=profile.extra1;
   if(label==KWS::EXTRA2)action=profile.extra2;
-  if(count){profile.interactions++;profileDirty=true;}
+  if(count){userEngaged();profile.interactions++;profileDirty=true;}
   lastActivity=millis();resetCapture();nextVoice=millis()+Config::QUIET_MS;
   if(action!=KWS::SLEEP)sleeping=false;
   const bool wasDancing=dance>=0;closeAll();
   if(action==KWS::REWARD&&liking(millis())){brain.feel(lastDance,15);brainDirty=true;likeUntil=0;live.event(Live::E_LIKED,lastDance,brain.like[lastDance]);}
+  // Babies cannot perform a number/dance routine or produce words; basic care and safety continue.
+  if(brain.level==1&&action==KWS::DANCE){setMood(SCARED);motion.gesture(TILT_MOVE);babySound(19);return;}
   live.event(Live::E_ACTION,action);
   switch(action){
-    case KWS::HELLO: setMood(JOY);motion.gesture(NOD);changeBond(1);break;
+    case KWS::HELLO: setMood(brain.level==1&&profile.bond<50?SHY:JOY);motion.gesture(NOD);changeBond(1);break;
     case KWS::WINK: setMood(WINK,1200);motion.gesture(TILT_MOVE);break;
     case KWS::HAPPY: setMood(LAUGH);motion.buzz(90);motion.gesture(NOD);break;
     case KWS::SAD: setMood(SADNESS);motion.gesture(TILT_MOVE);break;
-    case KWS::SURPRISE: setMood(AMAZED);motion.buzz(100);break;
-    case KWS::SLEEP: sleeping=true;yawnUntil=millis()+1700;setMood(SLEEPY);motion.stop();break;
+    case KWS::SURPRISE: setMood(brain.level==1?SCARED:AMAZED);motion.buzz(100);break;
+    case KWS::SLEEP: growth.pause();sleeping=true;yawnUntil=millis()+1700;setMood(SLEEPY);motion.stop();break;
     case KWS::WAKE: setMood(AMAZED);motion.gesture(NOD);break;
     case KWS::DANCE:                                          // once "Haydi dans!", ses bitince muzik ve hareket baslar
       danceWait=nextDance>=0?nextDance:brain.pick(esp_random(),lastDance);nextDance=-1;setMood(PLAYFUL,2800);motion.buzz(130);break;
@@ -216,9 +249,10 @@ void react(int label,bool count=true){
 void answer(bool yes){
   const uint32_t now=millis();
   if(!ask.ready(now))return;
+  userEngaged();recordMemory(Learn::M_QUESTION);
   if(yes){
     int8_t v[KWS::DIM];memcpy(v,ask.v,sizeof(v));const int l=ask.yes(now);
-    remember(l);KWS::learn(proto[l],v,Learn::SOFT);saveProto(l);brain.confirmed++;brainDirty=true;live.event(Live::E_ANSWER,l,1);
+    remember(l);KWS::learn(proto[l],v,Learn::SOFT);saveProto(l);if(brain.confirmed<65535)brain.confirmed++;brainDirty=true;live.event(Live::E_ANSWER,l,1);
     Serial.printf("Onaylandi, ogrendim: %s (%u ornek)\n",KWS::names[l],proto[l].count);react(l);
   }else if(ask.no(now))chirp(Tune::ASK);                      // ikinci adayi sorar
   else {live.event(Live::E_ANSWER,0,0);setMood(SHY,1500);chirp(Tune::NO);Serial.println("Hayir: hicbir sey ogrenilmedi");}
@@ -241,10 +275,11 @@ void onTouch(int t,bool virtualTouch=false,bool fromApp=false){
   if(virtualTouch&&(off||scene.id!=Scene::NONE||lesson.active()||ask.active()||menu.open||dance>=0||danceWait>=0||tour>=0))return;
   live.event(Live::E_TOUCH,t,virtualTouch?2:fromApp?1:0);
   if(!fromApp&&!virtualTouch&&phone.fading())phone.close();   // telefon gitti ama biri burada: uyuma, uygulamasiz devam et
-  if(off){powerOn();return;}
-  if(scene.id==Scene::BYE){cancelBye();return;}
+  if(off){powerOn();userEngaged();return;}
+  if(scene.id==Scene::BYE){cancelBye();userEngaged();return;}
   if(t==5){startBye();return;}
   if(scene.id==Scene::HELLO){scene.end();motion.stop();}
+  userEngaged();recordMemory(Learn::M_TOUCH);
   if(teaching>=0)return; // training remains deterministic
   lastActivity=now;
   if(lesson.active()){
@@ -287,6 +322,7 @@ void processCapture(){
   }
   features.extract(clip,fv);nextVoice=millis()+Config::QUIET_MS;
   if(teaching>=0){
+    userEngaged();recordMemory(Learn::M_LESSON);
     int c=teaching;
     remember(c);KWS::learn(proto[c],fv);saveProto(c);teaching=-1;
     setMood(JOY,1200);audio.refreshRx();live.event(Live::E_LEARNED,c,proto[c].count);
@@ -295,6 +331,7 @@ void processCapture(){
   }
   if(lesson.active()){
     const int l=lesson.label();if(l<0)return;
+    userEngaged();recordMemory(Learn::M_LESSON);lessonEvidence=true;
     const KWS::Prototype before=proto[l];
     const Learn::Lesson::Result r=lesson.sample(millis(),fv,proto,brain,Config::MIN_SCORE,Config::MIN_MARGIN);
     if(r.learned>=0){undoLabel=r.learned;undoProto=before;}
@@ -308,13 +345,22 @@ void processCapture(){
     return;
   }
   KWS::Match m=KWS::predict(proto,fv,Config::MIN_SCORE,Config::MIN_MARGIN,Config::MIN_EXAMPLES);
+  if(brain.level==1&&m.label!=KWS::SLEEP&&m.label!=KWS::WAKE&&m.label!=KWS::HEY&&m.label!=KWS::STOP){
+    if(!sleeping&&!muted){setMood(profile.bond>=50?CURIOUS:SCARED);babySound(profile.bond>=50?18:19);}
+    else audio.refreshRx();
+    return;
+  }
+  // Elderly briefly asks to hear again on some non-safety speech, without erasing any model.
+  if(brain.level==7&&m.label>0&&m.label!=KWS::SLEEP&&m.label!=KWS::WAKE&&m.label!=KWS::HEY&&m.label!=KWS::STOP&&esp_random()%9==0){
+    live.event(Live::E_UNKNOWN,m.label,percent(m.score));setMood(CONFUSED);chirp(Tune::ASK);return;
+  }
   Serial.printf("Ses: %s skor=%.3f fark=%.3f\n",m.label<0?"taninmadi":KWS::names[m.label],m.score,m.margin);
   if(m.label>0&&(!sleeping||m.label==KWS::HEY)){
     live.event(Live::E_HEARD,m.label,percent(m.score));
     if(phone.fading())phone.close();
     react(m.label);
   }
-  else if(!sleeping&&brain.askOn&&ask.begin(millis(),m,fv)){
+  else if(!sleeping&&Learn::asks(brain.level)&&brain.askOn&&ask.begin(millis(),m,fv)){
     live.event(Live::E_UNSURE,ask.label,percent(m.score));
     lastActivity=millis();chirp(Tune::ASK);Serial.printf("Emin degilim: %s mi? (dokun: evet, cift: hayir)\n",KWS::names[ask.label]);
   }
@@ -357,6 +403,7 @@ void stats(){
     brain.level,Learn::levelName(brain.level),Learn::known(proto),brain.accuracy(),brain.lessons,brain.confirmed,brain.askOn?"acik":"kapali");
   for(int i=0;i<Dance::COUNT;i++)Serial.printf("%s:%u ",Dance::MOVES[i].name,brain.like[i]);
   Serial.println("(dans begenisi)");
+  Serial.printf("gelisim saniye=%lu bugun=%u gun=%lu anilar=%u en_yuksek_bag=%u\n",(unsigned long)brain.activeSeconds,brain.dailySeconds,(unsigned long)brain.dayOrdinal,brain.memoryFlags,brain.peakBond);
 }
 void help(){
   Serial.println("MINO komutlari");
@@ -423,11 +470,11 @@ void command(char* s){
     startLesson(*a?c:-1,!strcmp(s,"quiz"));
   }
   else if(!strcmp(s,"teach")&&c>=0){
-    if(!awake())return;
+    if(!awake()||!Learn::learns(brain.level))return;
     if(!audio.listening()&&!audio.playing()){Serial.println("Mikrofon hazir degil");return;}
     if(lesson.active()){endLesson();lesson.abort();}
     if(scene.id==Scene::HELLO)scene.end();
-    closeAll();audio.cancel();motion.stop();resetCapture();teaching=c;teachStart=millis();nextVoice=teachStart+900;sleeping=false;
+    closeAll();audio.cancel();motion.stop();resetCapture();teaching=c;teachStart=millis();nextVoice=teachStart+900;sleeping=false;userEngaged();
     setMood(LISTEN,15000);Serial.println("1 saniye bekle, sonra bir kez soyle (en cok 1 sn). Sure 15 sn.");
   }
   else if(!strcmp(s,"cancel")){if(lesson.active())endLesson();closeAll();teaching=-1;resetCapture();setMood(NEUTRAL);}
@@ -457,14 +504,15 @@ void command(char* s){
   else if(!strcmp(s,"wifi")&&!strcmp(a,"forget"))network.forgetWifi();
   else if(!strcmp(s,"reset")&&!strcmp(a,"YES")){
     if(!nvsOK||!prefs.clear()){Serial.println("NVS silinemedi");return;}
-    profileJournal.reset();portablePending=false;network.resetNetwork();profile=Profile();pet.s=PetState();pet.target=pet.lastResult=0;petDirty=brainDirty=false;brain=Learn::Brain();undoLabel=-1;lesson.abort();closeAll();loadFactory(proto);audio.setVolume(profile.volume);teaching=-1;profileDirty=false;resetCapture();Serial.println("Fabrika ayarlarina donuldu; karti yeniden baslat");
+    profileJournal.reset();portablePending=false;network.resetNetwork();profile=Profile();pet.s=PetState();pet.target=pet.lastResult=0;petDirty=brainDirty=growthDirty=false;brain=Learn::Brain();growth.reset();undoLabel=-1;lesson.abort();closeAll();loadFactory(proto);audio.setVolume(profile.volume);teaching=-1;profileDirty=false;resetCapture();Serial.println("Fabrika ayarlarina donuldu; karti yeniden baslat");
   }else Serial.println("Bilinmeyen komut; help yaz");
 }
 void phoneCommand(const char* s,bool authorizedSettings){
   uint32_t now=millis();
   if(!strcmp(s,"status"))return;
   if(!authorizedSettings&&!Protocol::webAllowed(s))return;
-  if(!strcmp(s,"syncshow")){if(authorizedSettings){syncAt=now;syncUntil=now+12000;if(!syncUntil)syncUntil=1;syncWakeUntil=0;}return;}
+  uint32_t ordinal;if(Protocol::day(s,ordinal)){setGrowthDay(ordinal);return;}
+  if(!strcmp(s,"syncshow")){if(authorizedSettings){growth.pause();syncAt=now;syncUntil=now+12000;if(!syncUntil)syncUntil=1;syncWakeUntil=0;}return;}
   if(!strcmp(s,"syncabort")){if(authorizedSettings)syncUntil=syncWakeUntil=0;return;}
   if(!strcmp(s,"syncdone")){if(authorizedSettings&&!portablePending&&syncUntil&&(int32_t)(syncUntil-now)>0){
     syncUntil=0;if(off)powerOn();sleeping=false;standby=false;lastActivity=now;
@@ -501,7 +549,7 @@ void phoneCommand(const char* s,bool authorizedSettings){
     Protocol::Settings cfg{};
     if(authorizedSettings&&Protocol::parseSettings(s+7,cfg)){
       if(strcmp(pet.s.robotName,cfg.name)){memset(&proto[KWS::HEY],0,sizeof(proto[KWS::HEY]));saveProto(KWS::HEY);}
-      strcpy(pet.s.robotName,cfg.name);profile.bond=cfg.bond;profile.volume=cfg.volume;profile.playful=cfg.playful;pet.s.online=cfg.online;
+      strcpy(pet.s.robotName,cfg.name);profile.bond=cfg.bond;peakBond();profile.volume=cfg.volume;profile.playful=cfg.playful;pet.s.online=cfg.online;
       audio.setVolume(profile.volume);petDirty=profileDirty=true;saveProfile();
     }return;
   }
@@ -513,14 +561,21 @@ void phoneCommand(const char* s,bool authorizedSettings){
       strncpy(pet.s.robotName,newName,sizeof(pet.s.robotName));pet.s.robotName[20]=0;petDirty=true;saveProfile();
     }return;
   }
-  if(!strncmp(s,"bond ",5)){if(authorizedSettings&&parseNumber(s+5,v)&&v>=0&&v<=100){profile.bond=v;profileDirty=true;saveProfile();}return;}
+  if(!strncmp(s,"bond ",5)){if(authorizedSettings&&parseNumber(s+5,v)&&v>=0&&v<=100){profile.bond=v;peakBond();profileDirty=true;saveProfile();}return;}
   if(!strncmp(s,"volume ",7)){if(authorizedSettings&&parseNumber(s+7,v)&&v>=0&&v<=100){profile.volume=v;audio.setVolume(v);profileDirty=true;saveProfile();}return;}
   if(!strncmp(s,"mode ",5)){if(authorizedSettings&&(!strcmp(s+5,"play")||!strcmp(s+5,"calm"))){profile.playful=!strcmp(s+5,"play");profileDirty=true;saveProfile();}return;}
   if(!strncmp(s,"online ",7)){if(authorizedSettings&&parseNumber(s+7,v)&&(v==0||v==1)){pet.s.online=v;petDirty=true;saveProfile();}return;}
   if(!strncmp(s,"ai ",3)){
-    if(!authorizedSettings||!pet.s.online)return;
+    if(!authorizedSettings||!pet.s.online||!Learn::onlineAI(brain.level))return;
     const char* a=s+3;
-    if(!strcmp(a,"happy")||!strcmp(a,"sad")||!strcmp(a,"surprise")||!strcmp(a,"heart")||!strcmp(a,"wink")||!strcmp(a,"dance")||!strcmp(a,"sleep")||!strcmp(a,"wake"))phoneCommand(a,false);
+    if(!strcmp(a,"happy"))react(KWS::HAPPY,false);
+    else if(!strcmp(a,"sad"))react(KWS::SAD,false);
+    else if(!strcmp(a,"surprise"))react(KWS::SURPRISE,false);
+    else if(!strcmp(a,"heart"))react(KWS::HEART,false);
+    else if(!strcmp(a,"wink"))react(KWS::WINK,false);
+    else if(!strcmp(a,"dance"))react(KWS::DANCE,false);
+    else if(!strcmp(a,"sleep"))react(KWS::SLEEP,false);
+    else if(!strcmp(a,"wake"))react(KWS::WAKE,false);
     return;
   }
   if(off||scene.id==Scene::BYE){                              // kapaliyken yalniz "wake" ise yarar
@@ -529,13 +584,13 @@ void phoneCommand(const char* s,bool authorizedSettings){
   }
   if(Protocol::number(s,"act ",v)){if(v>=1&&v<=KWS::STOP)react(v);}
   else if(!strcmp(s,"feed")){
-    if(pet.feed(now)){petDirty=true;changeBond(2);react(KWS::HAPPY);}
+    if(pet.feed(now)){recordMemory(Learn::M_FEED);petDirty=true;changeBond(2);react(KWS::HAPPY);}
   }else if(!strcmp(s,"pet")){
-    if(pet.pet(now)){petDirty=true;onTouch(2,true);}
+    if(pet.pet(now)){recordMemory(Learn::M_TOUCH);petDirty=true;onTouch(2,true);}
   }else if(!strcmp(s,"game")){
-    if(pet.game(now,(uint8_t)random(1,4))){petDirty=true;react(KWS::STATUS);}
+    if(brain.level>=2&&pet.game(now,(uint8_t)random(1,4))){recordMemory(Learn::M_GAME);petDirty=true;react(KWS::STATUS);}
   }else if(!strcmp(s,"g1")||!strcmp(s,"g2")||!strcmp(s,"g3")){
-    int result=pet.guess(now,s[1]-'0');if(result>=0){petDirty=true;if(result)react(KWS::REWARD);else react(KWS::SURPRISE);}
+    int result=brain.level>=2?pet.guess(now,s[1]-'0'):-1;if(result>=0){petDirty=true;if(result)react(KWS::REWARD);else react(KWS::SURPRISE);}
   }else if(!strcmp(s,"sleep"))react(KWS::SLEEP);
   else if(!strcmp(s,"wake"))react(KWS::WAKE);
   else if(!strcmp(s,"dance"))react(KWS::DANCE);
@@ -578,7 +633,7 @@ void setup(){
   audio.setVolume(profile.volume);
   lastActivity=millis();nextIdle=lastActivity+16000;nextVoice=lastActivity+1100;
   network.attach(&live,&phone);
-  Serial.println("MINO v0.9.1 | Ses modeli bos baslar: robota 3 kez dokun ve DERS sec, ya da lesson yaz.");
+  Serial.println("MINO v0.9.3 | Gelisim etkin gunluk iletisime bagli; ders COCUK evresinde acilir.");
   pet.begin(millis());network.begin();
   help();stats();
   scene.begin(Scene::HELLO,millis());                         // gozlerini acar, goz kirpar, merhaba der
@@ -605,17 +660,17 @@ void danceTick(uint32_t now){
   if(dance<0)return;
   const Dance::Pose p=Dance::at(dance,danceSeed,now-danceAt);
   motion.pose(p.pan,p.tilt);lastActivity=now;setMood(p.mood,400);
-  if(p.done){motion.endPose();dance=-1;likeUntil=now+6000;setMood(JOY,1800);}
+  if(p.done){recordMemory(Learn::M_DANCE);motion.endPose();dance=-1;likeUntil=now+6000;setMood(JOY,1800);}
 }
 void lessonTick(uint32_t now){
   if(!lesson.active())return;
   lastActivity=now;int save=-1;static Learn::Lesson::Phase before=Learn::Lesson::IDLE;
   lesson.tick(now,save);if(save>=0)saveProto(save);
   if(lesson.phase!=before&&lesson.phase==Learn::Lesson::REPORT){
-    brain.lessons++;const int lv=Learn::levelOf(proto,brain);const bool up=lv>brain.level;brain.level=uint8_t(lv);brainDirty=true;saveProfile();
-    if(up)chirp(Tune::LEVEL);
+    if(lessonEvidence&&brain.lessons<65535)brain.lessons++;
+    lessonEvidence=false;const int lv=brain.level;brainDirty=true;saveProfile();
     live.event(Live::E_LESSON,lv,lesson.right,lesson.asked);
-    Serial.printf("Ders bitti: %u/%u dogru, seviye %s%s\n",lesson.right,lesson.asked,Learn::levelName(lv),up?" (yeni!)":"");
+    Serial.printf("Ders bitti: %u/%u dogru, seviye %s\n",lesson.right,lesson.asked,Learn::levelName(lv));
   }
   before=lesson.phase;
   if(!lesson.active()){setMood(lesson.score()>=80?STARRY:JOY,2500);audio.refreshRx();}
@@ -645,6 +700,12 @@ Mood idleMood(uint32_t now){
   const int r=random(100);
   if(pet.s.energy<30)return YAWN;
   if(pet.s.food<35)return HUNGRY;
+  if(brain.level==1)return profile.bond<50?(r<65?SCARED:SHY):(r<70?CURIOUS:JOY);
+  if(brain.level==2)return profile.bond<45?CURIOUS:(r<60?JOY:LOVE);
+  if(brain.level==3)return r<55?PLAYFUL:r<80?COOL:r<95?MUSIC:ANGRY;
+  if(brain.level==4)return brain.accuracy()>=70?(r<65?THINK:PROUD):(r<60?CURIOUS:THINK);
+  if(brain.level==7)return r<45?THINK:r<75?CONFUSED:YAWN;
+  if(brain.level==8)return profile.bond>=60?(r<65?LOVE:STARRY):(r<65?CURIOUS:THINK);
   if(now-lastActivity>100000)return r<50?BORED:YAWN;
   if(profile.bond>75&&r<45)return r<20?STARRY:r<32?PROUD:MUSIC;
   return r<60?CURIOUS:r<75?THINK:r<88?COOL:PLAYFUL;
@@ -693,14 +754,24 @@ void liveTick(uint32_t now){
   else if(tour>=0){s.activity=A_TOUR;s.detail=uint8_t(tour);}
   else if(teaching>=0){s.activity=A_TEACH;s.label=uint8_t(teaching);}
   else if(weatherUntil&&(int32_t)(weatherUntil-now)>0)s.activity=A_WEATHER;
-  s.food=pet.s.food;s.energy=pet.s.energy;s.bond=profile.bond;s.game=pet.lastResult;s.wins=pet.s.wins;s.level=brain.level;
+  s.food=pet.s.food;s.energy=pet.s.energy;s.bond=profile.bond;s.game=pet.lastResult;s.wins=pet.s.wins;s.level=brain.level;s.growth=Learn::growthProgress(brain.activeSeconds);
   live.set(s);
   if(now-infoAt>=500){infoAt=now;uint8_t c[KWS::CLASSES];for(int i=0;i<KWS::CLASSES;i++)c[i]=proto[i].count;live.setInfo(c,brain.level,brain.favourite(),brain.lessons,brain.accuracy());}
   if(phone.on())if(const uint8_t* b=face.buffer())live.capture(now,b);
   network.pump(now);
 }
 void loop(){
-  pollSerial();uint32_t now=millis();motion.tick();
+  uint32_t now=millis();const uint8_t previous=brain.level;
+  if(growth.tick(now,phone.on()&&!sleeping&&!off&&!syncUntil&&scene.id==Scene::NONE,brain,Learn::milestoneReady(brain,Learn::known(proto),pet.s.rounds))){
+    brainDirty=growthDirty=true;
+    if(previous!=brain.level){
+      live.event(Live::E_GROWTH,brain.level,Learn::growthProgress(brain.activeSeconds)-1);
+      Serial.printf("Gelisim: %s (%lu saat)\n",Learn::levelName(brain.level),(unsigned long)(brain.activeSeconds/3600));
+      if(!audio.playing()&&!lesson.active()&&dance<0){setMood(STARRY,2200);chirp(Tune::LEVEL);}
+      saveProfile(); // developmental milestone persisted immediately
+    }
+  }
+  pollSerial();now=millis();motion.tick();
   if(!off&&pet.update(now,sleeping))petDirty=true;
   char state[24];pet.status(state,sizeof(state),profile.bond,sleeping||off);
   static uint32_t cfgAt=0;if(now-cfgAt>=500){cfgAt=now;publishPortable();network.settingsState(pet.s.robotName,profile.bond,profile.volume,profile.playful,pet.s.online,proto[KWS::HEY].count,proto[KWS::UNKNOWN].count);}
@@ -727,11 +798,13 @@ void loop(){
   if(!busy&&!sleeping&&!captureLen&&!audio.playing()){
     if(now-lastActivity>=Config::IDLE_SLEEP_MS){sleeping=true;yawnUntil=now+1700;motion.stop();setMood(SLEEPY);}
     else if(profile.playful&&(int32_t)(now-nextIdle)>=0){
-      nextIdle=now+random(18000,35000);
+      nextIdle=now+(brain.level==3?random(9500,17000):brain.level==7?random(30000,50000):random(18000,35000));
       if(!motion.noisy()){motion.gesture(profile.bond>50?LOOK:TILT_MOVE);setMood(idleMood(now),2400);}
     }
   }
-  if(now-lastSave>=Config::SAVE_INTERVAL&&(profileDirty||petDirty||brainDirty)&&!captureLen&&!audio.playing()&&!busy)saveProfile();
+  // Growth checkpoints must not wait for a long lesson/menu/dance to end.
+  // Keep the normal interval and never disturb speech capture or playback.
+  if(now-lastSave>=Config::SAVE_INTERVAL&&(profileDirty||petDirty||brainDirty)&&!captureLen&&!audio.playing()&&(!busy||growthDirty))saveProfile();
   static uint32_t awakeAt=0;if(!sleeping)awakeAt=now;
   face.power((syncUntil&&(int32_t)(syncUntil-now)>0)||!sleeping||touch.held(now)||now-awakeAt<Config::OLED_OFF_MS); // uzun uykuda OLED piksellerini koru
   render(now);

@@ -25,7 +25,7 @@ class PinGuard {
   void ok(){fails=0;}
 };
 inline bool extractCommand(const char* input,size_t len,const char* pin,const char*& cmd,size_t& cmdLen){
-  if(!pinValid(pin)||!input||len<8||len>118||input[6]!='|'||memchr(input,0,len))return false;
+  if(!pinValid(pin)||!input||len<8||len>140||input[6]!='|'||memchr(input,0,len))return false;
   unsigned diff=0;for(int i=0;i<6;i++)diff|=unsigned(input[i]^pin[i]);if(diff)return false;
   cmd=input+7;cmdLen=len-7;return true;
 }
@@ -36,11 +36,18 @@ inline bool number(const char* s,const char* word,int& out){
   if(v>255)return false;
   out=v;return true;
 }
+inline bool day(const char* s,uint32_t& out){
+  if(!s||strncmp(s,"day ",4)||strlen(s)!=9)return false;
+  uint32_t v=0;for(int i=4;i<9;i++){if(s[i]<'0'||s[i]>'9')return false;v=v*10u+uint32_t(s[i]-'0');}
+  if(v<20000||v>60000)return false;
+  out=v;return true;
+}
 inline bool webAllowed(const char* s){
   static const char* const allowed[]={"status","feed","pet","game","g1","g2","g3","sleep","wake","dance","heart","wink","happy","sad","surprise","stop",
     "dance1","dance2","dance3","dance4","dance5","dance6","dance7","dance8","faces","off",
     "link","unlink","ping","stroke","t1","t2","t3","t4","t5"};
   for(const char* a:allowed)if(!strcmp(s,a))return true;
+  uint32_t d;if(day(s,d))return true;
   int n;if(number(s,"act ",n)&&n>=1&&n<=12)return true;       // sesli komutlarin yazili hali: act 1 = merhaba
   // Online weather/AI actions are only relayed from authenticated BLE.
   return false;

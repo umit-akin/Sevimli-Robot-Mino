@@ -16,7 +16,7 @@ NODE = [os.environ["NODE"]] if os.environ.get("NODE") else ["node"] if shutil.wh
 def node_env(): return dict(os.environ, ELECTRON_RUN_AS_NODE="1")
 def sanal_flags(root):
     """Sanal Mino: iki radyo acik, PIN ve ag parolasi yalniz deneme icin."""
-    return [*FLAGS, "-DMINO_NECK_ARMED=2", "-DARDUINO_USB_CDC_ON_BOOT=1", '-DMINO_CONTROL_PIN="246813"', '-DMINO_AP_PASSWORD="sanal-mino-deneme"', "-I", str(root / "testler/mocks/kart")]
+    return [*FLAGS, "-DMINO_NECK_ARMED=2", "-DARDUINO_USB_CDC_ON_BOOT=1", "-I", str(root / "testler/mocks/kart")]
 sys.path.insert(0, str(ROOT / "araclar"))
 for stream in (sys.stdout, sys.stderr):
     stream.reconfigure(encoding="utf-8", errors="replace")
@@ -50,7 +50,7 @@ def node(script, *args):
 def sync(t):
     """Robot yazilimi ile uygulama karsilikli: iki denetimin kisa hali. Tamami belgeler/ESITLEME.md icinde."""
     exe = t / "sanal.exe"; sh(CXX, *sanal_flags(ROOT), TESTS / "sanal_mino.cpp", "-o", exe)
-    return node("denetim_tutarlilik.js", exe, "hepsi") + "\n" + node("denetim_baglanti.js", exe, "hat") + "\n" + node("denetim_baglanti.js", exe, "kopma")
+    return node("denetim_tutarlilik.js", exe, "hepsi") + "\n" + node("denetim_baglanti.js", exe, "hat") + "\n" + node("denetim_baglanti.js", exe, "kopma") + "\n" + node("denetim_yasam.js", exe, "hepsi")
 
 def cdc_guard(t):
     """USB CDC kapaliyken GPIO20/21 kullanan yapi derlenmemeli; yalniz pan derlenmeli."""
@@ -97,6 +97,10 @@ def bridge(t):
     json.dumps(sanitize_reply({"reply": "ş"}))
     return "GECTI yapay zeka koprusu: girdi ve eylem denetimi"
 
+def growth(t):
+    exe=t / "yasam.exe";sh(CXX,*sanal_flags(ROOT),TESTS / "test_growth.cpp","-o",exe)
+    return sh(exe).stdout.strip()
+
 def portable_profile(t):
     exe=t / "profil.exe";sh(CXX,*sanal_flags(ROOT),TESTS / "test_sync_profile.cpp","-o",exe)
     return sh(exe).stdout.strip()
@@ -116,7 +120,7 @@ def main():
         jobs = [("model", lambda t: cpp(t, "model", "test_model.cpp")), ("dsp", lambda t: cpp(t, "dsp", "test_dsp.cpp")),
                 ("protokol", lambda t: cpp(t, "protokol", "test_protocol.cpp")),
                 ("yuz", lambda t: cpp(t, "yuz", "test_face.cpp")), ("dans", lambda t: cpp(t, "dans", "test_dance.cpp")),
-                ("ogrenme", lambda t: cpp(t, "ogrenme", "test_learn.cpp")), ("canli", lambda t: cpp(t, "canli", "test_live.cpp")), ("esitleme", sync), ("uygulama", app), ("profil", portable_profile),
+                ("ogrenme", lambda t: cpp(t, "ogrenme", "test_learn.cpp")), ("yasam", growth), ("yasam360", lambda t: cpp(t, "yasam360", "esitleme/test_growth_360.cpp")), ("canli", lambda t: cpp(t, "canli", "test_live.cpp")), ("esitleme", sync), ("uygulama", app), ("profil", portable_profile),
                 ("cekirdek", lambda t: node("test_mino.js")), ("denetim_girdi",audit_input), ("denetim_kayit",audit_store), ("denetim_profil",audit_wire), *[(f"boyun{a}", lambda t, a=a: motion(t, a)) for a in (0, 1, 2)],
                 ("cdc", cdc_guard), ("egitim", training), ("ses", voices), ("kopru", bridge)]
         jobs = [j for j in jobs if len(sys.argv) < 2 or j[0] in sys.argv[1:]]; assert jobs, "bilinmeyen grup"

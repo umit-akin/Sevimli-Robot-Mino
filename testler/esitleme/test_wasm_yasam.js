@@ -1,0 +1,21 @@
+'use strict';
+const assert=require('node:assert/strict'),path=require('node:path');
+const assets=path.resolve(__dirname,'../../android/app/src/main/assets'),Mino=require(assets+'/mino.js');
+(async()=>{
+  const Module=await require(assets+'/sanal_mino.js')();
+  const ask=Module.cwrap('mino_komut','string',['string']);
+  const read=()=>{const wire=ask('profile').trim();assert.equal(wire.length,120,'new embedded firmware profile (not stale v0.9.2 wasm)');assert(Mino.validProfileWire(wire));return Mino.parseProfileWire(wire);};
+  const p=read();assert.equal(p.version,2);assert.equal(p.activeSeconds,0);
+  assert.match(ask('truth'),/ level=1 /);
+  assert.equal(ask('test-age 7776000').trim(),'bilinmeyen','native test-age must not ship in embedded simulator');
+  assert.equal(ask('test-milestones').trim(),'bilinmeyen','test milestones must not ship in embedded simulator');
+  ask('run 8000');assert.equal(read().activeSeconds,0);
+  const demoPin=ask('demo-pin').trim(); assert.match(demoPin,/^\d{6}$/);
+  assert.match(ask('conn 160'),/^ok/);
+  ask('write '+demoPin+'|link');ask('run 2000');ask('write '+demoPin+'|day 20821');ask('run 1000');
+  assert.equal(read().dayOrdinal,20821);
+  ask('write '+demoPin+'|t1');ask('run 2500');
+  const q=read();assert(q.activeSeconds>=1&&q.activeSeconds<=5);
+  assert.match(ask('truth'),/ level=1 /);
+  console.log('GECTI embedded WebAssembly same v0.9.3 firmware: profile/day/elapsed interaction, no age accelerator');
+})().catch(e=>{console.error(e);process.exitCode=1;});

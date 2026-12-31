@@ -8,6 +8,8 @@ import android.content.pm.PackageManager;
 import android.graphics.Insets;
 import android.net.Uri;
 import android.os.*;
+import android.speech.tts.TextToSpeech;
+import android.speech.tts.Voice;
 import android.view.*;
 import android.webkit.*;
 import org.json.*;
@@ -25,6 +27,9 @@ public class MainActivity extends Activity implements BleLink.Listener {
     private WebView web;
     private BleLink ble;
     private UpdateDownload updates;
+    private TextToSpeech tts;
+    private boolean ttsReady;
+    private String pendingStory="";
     private boolean loaded, askedAgain, wantBluetooth;
     private String pin = "", wifiUrl = "";
     private JSONArray packets = new JSONArray();
@@ -77,6 +82,8 @@ public class MainActivity extends Activity implements BleLink.Listener {
             case "updateDownload": updates.start(m.optInt("id"),m.optString("url"),m.optLong("size"),m.optString("digest"));break;
             case "updateInstall": updates.install(m.optInt("id"));break;
             case "updateRelease": updates.openRelease(m.optString("tag"));break;
+            case "readStory": readStory(m.optString("text"));break;
+            case "stopStory": stopStory();break;
             case "save": String data=m.optString("data","{}");if(data.length()<=32768)getSharedPreferences("mino",MODE_PRIVATE).edit().putString("data",data).apply();break;
             case "awake": if (m.optBoolean("on")) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); break;
             case "buzz": web.performHapticFeedback(m.optInt("ms") > 30 ? HapticFeedbackConstants.LONG_PRESS : HapticFeedbackConstants.VIRTUAL_KEY); break;
@@ -86,6 +93,40 @@ public class MainActivity extends Activity implements BleLink.Listener {
     private static JSONObject msg(String t) { JSONObject o = new JSONObject(); put(o, "t", t); return o; }
     private static void put(JSONObject o, String k, Object v) { try { o.put(k, v); } catch (JSONException ignored) { } }
     private void tell(JSONObject o) { if (!loaded || web == null) return; web.evaluateJavascript("window.fromNative&&fromNative(" + o.toString().replace("\u2028", "").replace("\u2029", "") + ")", null); }
+
+    // --- Local installed Turkish voice only; no network TTS call, no message history ---
+    private void speechStatus(boolean ok,String text) {
+        JSONObject o=msg("speech");put(o,"ok",ok);put(o,"msg",text);tell(o);
+    }
+    private void readStory(String text) {
+        if(text==null||text.trim().isEmpty()||text.length()>1200){speechStatus(false,"Masal okunamadı.");return;}
+        pendingStory=text;
+        if(ttsReady){speakPendingStory();return;}
+        if(tts!=null)return;
+        tts=new TextToSpeech(this,status->main.post(()->{
+            if(tts==null)return;
+            ttsReady=status==TextToSpeech.SUCCESS;
+            if(!ttsReady){speechStatus(false,"Telefonun yerel Türkçe ses motoru hazır değil.");tts.shutdown();tts=null;pendingStory="";return;}
+            speakPendingStory();
+        }));
+    }
+    private void speakPendingStory() {
+        String text=pendingStory;pendingStory="";
+        if(text.isEmpty()||tts==null||!ttsReady)return;
+        try {
+            Voice selected=null;
+            java.util.Set<Voice> voices=tts.getVoices();
+            if(voices!=null)for(Voice v:voices){
+                if(v.getLocale()!=null&&"tr".equals(v.getLocale().getLanguage())&&!v.isNetworkConnectionRequired()&&
+                   (v.getFeatures()==null||!v.getFeatures().contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED))&&
+                   (selected==null||v.getQuality()>selected.getQuality()))selected=v;
+            }
+            if(selected==null||tts.setVoice(selected)!=TextToSpeech.SUCCESS){speechStatus(false,"Çevrimdışı Türkçe ses bulunamadı. Telefonun ses ayarlarından yerel Türkçe sesi yükle.");return;}
+            if(tts.speak(text,TextToSpeech.QUEUE_FLUSH,null,"mino-story")!=TextToSpeech.SUCCESS){speechStatus(false,"Masal seslendirilemedi.");return;}
+            speechStatus(true,"Masal telefondaki çevrimdışı Türkçe ses ile okunuyor.");
+        }catch(Exception e){speechStatus(false,"Yerel ses kullanılamadı.");}
+    }
+    private void stopStory(){pendingStory="";if(tts!=null)tts.stop();}
 
     // --- Bluetooth'tan gelenler ---
     @Override public void state(String s, String text) { JSONObject o = msg("ble"); put(o, "s", s); put(o, "msg", text); tell(o); }
@@ -116,10 +157,10 @@ public class MainActivity extends Activity implements BleLink.Listener {
         final String url = wifiUrl, code = pin;
         if(!url.isEmpty())try{net.execute(()->{try{http(url,"POST","application/x-www-form-urlencoded","pin="+code+"&cmd=unlink","",1500);}catch(Exception ignored){}});}catch(RejectedExecutionException ignored){}   // ulasamazsa robot 9 sn sonra kendisi anlar
     }
-    @Override protected void onStop() { wantBluetooth=false;JSONObject o = msg("life"); put(o, "s", "stop"); tell(o); goodbye(); askedAgain = true; super.onStop(); }
+    @Override protected void onStop() { stopStory();wantBluetooth=false;JSONObject o = msg("life"); put(o, "s", "stop"); tell(o); goodbye(); askedAgain = true; super.onStop(); }
     @Override protected void onStart() { super.onStart(); if (askedAgain) { askedAgain = false; JSONObject o = msg("life"); put(o, "s", "start"); tell(o); } }
     @Override protected void onDestroy() {
-        loaded = false; if(updates!=null)updates.close(); main.postDelayed(() -> { ble.destroy(); net.shutdown(); }, 900);          // veda paketine zaman tani
+        loaded = false; stopStory(); if(tts!=null){tts.shutdown();tts=null;}ttsReady=false; if(updates!=null)updates.close(); main.postDelayed(() -> { ble.destroy(); net.shutdown(); }, 900);          // veda paketine zaman tani
         WebView w = web; web = null; if (w != null) { w.removeJavascriptInterface("MinoNative"); w.destroy(); } super.onDestroy();
     }
 

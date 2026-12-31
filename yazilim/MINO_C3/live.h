@@ -8,10 +8,10 @@ constexpr int STATE_LEN=20,EVENT_LEN=7,INFO_LEN=20,SCREEN=1024,RING=16,MIN_PACKE
 constexpr uint32_t STATE_MS=100,BEAT_MS=1000,PIC_MS=100,INFO_MS=5000;
 enum Flag:uint8_t{F_SLEEP=1,F_OFF=2,F_SPEAK=4,F_HEAR=8,F_MUTE=16,F_STANDBY=32,F_NECK=64,F_LINK=128};
 enum Activity:uint8_t{A_FREE,A_HELLO,A_BYE,A_DANCE,A_LESSON,A_ASK,A_MENU,A_TOUR,A_TEACH,A_WEATHER};
-enum Type:uint8_t{E_NONE,E_HEARD,E_UNSURE,E_UNKNOWN,E_QUIET,E_LOUD,E_SAY,E_ACTION,E_TOUCH,E_LEARNED,E_REPEAT,E_QUIZ,E_LESSON,E_DANCE,E_LIKED,E_ANSWER,E_LINK,E_UNLINK,E_SLEEP,E_WAKE,E_OFF,E_ON};
+enum Type:uint8_t{E_NONE,E_HEARD,E_UNSURE,E_UNKNOWN,E_QUIET,E_LOUD,E_SAY,E_ACTION,E_TOUCH,E_LEARNED,E_REPEAT,E_QUIZ,E_LESSON,E_DANCE,E_LIKED,E_ANSWER,E_LINK,E_UNLINK,E_SLEEP,E_WAKE,E_OFF,E_ON,E_GROWTH};
 struct State{
   uint8_t mood=0;int8_t pan=0,tilt=0;                        // yarim derece; basin o anki GERCEK konumu
-  uint8_t flags=0,activity=0,detail=0,label=0,food=0,bond=0,energy=0,game=0,level=1;uint16_t wins=0;
+  uint8_t flags=0,activity=0,detail=0,label=0,food=0,bond=0,energy=0,game=0,level=1,growth=0;uint16_t wins=0;
 };
 inline uint8_t check(const uint8_t* b,int n){uint8_t c=0x5A;for(int i=0;i<n;i++)c=uint8_t((c<<1|c>>7)^b[i]);return c;}
 // PackBits: 0..127 = n+1 bayt aynen, 128..255 = sonraki baytin (n-126) tekrari. En kotu durumda 1032 bayt.
@@ -35,7 +35,7 @@ class Sender {
   State now_;                                                  // son bildirilen hal
   void build(uint8_t* b)const{
     const State& s=now_;b[0]='S';b[1]=seq;b[2]=s.mood;b[3]=uint8_t(s.pan);b[4]=uint8_t(s.tilt);b[5]=s.flags;b[6]=s.activity;b[7]=s.detail;b[8]=s.label;
-    b[9]=s.food;b[10]=s.bond;b[11]=s.energy;b[12]=s.game;b[13]=uint8_t(s.wins);b[14]=uint8_t(s.wins>>8);b[15]=s.level;b[16]=picDone;b[17]=head;b[18]=0;b[19]=check(b,19);
+    b[9]=s.food;b[10]=s.bond;b[11]=s.energy;b[12]=s.game;b[13]=uint8_t(s.wins);b[14]=uint8_t(s.wins>>8);b[15]=s.level;b[16]=picDone;b[17]=head;b[18]=s.growth;b[19]=check(b,19);
   }
   static uint8_t behind(uint8_t from,uint8_t to){return uint8_t(to-from);}
  public:

@@ -1,5 +1,14 @@
 # Değişiklikler
 
+## v0.9.3 — Yaşam döngüsü ve kişilik simülasyonu
+- Bebek, Çocuk, Ergen, Genç, Olgun, Usta, Yaşlı, Ölümsüz Arkadaş: farklı yaş davranışları ve deneyim gereksinimleri.
+- Son evre için 2.160 etkin saat; günde 6 saat kota, 360 ayrı etkin günün altına normal kullanımda inilmez. Uyku ve boş bekleme yaş kazandırmaz.
+- Öğrenme, bakım, oyun, dans, bağ ve anılar kişilik simülasyonunu besler; yaşlılık hiçbir gerçek kaydı silmez.
+- Android yaşam göstergesi, deneyim ve hikâyeler; Usta evresinde açık izinle isteğe bağlı yapılandırılmış AI servisi.
+- Robot ve sanal firmware güncellemesi: kalıcı yaş ve günlük kota, v1 eski profil göçü ve yeni v2 BLE profil biçimi.
+- Önceki aksesuar kütüphanesi ve GitHub güncelleme davranışları korunur.
+- Ayrıntılar: [YAŞAM v0.9.3](belgeler/YASAM_V093.md).
+
 ## v0.9.2 — Android kaynak test yaması
 - Aksesuar kütüphanesi: kedi kulakları, anten, şapka (sanal), kurdele, sivri arkalık/dino sırtı ve renk; cihazda kalıcı seçim.
 - Açılış/ön plan ve elle GitHub Releases kontrolü, yeni sürüm uyarısı, test sürümü ve APK varlığı ayrımı.

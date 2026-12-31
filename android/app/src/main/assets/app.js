@@ -2,10 +2,10 @@
 (function () {
   'use strict';
   const M = window.Mino, $ = id => document.getElementById(id), now = () => performance.now(), { E, F, A } = M;
-  let VERSION='0.9.2'; // Browser preview fallback; Android reports the actual installed package version.
+  let VERSION='0.9.3'; // Browser preview fallback; Android reports the actual installed package version.
   try{const v=window.MinoNative&&typeof window.MinoNative.version==='function'?window.MinoNative.version():'';if(/^\d+\.\d+\.\d+$/.test(v))VERSION=v;}catch(_){}
   const native = window.MinoNative ? { post: m => window.MinoNative.post(JSON.stringify(m)), load: () => window.MinoNative.load() } : null;
-  let port = native, demo = null, kind = '', wanted = false, stage = 'off', tries = 0, retry = 0, writeId = 0, headAtOpen = null, settings = null, prefs = { pin: '', keep: false, ip: '192.168.4.1', lat: '', lon: '', url: '', last: '', virtualProfile: '', virtualModels: '', accessories: '', pendingUpdate: '' };
+  let port = native, demo = null, kind = '', wanted = false, stage = 'off', tries = 0, retry = 0, writeId = 0, headAtOpen = null, settings = null, prefs = { pin: '', keep: false, ip: '192.168.4.1', lat: '', lon: '', url: '', last: '', virtualProfile: '', legacyProfile: '', virtualModels: '', accessories: '', pendingUpdate: '' };
   const httpWait = new Map(); let httpId = 1;
   try {
     const stored=JSON.parse((native?native.load():localStorage.getItem('mino-v090'))||'{}');
@@ -13,6 +13,7 @@
     if(!prefs.keep||!/^\d{6}$/.test(prefs.pin))prefs.pin='';
     if(!M.localAddress(prefs.ip))prefs.ip='192.168.4.1';
     if(!M.validProfileWire(prefs.virtualProfile))prefs.virtualProfile='';
+    if(!M.validProfileWire(prefs.legacyProfile)||M.parseProfileWire(prefs.legacyProfile).version!==1)prefs.legacyProfile='';
     if(!/^[0-9a-f]{16416}$/.test(prefs.virtualModels))prefs.virtualModels='';
   }catch(_){ /* bozuk kayit: varsayilan */ }
 
@@ -30,11 +31,24 @@
 
   // Local profile is independent of the optional remembered Bluetooth PIN.
   let stopSave=Promise.resolve();
-  let syncPhase = '', profileWait = null, profileId = 0, epoch = 0, demoSaving = false, switching = false, lastProfileAt = 0, offered = false, nativeMtu = 23;
+  let syncPhase = '', profileWait = null, profileId = 0, epoch = 0, demoSaving = false, switching = false, lastProfileAt = 0, offered = false, nativeMtu = 23, activeProfileWire='', remoteWire='', lastDaySent=0, lastDayAt=-1e9, curiosityTurn=0, storyTurn=0;
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const validWire=M.validProfileWire;
   function save() { const s = Object.assign({}, prefs); if (!s.keep) { s.pin = ''; s.last = ''; } if (native) native.post({ op: 'save', data: JSON.stringify(s) }); else try { localStorage.setItem('mino-v090', JSON.stringify(s)); } catch (_) {} }
-  function remember(v) { if (validWire(v) && v !== prefs.virtualProfile) { prefs.virtualProfile = v; save(); } }
+  function remember(v) {
+    const p=M.parseProfileWire(v);if(!p)return;
+    activeProfileWire=v;
+    const local=M.parseProfileWire(prefs.virtualProfile);
+    if(p.version===1&&local&&local.version===2){if(v!==prefs.legacyProfile){prefs.legacyProfile=v;save();}return;}
+    const merged=M.mergeProfileGrowth(v,prefs.virtualProfile);
+    if(merged!==prefs.virtualProfile){prefs.virtualProfile=merged;save();}
+  }
+  function dayTick(){
+    const s=mirror.state, d=M.localDay(), t=now();
+    if(stage!=='on'||!session.on||!s||s.growth===null||s.growth===undefined||switching||d<20000||d>60000)return;
+    if(kind==='ble'&&syncPhase!=='active')return;
+    if(d!==lastDaySent||t-lastDayAt>30000){if(session.command('day '+d,t)){lastDaySent=d;lastDayAt=t;}}
+  }
   function rememberModels(v){if(typeof v==='string'&&/^[0-9a-f]{16416}$/.test(v)&&v!==prefs.virtualModels){prefs.virtualModels=v;save();}}
   async function saveDemo(my){const v=await demo.snapshot(),models=await demo.models();if(my===epoch){remember(v);rememberModels(models);}}
   function pinOk() { const p = $('pin2').value.trim() || $('pin').value.trim() || prefs.pin; if (!/^\d{6}$/.test(p)) { trouble('6 rakamlı PIN’i gir.'); show('ayar'); $('pin2').focus(); return false; } prefs.pin = p; save(); return true; }
@@ -46,7 +60,7 @@
     return new Promise(resolve => { const p = { id: ++profileId, resolve, timer: setTimeout(() => { if (profileWait === p) { profileWait = null; resolve(''); } }, 4000) }; profileWait = p; port.post({op:'profile',id:p.id}); });
   }
   function closeDialog() { if ($('sync-dialog').open) $('sync-dialog').close(); }
-  function resetSync() { cancelProfile(); closeDialog(); syncPhase = ''; offered = false; }
+  function resetSync() { cancelProfile(); closeDialog(); syncPhase = ''; offered = false; remoteWire=''; }
   async function connect(k, again) {
     if (switching || (k === kind && stage === 'on' && !again)) return;
     if (k !== 'demo' && !pinOk()) return;
@@ -57,7 +71,7 @@
     else if (kind === 'ble' && syncPhase === 'active' && stage === 'on' && !profileWait) { const v=await queryProfile();if(my===epoch)remember(v); }
     if (my !== epoch) return;
     const previous = port; const oldKind = kind;
-    resetSync(); wanted = false; session.close(); wifi.stop(); kind = ''; mirror.reset();
+    resetSync(); wanted = false; session.close(); wifi.stop(); kind = ''; mirror.reset(); activeProfileWire='';lastDaySent=0;lastDayAt=-1e9;curiosityTurn=storyTurn=0;$('life-question').textContent='Mino’nun merakını keşfet.';$('life-story').textContent='';$('life-story-speak').hidden=true;$('life-story-stop').hidden=true;$('life-speech-status').textContent='';if(native)native.post({op:'stopStory'});
     if (previous === demo && demo) await demo.leave();
     else if (previous && oldKind) previous.post({op:'close'});
     if (my !== epoch) return;
@@ -88,7 +102,10 @@
     offered = true; const my=epoch; const remote = await queryProfile();
     if (my !== epoch || kind !== 'ble' || !wanted || switching) return;
     if (!validWire(remote)) { syncPhase = 'unavailable'; $('sync-note').textContent = 'Profil eşitlemesi kullanılamıyor. Robotun v0.9.0 yazılımını ve Bluetooth bağlantısını kontrol et.'; toast('Eşitleme için v0.9.0 robot yazılımı gerekiyor'); return; }
-    syncPhase = 'choose'; $('sync-push').disabled = !validWire(prefs.virtualProfile) || nativeMtu < 119; $('sync-push').title = nativeMtu < 119 ? 'Bluetooth paket boyutu yetersiz. Yeniden bağlan.' : '';
+    remoteWire=remote;activeProfileWire=remote;
+    const issue=M.canPushProfile(prefs.virtualProfile,remote,nativeMtu), old=M.parseProfileWire(remote).version===1;
+    syncPhase='choose';$('sync-push').disabled=!!issue;$('sync-push').title=issue;
+    $('sync-compat').textContent=old?'Eski robotun kaydı ayrı korunur. Yeni yaşam süresi ve hatıralar eski sürüme gönderilmez.':issue||'Yaşam süresi, günlük sayaç ve hatıralar iki cihazda geriye alınmaz.';
     $('sync-choose').hidden = false; $('sync-loading').hidden = true; $('sync-title').textContent = 'Mino ile eşitle';
     $('sync-dialog').showModal();
   }
@@ -103,16 +120,19 @@
       await sleep(1600);
       if(my!==epoch||kind!=='ble'||!wanted) return;
       if(push) {
-        if(!validWire(source)||!syncCommand('sync '+source)) throw Error('Gönderilemedi');
+        if(M.canPushProfile(source,remoteWire,nativeMtu))throw Error('Profil aktarımı güvenli değil.');
+        const baseline=await queryProfile();if(my!==epoch||kind!=='ble'||!wanted)return;
+        if(M.canPushProfile(source,baseline,nativeMtu))throw Error('Robot kaydı okunamadı.');
+        const expected=M.mergeProfileGrowth(source,baseline);
+        if(!syncCommand('sync '+source)) throw Error('Gönderilemedi');
         let verified=false;
         for(let i=0;i<3;i++) {
           await sleep(800);
           if(my!==epoch||kind!=='ble'||!wanted) return;
           const actual=await queryProfile();
-          if(actual===source){verified=true;break;}
+          if(actual===expected){verified=true;remember(actual);break;}
         }
         if(!verified) throw Error('Robot kaydı doğrulanamadı; aktarım durumunu kontrol et.');
-        remember(source);
       } else {
         const actual=await queryProfile();
         if(my!==epoch||kind!=='ble'||!wanted) return;
@@ -120,7 +140,7 @@
         remember(actual);
       }
       if(my!==epoch||kind!=='ble'||!wanted) return;
-      syncCommand('syncdone'); syncPhase='active'; closeDialog(); readSoon(1200);
+      syncCommand('syncdone'); syncPhase='active'; closeDialog(); readSoon(1200); dayTick();
       $('sync-note').textContent='Profil eşitlendi. Yeni deneyim telefonda da saklanacak.';
       $('head').classList.remove('wake-shake'); void $('head').offsetWidth; $('head').classList.add('wake-shake');
       toast('Eşitleme tamamlandı · Mino uyanıyor!');
@@ -141,7 +161,7 @@
   function setStage(s, text) {
     stage = s; $('pill').className = s; $('pill').lastElementChild.textContent = text || (s === 'on' ? (kind === 'demo' ? 'Sanal Mino' : kind === 'wifi' ? 'Wi-Fi’de bağlı' : 'Bağlı') : 'Bağlı değil');
     $('link').textContent = s === 'on' ? (kind === 'demo' ? 'Sanal Mino’ya bağlı. Gerçek robot yok; ses ve motor çalışmaz.' : 'Mino’ya bağlı (' + (kind === 'wifi' ? 'yerel Wi-Fi' : 'şifreli Bluetooth') + ').') : text || 'Bağlı değil';
-    $('hello').hidden = s === 'on'; $('virtual-banner').hidden = !(s === 'on' && kind === 'demo'); $('side').hidden = !(s === 'on' && kind === 'demo'); $('bye').disabled = kind === 'demo' || s === 'off';
+    $('hello').hidden = s === 'on'; $('virtual-banner').hidden = !(s === 'on' && kind === 'demo'); $('side').hidden = !(s === 'on' && kind === 'demo'); $('demo-training').hidden = !(s === 'on' && kind === 'demo'); $('bye').disabled = kind === 'demo' || s === 'off';
     document.querySelectorAll('[data-ble]').forEach(b => { b.disabled = kind === 'wifi'; });
     if (native) native.post({ op: 'awake', on: s === 'on' && !mirror.has(F.SLEEP) });
   }
@@ -155,6 +175,7 @@
     else if (m.t === 'profile') { if (profileWait && m.id===profileWait.id) { const p=profileWait; profileWait=null; clearTimeout(p.timer); p.resolve(m.ok?m.text:''); } }
     else if (m.t === 'read') takeSettings(m.ok ? M.parseSettings(m.text) : null);
     else if (m.t === 'http') { const f=httpWait.get(m.id);httpWait.delete(m.id);if(f){clearTimeout(f.timer);f.res(m);} }
+    else if (m.t === 'speech') $('life-speech-status').textContent=m.msg||'';
     else if (m.t === 'update') updateEvent(m);
     else if (m.t === 'insets') { const r = document.documentElement.style; r.setProperty('--top', m.top + 'px'); r.setProperty('--foot', m.bottom + 'px'); head.resize(); }
     else if (m.t === 'life') {
@@ -178,12 +199,13 @@
   function send(c) {
     if (switching || (kind==='ble' && ['pending','choose','transfer'].includes(syncPhase))) { toast('Önce eşitleme seçimini tamamla'); return false; }
     if (!session.on || stage !== 'on') { toast('Önce Mino’ya bağlan'); show('mino'); return false; }
+    if (!M.available(mirror.state,c)) { toast('Bu özellik ileriki yaşam evresinde açılacak.'); return false; }
     if (!session.command(c, now())) { toast('Mino hâlâ öncekileri yapıyor'); return false; }
     return true;
   }
   document.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.cmd) send(b.dataset.cmd); else if (b.dataset.side && demo) demo.post({ op: 'side', line: b.dataset.side }); else if (b.dataset.page) show(b.dataset.page);
+    if (b.dataset.cmd) send(b.dataset.cmd); else if (b.dataset.side && demo && kind === 'demo' && stage === 'on' && !switching) demo.post({ op: 'side', line: b.dataset.side }); else if (b.dataset.page) show(b.dataset.page);
   });
   $('ble').onclick = $('again').onclick = () => connect('ble'); $('demo').onclick = () => connect('demo'); $('bye').onclick = hangup; $('wifi').onclick = () => connect('wifi');
   $('pill').onclick = () => show(stage === 'on' ? 'ayar' : 'mino');
@@ -238,9 +260,10 @@
   }
   const robotName = () => settings ? settings.name : 'Mino';
   mirror.onEvent = e => {
-    const t = M.tell(e, robotName()); if (!t) return;
+    const t = M.tell(e, robotName(),!!(mirror.state&&mirror.state.growth===null)); if (!t) return;
     const past = headAtOpen !== null && ((headAtOpen - e.seq) & 255) < 128;   // kopukken olanlar dokume girer, balon olmaz
     log(past ? Object.assign({}, t, { note: (t.note ? t.note + ' · ' : '') + 'bağlı değilken' }) : t); if (t.big && !past) bubble(t);
+    if(e.type===E.GROWTH&&!past)toast('Mino büyüdü! '+(M.LEVELS[e.label-1]||'Yeni evre'));
   };
   let toastTimer = 0; function toast(s) { $('toast').textContent = s; $('toast').classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').classList.remove('on'), 2200); }
   function show(p) { for (const b of document.querySelectorAll('nav button')) b.setAttribute('aria-selected', b.dataset.page === p); for (const s of document.querySelectorAll('main>section')) s.hidden = s.id !== 'p-' + p; document.querySelector('main').scrollTop = 0; if (p === 'ayar' && stage === 'on' && kind !== 'wifi') readSoon(0); }
@@ -249,24 +272,73 @@
   const cell = (l, cmd) => { const b = document.createElement('button'); b.className = 'word'; b.dataset.cmd = cmd; if (/^teach/.test(cmd)) b.dataset.ble = ''; b.innerHTML = '<b></b><small></small>'; b.firstChild.textContent = l === 0 ? 'Farklı sesler' : l === 15 ? 'Hey ' + robotName() : M.WORDS[l]; b.dataset.label = l; return b; };
   for (let l = 1; l <= 12; l++) $('words').appendChild(cell(l, 'act ' + l));
   for (const l of [0, 15, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]) $('teach').appendChild(cell(l, 'teach ' + l));
+  // Explicit user-controlled virtual microphone. Never preload examples or send samples automatically.
+  const demoWordLabel=l=>l===15?'Hey '+robotName():M.WORDS[l];
+  const demoOptions=M.WORDS.map((_,l)=>{const option=document.createElement('option');option.value=String(l);option.textContent=demoWordLabel(l);$('demo-word').appendChild(option);return option;});
+  function demoCanSpeak(){const s=mirror.state;return !!(demo&&kind==='demo'&&stage==='on'&&!switching&&session.on&&s&&s.growth!==null&&s.growth!==undefined&&M.available(s,'teach 0'));}
+  function demoPromptLabel(){const s=mirror.state;if(!demoCanSpeak()||!Number.isInteger(s.label)||s.label<0||s.label>=M.WORDS.length)return -1;return s.activity===A.TEACH||s.activity===A.LESSON&&(s.detail===2||s.detail===5)?s.label:-1;}
+  function demoSay(l){if(!demoCanSpeak()||!Number.isInteger(l)||l<0||l>=M.WORDS.length)return;demo.post({op:'side',line:'say '+l});}
+  $('demo-say').onclick=()=>{const value=$('demo-word').value;if(/^(?:[0-9]|1[0-5])$/.test(value))demoSay(Number(value));};
+  $('demo-prompt').onclick=()=>demoSay(demoPromptLabel());
   // Pet::accept (firmware) en az 1100 ms aralik ister. Ilk durum paketinden
   // sonra 1200 ms bekleyerek erken tahminin sessizce reddedilmesini onle.
   let lastGameState = 0, gameShownAt = 0;
+  const currentProfile=()=>M.parseProfileWire(activeProfileWire);
+  function refreshLife(){
+    const s=stage==='on'?mirror.state:null,p=currentProfile(),i=mirror.info,v=M.lifeView(s,p);
+    $('level').textContent=v.name;$('life-home-name').textContent=v.name;
+    $('life-desc').textContent=v.description;$('life-home-desc').textContent=v.description;
+    $('life-progress').hidden=v.progress===null;$('life-progress').value=v.progress||0;
+    $('life-total-pct').textContent=v.progress===null?'':(v.progress<1&&v.progress>0?'%'+v.progress.toFixed(2):'%'+v.progress.toFixed(1))+' toplam ilerleme';
+    $('life-active').textContent=v.active||'';$('life-daily').textContent=v.daily||'';$('life-next').textContent=v.remaining||'';
+    $('life-summary').textContent=s?M.personality(p,s,i):'';$('life-legacy').hidden=!v.legacy;
+    [...$('steps').children].forEach((x,k)=>x.classList.toggle('f',k<(v.legacy?(s?s.level:0):v.stage)));
+    const baby=!!s&&!v.legacy&&v.stage===1;
+    $('life-training-note').hidden=!baby;
+    const canDemo=demoCanSpeak(),promptLabel=demoPromptLabel();
+    $('demo-word').disabled=$('demo-say').disabled=!canDemo;
+    $('demo-prompt').disabled=promptLabel<0;
+    $('demo-prompt').textContent=promptLabel<0?'Derste gösterilen sesi söyle':'“'+demoWordLabel(promptLabel)+'” sesini söyle';
+    $('demo-training-status').textContent=baby?'Sanal mikrofonla eğitim Çocuk evresinde açılır.':promptLabel>=0?'Mino’nun beklediği ses: '+demoWordLabel(promptLabel):'Hazır olduğunda seçilen sesi tek tek söyle.';
+    for(const b of document.querySelectorAll('[data-ble][data-cmd]'))b.disabled=kind==='wifi'||(s&&!M.available(s,b.dataset.cmd));
+    for(const b of document.querySelectorAll('[data-cmd^="dance"],[data-cmd="act 8"]'))b.disabled=!s||!M.available(s,b.dataset.cmd);
+    $('life-curiosity-card').hidden=v.stage<5;
+    $('life-memory-card').hidden=v.stage<7;
+    $('life-memory').textContent=p?(M.memorySummary(p).join('\n')||'Henüz kaydedilmiş hatıra yok.'):kind==='wifi'?'Hatıra ayrıntılarını okumak için Bluetooth ile bağlan.':'Profil okunuyor…';
+    $('life-story-next').disabled=!p;
+    const hasAi=!!s&&!v.legacy&&v.stage>=6;
+    $('ai-go').disabled=!hasAi||kind==='wifi'||!settings||!settings.online;
+    $('ai-stage-note').textContent=!hasAi?'Usta evresinde açılır.':kind==='wifi'?'Bağlı hizmet için Bluetooth ile bağlan.':!settings||!settings.online?'Önce Robot ayarlarında çevrimiçi izin ver ve kaydet.':'Açık izinle, seçtiğin HTTPS hizmetinden yanıt alır. Mino bağımsız web taraması yapmaz.';
+  }
+  $('life-question-next').onclick=()=>{if(stage==='on'&&mirror.state&&mirror.state.growth!==null&&mirror.state.level>=5)$('life-question').textContent=M.curiosity(currentProfile(),mirror.info,curiosityTurn++);};
+  $('life-story-next').onclick=()=>{
+    const p=currentProfile();if(stage!=='on'||!p||!mirror.state||mirror.state.growth===null||mirror.state.level<7)return;
+    $('life-story').textContent=M.memoryStory(p,storyTurn++);
+    $('life-speech-status').textContent='';if(native){$('life-story-speak').hidden=false;$('life-story-stop').hidden=false;return;}
+    try{$('life-story-speak').hidden=!(window.speechSynthesis&&window.SpeechSynthesisUtterance&&speechSynthesis.getVoices().some(x=>x.localService&&/^tr(?:-|$)/i.test(x.lang)));$('life-story-stop').hidden=$('life-story-speak').hidden;}catch(_){$('life-story-speak').hidden=true;$('life-story-stop').hidden=true;}
+  };
+  $('life-story-speak').onclick=()=>{
+    if(stage!=='on'||!mirror.state||mirror.state.growth===null||mirror.state.level<7||!$('life-story').textContent)return;
+    if(native){native.post({op:'readStory',text:$('life-story').textContent});return;}
+    try{const voice=speechSynthesis.getVoices().find(x=>x.localService&&/^tr(?:-|$)/i.test(x.lang));if(!voice)return;const utter=new SpeechSynthesisUtterance($('life-story').textContent);utter.voice=voice;utter.lang=voice.lang;speechSynthesis.cancel();speechSynthesis.speak(utter);}catch(_){}
+  };
+  $('life-story-stop').onclick=()=>{if(native)native.post({op:'stopStory'});else try{speechSynthesis.cancel();}catch(_){}$('life-speech-status').textContent='Okuma durduruldu.';};
   function refresh() {
     const s = mirror.state, i = mirror.info; $('caption').textContent = stage === 'on' ? M.caption(mirror, robotName()) : stage === 'wait' ? '' : 'Mino beklemede uyuyor'; $('stage').classList.toggle('night', stage !== 'on' || mirror.has(F.SLEEP) || mirror.has(F.OFF));
     for (const k of ['food', 'bond', 'energy']) { $('m-' + k).style.width = (s ? s[k] : 0) + '%'; $('v-' + k).textContent = s ? s[k] : '–'; }
     const down = s && (s.flags & (F.SLEEP | F.OFF)); $('bed').textContent = down ? 'Uyandır' : 'Uyut'; $('bed').dataset.cmd = down ? 'wake' : 'sleep';
     const gameState = stage === 'on' && s ? s.game : 0;
     if (gameState !== lastGameState) { lastGameState = gameState; gameShownAt = now(); }
-    const canGuess = gameState === 3 && now() - gameShownAt >= 1200;
-    document.querySelector('[data-cmd="game"]').disabled = stage !== 'on' || gameState === 3;
+    const canGuess = gameState === 3 && now() - gameShownAt >= 1200&&M.available(s,'g1');
+    document.querySelector('[data-cmd="game"]').disabled = stage !== 'on' || gameState === 3 || !M.available(s,'game');
     document.querySelectorAll('[data-cmd="g1"],[data-cmd="g2"],[data-cmd="g3"]').forEach(b => { b.disabled = !canGuess; });
     if (s && stage === 'on') $('game').textContent = (gameState === 3 ? (canGuess ? 'Bir sayı tuttum: 1, 2 ya da 3?' : 'Mino sayı tutuyor…') : gameState === 1 ? 'Bildin!' : gameState === 2 ? 'Bu kez olmadı.' : 'Mino 1 ile 3 arasında bir sayı tutar.') + ' Kazandığın: ' + s.wins;
     else $('game').textContent = 'Mino 1 ile 3 arasında bir sayı tutar.';
     if (i) {
       for (const b of document.querySelectorAll('.word')) { const n = i.counts[+b.dataset.label], known = n >= M.MIN_KNOWN; b.classList.toggle('known', known); b.lastChild.innerHTML = '<span class="dots">' + [0, 1, 2].map(k => '<i class="' + (k < n ? 'f' : '') + '"></i>').join('') + '</span>' + (known ? n + ' örnek' : n ? (M.MIN_KNOWN - n) + ' tane daha' : 'öğretilmedi'); }
-      const known = i.counts.slice(1).filter(n => n >= M.MIN_KNOWN).length; $('level').textContent = M.LEVELS[Math.max(0, i.level - 1)]; [...$('steps').children].forEach((x, k) => x.classList.toggle('f', k < i.level)); $('progress').textContent = known + ' kelime biliyor · ' + i.lessons + ' ders' + (i.accuracy ? ' · sınav başarısı %' + i.accuracy : '') + ' · en sevdiği dans ' + (M.DANCES[i.favourite] || '');
+      const known = i.counts.slice(1).filter(n => n >= M.MIN_KNOWN).length; $('progress').textContent = known + ' kelime biliyor · ' + i.lessons + ' ders' + (i.accuracy ? ' · sınav başarısı %' + i.accuracy : '') + ' · en sevdiği dans ' + (M.DANCES[i.favourite] || '');
     }
+    refreshLife(); dayTick();
     const t = now(); for (const b of bubbles) { const d = talk.querySelector('.' + b.who); if (d) d.classList.toggle('old', t - b.at > 7000); }
   }
 
@@ -277,6 +349,7 @@
     settings = s; $('name').textContent = s.name; $('s-name').value = s.name; $('s-volume').value = s.volume; $('s-bond').value = s.bond; $('s-playful').checked = s.playful; $('s-online').checked = s.online; ranges();
     $('s-note').textContent = 'Wi-Fi: ' + ({ off: 'kapalı', AP: 'kendi ağı açık', STA: 'eve bağlı', connecting: 'bağlanıyor' }[s.mode] || s.mode) + (s.ip !== '-' ? ' · ' + s.ip : ''); if (M.localAddress(s.ip)) $('ip').value = s.ip;
     for (const b of document.querySelectorAll('.word[data-label="15"] b')) b.textContent = 'Hey ' + s.name;
+    demoOptions[15].textContent=demoWordLabel(15);
   }
   const ranges = () => { $('o-volume').textContent = $('s-volume').value; $('o-bond').textContent = $('s-bond').value; }; $('s-volume').oninput = $('s-bond').oninput = ranges;
   const bleOnly = f => () => { if (kind === 'wifi' && stage === 'on') { toast('Bu ayar için Bluetooth ile bağlan'); return; } f(); };
@@ -292,10 +365,14 @@
     try { const c = JSON.parse(r.body).current, t = Math.round(c.temperature_2m * 10), k = c.weather_code | 0; if (!isFinite(t)) throw 0; $('wx').textContent = (t / 10).toFixed(1).replace('.', ',') + ' °C'; send('wx ' + t + ' ' + k); } catch (e) { $('wx').textContent = 'Hava verisi alınamadı' + (r.err ? ': ' + r.err : '.'); }
   });
   $('ai-go').onclick = bleOnly(async () => {
-    const url = $('ai-url').value.trim(), q = $('ai-ask').value.trim(); if (!online()) return; if (!url || !q) { $('ai-out').textContent = 'Sunucu adresini ve sorunu yaz.'; return; }
-    const my=epoch; prefs.url = url; save(); $('ai-out').textContent = 'Soruluyor…'; const r = await http({ url: url, method: 'POST', type: 'application/json', body: JSON.stringify({ message: q }), bearer: $('ai-key').value, timeout: 20000 });
-    if(my!==epoch||!wanted){$('ai-out').textContent='Bağlantı değişti; istek iptal edildi.';return;}
-    try { const a = JSON.parse(r.body); $('ai-out').textContent = String(a.reply || 'Yanıt yok').slice(0, 1200); if (/^(happy|sad|surprise|heart|wink|dance|sleep|wake)$/.test(a.action)) send('ai ' + a.action); } catch (e) { $('ai-out').textContent = 'Yanıt alınamadı' + (r.err ? ': ' + r.err : '.'); }
+    const url = $('ai-url').value.trim(), q = $('ai-ask').value.trim(), s=mirror.state;
+    if(!s||s.growth===null||s.growth===undefined||s.level<6){toast('Yapay zekâ Usta evresinde açılır');return;}
+    if (!online()) return; if (!/^https:\/\/[^\s/]+(?:\/[^\s]*)?$/i.test(url) || !q || q.length>500) { $('ai-out').textContent = 'HTTPS sunucu adresini ve en çok 500 karakterlik sorunu yaz.'; return; }
+    const my=epoch; prefs.url = url; save(); $('ai-out').textContent = 'Seçtiğin hizmete soruluyor…';
+    // No history, private memories, identifiers, microphone data, or settings are sent here.
+    const r = await http({ url, method: 'POST', type: 'application/json', body: JSON.stringify({ message: q, life_stage:s.level }), bearer: $('ai-key').value, timeout: 20000 });
+    if(my!==epoch||!wanted||!settings||!settings.online||!mirror.state||mirror.state.level<6){$('ai-out').textContent='Bağlantı veya izin değişti; yanıt iptal edildi.';return;}
+    try { if(r.code!==200)throw Error('Sunucu');const a = JSON.parse(r.body); if(!a||typeof a.reply!=='string'||!a.reply.trim())throw Error('Yanıt'); $('ai-out').textContent = a.reply.slice(0,1200); if (typeof a.action==='string'&&/^(happy|sad|surprise|heart|wink|dance|sleep|wake)$/.test(a.action)) send('ai ' + a.action); } catch (e) { $('ai-out').textContent = 'Yanıt alınamadı' + (r.err ? ': ' + r.err : '.'); }
   });
 
 
@@ -384,7 +461,7 @@
   $('keep').checked = $('keep2').checked = prefs.keep; $('ip').value = prefs.ip; $('lat').value = prefs.lat; $('lon').value = prefs.lon; $('ai-url').value = prefs.url; if (prefs.keep && prefs.pin) $('pin').value = $('pin2').value = prefs.pin; ranges();
   $('about').textContent = 'Mino Apk Android ' + VERSION + ' · Sanal Mino çevrimdışı devam eder; gerçek robot bağlanınca aktarım yönünü seçersin.';
   setStage('off'); refresh();
-  window.MinoTest = { session, mirror, connect, send, get stage() { return stage; }, get kind() { return kind; } };
+  window.MinoTest = { session, mirror, connect, send, get stage() { return stage; }, get kind() { return kind; }, get life() { return M.lifeView(stage==='on'?mirror.state:null,currentProfile()); }, get profile(){return currentProfile();} };
   if (native) native.post({ op: 'hello' });
   connect('demo');
   installedCelebration();checkUpdate(false);

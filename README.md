@@ -1,6 +1,8 @@
-# Sevimli Robot Mino v0.9.1 (test yaması)
+# Sevimli Robot Mino v0.9.3 (yaşam döngüsü test sürümü)
 
-**v0.9.2 kaynak test yaması:** Android aksesuar kütüphanesi, GitHub sürüm kontrolü, onaylı APK indirme/kurulumu ve Mino sevinç animasyonu. Android SDK derlemesi ve fiziksel cihaz kabul testi gereklidir; robot firmware’i v0.9.1 düzeyinde değişmeden kalır. [Android açıklaması](android/README.md).
+**v0.9.3:** Sekiz yaşam evresi, 2.160 etkin saat ve günde en çok 6 saat gelişim, deneyime göre kişilik ve anılar. Android ve robot firmware birlikte güncellenir. [Yaşam döngüsü ve özellikler](belgeler/YASAM_V093.md).
+
+**v0.9.2 Android test yaması:** Android aksesuar kütüphanesi, GitHub sürüm kontrolü, onaylı APK indirme/kurulumu ve Mino sevinç animasyonu. APK derlendi; fiziksel cihaz kabul testi bekleniyor. v0.9.2 döneminde robot firmware’i v0.9.1 düzeyinde değişmeden kalmıştı. [Android açıklaması](android/README.md).
 
 **v0.9.1 test yaması:** doğrulanmış profil verisi, ESP32 çift yuvalı CRC32 kayıt günlüğü, Bluetooth zaman aşımı ve eski yanıt koruması, kısıtlı ağ erişimi. Sanal yaşam ve iki yönlü eşitleme v0.9 özelliklerini korur. Yeni kalıcılık korumaları için APK ve robot firmware birlikte güncellenmelidir. Fiziksel telefon/robot testi bekleniyor. Orijinal mekanik tasarım korunmuştur.
 

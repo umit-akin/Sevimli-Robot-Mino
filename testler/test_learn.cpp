@@ -26,7 +26,7 @@ static void lessons(){
   }
   CHECK(!d.active()&&p[KWS::UNKNOWN].count==5&&taught.size()==4&&known(p)==3);
   CHECK(p[KWS::HELLO].count>=3&&p[KWS::STOP].count>=3);                                      // en gerekli kelimeler ilk derste
-  CHECK(quiz==L::QUIZ_MAX&&d.right==quiz&&d.score()==100&&b.accuracy()==100&&levelOf(p,b)==2);
+  CHECK(quiz==L::QUIZ_MAX&&d.right==quiz&&d.score()==100&&b.accuracy()==100&&levelOf(p,b)==1);
   CHECK(saves==4);                                                                           // kelime basina tek flas yazimi (14 ornek)
   d.start(now,6,p,b);CHECK(L::needOf(KWS::HELLO,p,b)<L::needOf(KWS::HEART,p,b));             // sonraki ders yeni kelimelere gecer
   now+=2000;d.tick(now,save);CHECK(d.phase==L::SAY&&!taught.count(d.label()));
@@ -80,7 +80,7 @@ static void taste(){
   Brain bad;bad.like[2]=0;CHECK(!bad.valid());bad=Brain();bad.ok[1]=5;CHECK(!bad.valid());bad=Brain();bad.level=9;CHECK(!bad.valid());
   for(int i=0;i<200;i++)b.quiz(1,i%4!=0);
   CHECK(b.all[1]<=30&&b.ok[1]<=b.all[1]&&b.accuracy()>60&&b.accuracy()<90&&b.valid());
-  memset(p,0,sizeof(p));Brain c;CHECK(levelOf(p,c)==1);for(int i=1;i<=7;i++)p[i].count=3;CHECK(levelOf(p,c)==3);for(int i=1;i<=12;i++)p[i].count=3;CHECK(levelOf(p,c)==3);for(int i=0;i<10;i++)c.quiz(2,true);CHECK(levelOf(p,c)==4);
+  memset(p,0,sizeof(p));Brain c;CHECK(levelOf(p,c)==1);for(int i=1;i<=7;i++)p[i].count=3;CHECK(levelOf(p,c)==1);for(int i=1;i<=12;i++)p[i].count=3;CHECK(levelOf(p,c)==1);for(int i=0;i<10;i++)c.quiz(2,true);CHECK(levelOf(p,c)==1);
   std::printf("GECTI dans zevki ve seviye: sevilen dans %d/8000 secildi, en az sevilen %d/8000\n",n[3],*std::min_element(n,n+Dance::COUNT));
 }
 static void menu(){

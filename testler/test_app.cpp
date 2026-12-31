@@ -26,6 +26,9 @@ int main(int n,char** a){
   // v0.6'dan kalan kayit: yeni yazilim onu silmemeli
   Profile oldProfile;oldProfile.bond=60;strcpy(oldProfile.name,"Eski");board.flash["mino1/profile"]=std::string(reinterpret_cast<char*>(&oldProfile),sizeof(oldProfile));
   setup();CHECK(said("MINO v0.9")&&profile.bond==60&&!strcmp(profile.name,"Eski")&&brain.valid()&&scene.id==Scene::HELLO);
+  CHECK(brain.level==1&&brain.activeSeconds==0);
+  // Explicit mature-stage fixture: retain older functional regression coverage.
+  brain.activeSeconds=Learn::STAGE_SECONDS[4];brain.level=5;brainDirty=true;saveProfile();
 
   // Acilis: once kapali goz, sonra goz kirpma ve "Merhaba"
   const uint32_t t0=board.now;CHECK(until([]{return board.frames>=2;},500)&&eye(20,60)<200&&eye(70,110)<200);
@@ -39,7 +42,7 @@ int main(int n,char** a){
     CHECK(until([]{return lesson.listening()||!lesson.active();},6000));if(!lesson.active())break;
     const int l=lesson.label();speak(l==KWS::UNKNOWN?(other+=260):hz(l));say++;
   }
-  run(600);CHECK(said("Ders bitti: 6/6")&&Learn::known(proto)==3&&brain.level==2&&proto[0].count==5&&brain.lessons==1);
+  run(600);CHECK(said("Ders bitti: 6/6")&&Learn::known(proto)==3&&brain.level==5&&proto[0].count==5&&brain.lessons==1);
   CHECK(board.flash.count("mino1/p00")&&board.flash.count("mino1/p01")&&(board.flash.count("mino1/stateA")||board.flash.count("mino1/stateB")));
   CHECK(!lesson.active());{const int p=board.pulses;run(4500);CHECK(board.pulses==p);}   // dersten sonra bas kipirdamaz, dinler
   // Ogretilen kelime taninir
@@ -71,7 +74,7 @@ int main(int n,char** a){
   type("off");CHECK(scene.id==Scene::BYE);run(1500);tap(1);CHECK(scene.id==Scene::NONE&&!off&&mood==LAUGH);run(3000);
   type("off");CHECK(until([]{return off;},7000));run(500);tap(1);CHECK(!off&&scene.id==Scene::HELLO);run(6000);
   // Yeniden baslatinca ogrenilenler durur
-  {const uint8_t like=brain.like[4],k=proto[KWS::HELLO].count;saveProfile();brain=Learn::Brain();memset(proto,0,sizeof(proto));loadData();CHECK(brain.like[4]==like&&brain.level==2&&proto[KWS::HELLO].count==k);}
+  {const uint8_t like=brain.like[4],k=proto[KWS::HELLO].count;saveProfile();brain=Learn::Brain();memset(proto,0,sizeof(proto));loadData();CHECK(brain.like[4]==like&&brain.level==5&&proto[KWS::HELLO].count==k);}
   // Ogretme sirasinda kapanis yarim kelimeyi saklar
   type("lesson kalp");CHECK(until([]{return lesson.listening();},4000));speak(hz(KWS::HEART));CHECK(proto[KWS::HEART].count==1);board.flash.erase("mino1/p09");type("off");CHECK(board.flash.count("mino1/p09"));CHECK(until([]{return off;},7000));type("on");run(6000);
 

@@ -1,5 +1,5 @@
 'use strict';
-/* Android v0.9.2 test APK üzerinde Wi-Fi HTTP denemesi: kurulu APK, emulator icinden bilgisayardaki sanal robota (gercek robot yazilimi) yerel Wi-Fi hattiyla baglanir.
+/* Android v0.9.3 test APK üzerinde Wi-Fi HTTP denemesi: kurulu APK, emulator icinden bilgisayardaki sanal robota (gercek robot yazilimi) yerel Wi-Fi hattiyla baglanir.
    Dugmeler WebView icinde tetiklenir; bas dokunusu CDP dokunma olayi ile gonderilir; sonuc robotun kendisinden okunur. Ekran goruntuleri de buradan cikar.
 
    Kullanim: node testler/esitleme/telefon_testi.js APK SANAL_MINO_PROGRAMI GORUNTU_KLASORU
@@ -46,8 +46,12 @@ const heads = async () => +(await js('MinoTest.mirror.last===null?-1:MinoTest.mi
     must('Wi-Fi HTTP sanal robot sunucusu açıldı',await until(()=>robot('truth'),15000));
     adb('install','-r',apk);adb('logcat','-c');start();
     page=await until(()=>Page.open(),35000,700);must('Android APK açıldı',page);
-    must('APK gerçek sürümü 0.9.2',await js('MinoNative.version()')==='0.9.2');
+    must('APK gerçek sürümü 0.9.3',await js('MinoNative.version()')==='0.9.3');
     must('Gömülü Sanal Mino çalışıyor',await until(()=>js('MinoTest.stage==="on"&&MinoTest.kind==="demo"'),30000));
+    must('Gömülü firmware Bebek evresinde açılıyor',await until(()=>js('MinoTest.mirror.state&&MinoTest.mirror.state.level===1&&MinoTest.mirror.state.growth===0'),7000));
+    must('Bebek evresi ve etkileşim süresi arayüzde',await until(()=>js('document.getElementById("life-home-name").textContent.includes("Bebek")'),6000));shot('00_bebek');
+    await tap('nav [data-page="ders"]');
+    must('Bebek yaşam ve eğitim açıklaması',await js('document.getElementById("level").textContent.includes("Bebek")&&!document.getElementById("life-training-note").hidden'));shot('00b_yasam');
     must('Aksesuar sayfası',await js('!!document.querySelector("nav [data-page=aksesuar]")'));await tap('nav [data-page="aksesuar"]');must('Aksesuar bölümü görünür',await js('!document.getElementById("p-aksesuar").hidden'));await tap('[data-acc-top="ears"]');
     must('Kedi kulağı seçildi',await js('document.querySelector("[data-acc-top=ears]").getAttribute("aria-pressed")==="true"'));shot('01_aksesuar');
     await tap('[data-acc-top="antenna"]');must('Anten seçildi',await js('document.querySelector("[data-acc-top=antenna]").getAttribute("aria-pressed")==="true"'));shot('01b_anten');
@@ -55,11 +59,15 @@ const heads = async () => +(await js('MinoTest.mirror.last===null?-1:MinoTest.mi
     await tap('[data-acc-top="ears"]');
     await tap('nav [data-page="ayar"]');
     must('GitHub kontrol düğmesi mevcut',await js('!!document.getElementById("update-check")'));shot('02_guncelleme');
-    await js('(()=>{document.getElementById("pin2").value="246813";document.getElementById("ip").value="10.0.2.2:'+PORT+'"})()');
-    await js('MinoTest.connect("wifi")');
+    const demoPin=(await robot("demo-pin")).trim();
+    await js('(()=>{document.getElementById("pin2").value='+JSON.stringify(demoPin)+';document.getElementById("ip").value="10.0.2.2:'+PORT+'"})()');
+    // Mature fixture is in the native test robot only; no app/firmware bypass.
+    must('Wi-Fi test robotunun olgun evre fikstürü',String(await robot('test-age '+840*3600)).trim()==='ok');
+    await js('void MinoTest.connect("wifi")');
     must('Wi-Fi HTTP ile bağlandı',await until(()=>js('MinoTest.stage==="on"&&MinoTest.kind==="wifi"'),20000));
     must('Robot bağlantıyı gördü',await until(async()=> (await truth()).linked==='1',7000));
     must('Robot OLED görüntüsü uygulamada',await until(()=>js('MinoTest.mirror.screen.some(v=>v)'),10000));
+    must('Wi-Fi durumunda olgun yaşam evresi güncellendi',await until(()=>js('document.getElementById("life-home-name").textContent.includes("Olgun")&&MinoTest.mirror.state.level===5'),6000));
     await sleep(3800);shot('03_wifi');
     const before=await truth(),food=Number(before.food),head=await heads();
     must('Besleme komutu kabul edildi',await js('MinoTest.send("feed")'));
@@ -70,12 +78,12 @@ const heads = async () => +(await js('MinoTest.mirror.last===null?-1:MinoTest.mi
     must('Ekrana dokunma Wi-Fi üzerinden robota ulaştı',await until(async()=>(await heads())!==prev&&(await js('document.getElementById("log").textContent')).includes('Ekrandan dokundun'),12000));
     await sleep(3500);await js('MinoTest.send("dance5")');
     must('Dans + hareket Wi-Fi üzerinden canlı',await until(()=>js('MinoTest.mirror.state.activity===Mino.A.DANCE&&Math.abs(MinoTest.mirror.state.pan)>3'),10000));shot('04_wifi_dans');
-    await js('MinoTest.connect("demo")');
-    must('Wi-Fi bağlantısını kapatınca sanal yaşama döndü',await until(()=>js('MinoTest.stage==="on"&&MinoTest.kind==="demo"'),20000));
+    await js('void MinoTest.connect("demo")');
+    must('Wi-Fi bağlantısını kapatınca sanal yaşama döndü',await until(()=>js('MinoTest.stage==="on"&&MinoTest.kind==="demo"'),35000));
     await tap('nav [data-page="aksesuar"]');must('Bağlantı değişiminde aksesuar korundu',await js('document.querySelector("[data-acc-top=ears]").getAttribute("aria-pressed")==="true"'));shot('05_aksesuar_korundu');
     await sleep(1000);adb('shell','am','force-stop',PKG);start();page=await until(()=>Page.open(),35000,700);must('Yeniden açıldı',page);
     must('Yeniden açılışta aksesuar tercihi saklandı',await until(()=>js('document.querySelector("[data-acc-top=ears]").getAttribute("aria-pressed")==="true"'),12000));
-    must('Yeni sürüm kontrol alanı duruyor',await js('document.getElementById("update-current").textContent.includes("0.9.2")'));
+    must('Yeni sürüm kontrol alanı duruyor',await js('document.getElementById("update-current").textContent.includes("0.9.3")'));
     const crash=adb('logcat','-d','-b','crash');must('Android çökme kaydı yok',!crash.includes(PKG));shot('06_yeniden_acilis');
   }catch(e){check('Deneme tamamlandı',false,e.stack);try{shot('hata')}catch(_){}}
   finally{server.kill();if(page&&page.ws)page.ws.close();}

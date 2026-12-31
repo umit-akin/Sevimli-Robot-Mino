@@ -22,14 +22,28 @@ inline bool validBrain(const Learn::Brain& b){
   for(int i=0;i<KWS::CLASSES;i++)if(b.all[i]>31)return false;
   return true;
 }
+inline void legacyMemories(const Profile& f,const PetState& p,Learn::Brain& b){
+  if(f.touches||p.pets)b.memoryFlags|=Learn::M_TOUCH;
+  if(p.feeds)b.memoryFlags|=Learn::M_FEED;
+  if(p.rounds)b.memoryFlags|=Learn::M_GAME;
+  for(auto v:b.like)if(v!=50)b.memoryFlags|=Learn::M_DANCE;
+  if(b.lessons)b.memoryFlags|=Learn::M_LESSON;
+  if(b.confirmed)b.memoryFlags|=Learn::M_QUESTION;
+  if(f.bond>b.peakBond)b.peakBond=f.bond;
+}
+struct LegacyRecord{
+  uint32_t magic=0x4d4e3931u,generation=0;
+  Profile profile;PetState pet;Learn::LegacyBrain brain;
+  uint32_t checksum=0;
+};
 struct Record{
   uint32_t magic=0x4d4e3931u,generation=0;
   Profile profile;PetState pet;Learn::Brain brain;
   uint32_t checksum=0;
 };
-inline uint32_t crc(const Record& r){
+template<class R> inline uint32_t crc(const R& r){
   uint32_t c=0xffffffffu;const auto* p=reinterpret_cast<const uint8_t*>(&r);
-  for(size_t i=0;i<offsetof(Record,checksum);i++){c^=p[i];for(int j=0;j<8;j++)c=(c>>1)^((c&1)?0xedb88320u:0u);}
+  for(size_t i=0;i<offsetof(R,checksum);i++){c^=p[i];for(int j=0;j<8;j++)c=(c>>1)^((c&1)?0xedb88320u:0u);}
   return c^0xffffffffu;
 }
 inline bool valid(const Record& r){
@@ -40,7 +54,13 @@ class Journal{
   int slot=-1;uint32_t generation=0;
   static const char* key(int i){return i?"stateB":"stateA";}
   static bool read(Preferences& p,int i,Record& out){
-    return p.getBytesLength(key(i))==sizeof(out)&&p.getBytes(key(i),&out,sizeof(out))==sizeof(out)&&valid(out);
+    const size_t length=p.getBytesLength(key(i));
+    if(length==sizeof(out))return p.getBytes(key(i),&out,sizeof(out))==sizeof(out)&&valid(out);
+    LegacyRecord old{};
+    if(length!=sizeof(old)||p.getBytes(key(i),&old,sizeof(old))!=sizeof(old)||old.magic!=0x4d4e3931u||
+       old.checksum!=crc(old)||!validProfile(old.profile)||!validPet(old.pet)||!old.brain.valid())return false;
+    out.generation=old.generation;out.profile=old.profile;out.pet=old.pet;out.brain.migrate(old.brain);
+    legacyMemories(out.profile,out.pet,out.brain);out.checksum=crc(out);return true;
   }
 public:
   void reset(){slot=-1;generation=0;}

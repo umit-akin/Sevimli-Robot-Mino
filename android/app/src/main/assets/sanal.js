@@ -2,7 +2,6 @@
    MainActivity.java ile ayni mesajlari konusur; uygulamanin geri kalani farki bilmez. Donanim yoktur: ses ve motor calismaz. */
 (function (root) {
   'use strict';
-  const PIN = '246813';
   class SanalPort {
     /* exec(satir) -> metin (veya Promise). WebAssembly yoksa gelistirme sunucusunun /komut adresi kullanilir. */
     constructor(exec, deliver) { this.exec = exec; this.deliver = deliver; this.queue = Promise.resolve(); this.linked = false; this.ready = false; this.timer = 0; this.store = {}; this.restore = ""; this.restoreModels = ""; this.generation = 0; this.leaving = Promise.resolve(); this.booting = null; }
@@ -10,8 +9,8 @@
     boot() {
       if (this.ready) return Promise.resolve();
       if (!this.booting) this.booting = (async () => {
-        await this.ask('seed ' + (Date.now() >>> 0)); const restored = this.restoreModels && /^ok/.test(await this.ask('models-set ' + this.restoreModels));
-        if (!restored) for (let i = 0; i < 16; i++) if (i !== 13 && i !== 14) await this.ask('know ' + i);
+        await this.ask('seed ' + (Date.now() >>> 0)); this.demoPin=(await this.ask('demo-pin')).trim(); if(!/^\d{6}$/.test(this.demoPin))throw Error('Simulator authentication'); if(this.restoreModels)await this.ask('models-set '+this.restoreModels);
+        // Newborn starts with the firmware's default unknown word models, never pre-trained vocabulary.
         this.restoreModels = ''; await this.ask('serial mode play'); this.ready = true;
       })().finally(() => { this.booting = null; });
       return this.booting;
@@ -34,12 +33,12 @@
           await this.boot(); if(gen!==this.generation)return;
           if(this.restore) await this.ask('profile-set ' + this.restore);
           if(gen!==this.generation)return;
-          this.restore=''; await this.ask('conn 128'); if(gen!==this.generation)return;
+          this.restore=''; await this.ask('conn 160'); if(gen!==this.generation)return;
           this.linked=true; this.at=performance.now(); if(!this.timer)this.timer=setInterval(()=>this.beat(),40);
-          event({t:'ble',s:'ready',mtu:128});
+          event({t:'ble',s:'ready',mtu:160});
         })().catch(()=>event({t:'ble',s:'error',msg:'Sanal Mino açılamadı'}));
       }
-      else if (op === 'write') this.ask('write ' + PIN + '|' + m.text.replace(/%/g, '%25').replace(/\n/g, '%0A').replace(/\+/g, '%2B')).then(r => event({ t: 'ack', id: m.id, ok: /ok/.test(r) })).catch(()=>event({t:'ack',id:m.id,ok:false}));
+      else if (op === 'write') this.ask('write ' + this.demoPin + '|' + m.text.replace(/%/g, '%25').replace(/\n/g, '%0A').replace(/\+/g, '%2B')).then(r => event({ t: 'ack', id: m.id, ok: /ok/.test(r) })).catch(()=>event({t:'ack',id:m.id,ok:false}));
       else if (op === 'profile') this.snapshot().then(text => event({ t: 'profile', id:m.id, ok: !!text, text })).catch(()=>event({t:'profile',id:m.id,ok:false}));
       else if (op === 'read') this.ask('read cfg').then(r => event({ t: 'read', ok: /^R /.test(r), text: r.replace(/^R /, '').split('\n')[0] })).catch(()=>event({t:'read',ok:false}));
       else if (op === 'close') this.leave();
@@ -50,7 +49,7 @@
     async models() { return (await this.ask('models')).trim(); }
     leave() {
       const was = this.linked; ++this.generation; this.linked = false; clearInterval(this.timer); this.timer = 0;
-      this.leaving = this.leaving.then(async()=>{ if(was){await this.ask('write '+PIN+'|unlink'); await this.ask('run 150');} await this.ask('drop'); }).catch(()=>{});
+      this.leaving = this.leaving.then(async()=>{ if(was){await this.ask('write '+this.demoPin+'|unlink'); await this.ask('run 150');} await this.ask('drop'); }).catch(()=>{});
       return this.leaving;
     }
     load() { return '{}'; }

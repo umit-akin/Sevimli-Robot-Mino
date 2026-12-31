@@ -9,8 +9,8 @@ int main(){
   Profile want=profile;PetState state=pet.s;Learn::Brain learned=brain;
   strcpy(state.robotName,"MİNO");state.food=93;state.energy=69;state.wins=7;state.rounds=11;state.feeds=123456;state.pets=98765;state.online=1;
   want.bond=85;want.volume=42;want.playful=0;want.interactions=4294967290u;want.touches=45678;
-  learned.lessons=400;learned.confirmed=390;learned.askOn=0;for(int i=0;i<16;i++){learned.ok[i]=i;learned.all[i]=i+15;}for(int i=0;i<8;i++)learned.like[i]=10+i*11;
-  char wire[105],actual[105];assert(SyncProfile::encode(want,state,learned,wire)&&strlen(wire)==104);
+  learned.activeSeconds=Learn::STAGE_SECONDS[5];learned.level=Learn::stageOf(learned.activeSeconds);learned.dayOrdinal=20821;learned.dailySeconds=1200;learned.memoryFlags=63;learned.peakBond=85;learned.lessons=400;learned.confirmed=390;learned.askOn=0;for(int i=0;i<16;i++){learned.ok[i]=i;learned.all[i]=i+15;}for(int i=0;i<8;i++)learned.like[i]=10+i*11;
+  char wire[SyncProfile::TEXT+1],actual[SyncProfile::TEXT+1];assert(SyncProfile::encode(want,state,learned,wire)&&strlen(wire)==SyncProfile::TEXT);
   Profile f;PetState p;Learn::Brain b;assert(SyncProfile::decode(wire,f,p,b)&&SyncProfile::encode(f,p,b,actual)&&!strcmp(wire,actual));
   assert(f.interactions==want.interactions&&p.feeds==state.feeds&&b.all[15]==30&&b.ok[15]==15);
   // Nonportable state stays on the robot; commands from HTTP must never sync it.
@@ -34,5 +34,5 @@ int main(){
   phoneCommand("syncdone",true);assert(!syncUntil&&syncWakeUntil&&!sleeping);
   phoneCommand("syncshow",true);phoneCommand("syncabort",true);assert(!syncUntil);
   phoneCommand("syncshow",true);run(12300);assert(!syncUntil);
-  printf("GECTI profil: 104 karakter, tam alanlar, NVS geri yukleme, izin, gecersiz veriyi reddetme, OLED animasyon ve uyanis\n");
+  printf("GECTI profil: 120 karakter, tam alanlar, NVS geri yukleme, izin, gecersiz veriyi reddetme, OLED animasyon ve uyanis\n");
 }

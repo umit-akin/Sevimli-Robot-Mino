@@ -6,9 +6,9 @@
   /cmd ve /live   robottaki ile ayni yazilimin yaniti: telefondaki uygulama "Yerel Wi-Fi" ile bu bilgisayara baglanabilir
   /app/?sanal     uygulamanin ekrani, tarayicida (Bluetooth taklidiyle)
   /komut          sanal robotun yaninda yapilanlar: press 110, say 1, truth ...
-Yalniz kendi aginda ve deneme icin kullan; PIN sabittir (246813). Ag disina acma.
+Yalniz kendi aginda ve deneme icin kullan; Deneme PIN’i her sunucu oturumunda üretilir ve terminalde gösterilir. Ag disina acma.
 """
-import argparse, http.server, pathlib, subprocess, threading, time, urllib.parse
+import argparse, secrets, http.server, pathlib, subprocess, threading, time, urllib.parse
 ASSETS = pathlib.Path(__file__).resolve().parents[1] / "android/app/src/main/assets"
 TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8"}
 
@@ -17,6 +17,9 @@ class Robot:
         self.p = subprocess.Popen([exe], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, encoding="utf-8")
         self.lock, self.replies, self.radio, self.next = threading.Lock(), {}, [], 1
         self.app_drives = 0.0
+        self.ask(f"seed {secrets.randbits(32)}")
+        self.demo_pin = self.ask("demo-pin")[0]
+        print(f"Yalnızca bu sanal test oturumunun PIN’i: {self.demo_pin}", flush=True)
         for w in range(16):
             if w not in (13, 14): self.ask(f"know {w}")
         self.ask("wifi"); self.at = time.monotonic(); threading.Thread(target=self.clock, daemon=True).start()

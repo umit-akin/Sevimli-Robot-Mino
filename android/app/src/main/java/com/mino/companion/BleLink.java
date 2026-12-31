@@ -83,7 +83,7 @@ final class BleLink {
         if (b == BluetoothDevice.BOND_BONDING) { out.state("pair", ""); return; }
         discovering = true; out.state("prepare", "");
         gatt.requestConnectionPriority(BluetoothGatt.CONNECTION_PRIORITY_HIGH);
-        if (!gatt.requestMtu(128)) discover(); else later(1500, this::discover);   // yanit gelmezse de devam et
+        if (!gatt.requestMtu(160)) discover(); else later(1500, this::discover);   // yanit gelmezse de devam et
     }
     private boolean searched;
     private void discover() { if (gatt == null || searched) return; searched = true; if (!gatt.discoverServices()) fail("Servisler okunamadı"); }
@@ -147,7 +147,7 @@ final class BleLink {
     }
     void write(int id, String text) {
         byte[] data = text.getBytes(StandardCharsets.UTF_8);
-        if (!isReady || data.length > Math.min(120, mtu - 3)) { out.written(id, false, -1); return; }
+        if (!isReady || data.length > Math.min(140, mtu - 3)) { out.written(id, false, -1); return; }
         if(!run(() -> { writing = id; if (!put(data)) { writing = -1; out.written(id, false, -2); done(); } }))out.written(id,false,-3);
     }
     void read() {

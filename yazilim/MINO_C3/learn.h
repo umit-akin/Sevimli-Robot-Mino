@@ -14,19 +14,51 @@ inline const char* title(int label){                         // ekranda gorunen 
   return label>=0&&label<KWS::CLASSES?T[label]:"";
 }
 
-// Kalici ogrenme durumu. Profile/PetState'ten ayri kaydedilir; onlarin boyutu degisirse eski ayarlar silinirdi.
-struct Brain {
+// Gelisim yasi kelime sayisindan bagimsizdir. Toplam 2160 saat, gunluk en cok 6 saat, yalniz etkin iletisim.
+constexpr uint32_t STAGE_SECONDS[8]={0,60*3600u,216*3600u,480*3600u,840*3600u,1200*3600u,1800*3600u,2160*3600u};
+constexpr uint32_t MAX_ACTIVE_SECONDS=STAGE_SECONDS[7],MAX_DAILY_SECONDS=21600;
+inline bool validDay(uint32_t d){return d>=20000&&d<=60000;}
+inline uint8_t stageOf(uint32_t seconds){uint8_t stage=1;while(stage<8&&seconds>=STAGE_SECONDS[stage])stage++;return stage;}
+inline uint8_t growthProgress(uint32_t seconds){return uint8_t(1+(seconds>=MAX_ACTIVE_SECONDS?100:seconds*100u/MAX_ACTIVE_SECONDS));}
+enum Memory:uint8_t { M_TOUCH=1,M_FEED=2,M_GAME=4,M_DANCE=8,M_LESSON=16,M_QUESTION=32 };
+// Veritabaninda eski 48 baytlik Brain kaydinin okunabilmesi icin degismez duzen.
+struct LegacyBrain {
   uint16_t version=1;
-  uint8_t like[Dance::COUNT];                                // 10..100, baslangic 50
-  uint8_t ok[KWS::CLASSES]={},all[KWS::CLASSES]={};          // sinav sonuclari
+  uint8_t like[Dance::COUNT];
+  uint8_t ok[KWS::CLASSES]={},all[KWS::CLASSES]={};
   uint16_t lessons=0,confirmed=0;
   uint8_t level=1,askOn=1;
-  Brain(){for(uint8_t& v:like)v=50;}
+  LegacyBrain(){for(uint8_t& v:like)v=50;}
   bool valid()const{
     if(version!=1||level<1||level>4||askOn>1)return false;
     for(uint8_t v:like)if(v<10||v>100)return false;
-    for(int i=0;i<KWS::CLASSES;i++)if(ok[i]>all[i])return false;
+    for(int i=0;i<KWS::CLASSES;i++)if(ok[i]>all[i]||all[i]>31)return false;
     return true;
+  }
+};
+static_assert(sizeof(LegacyBrain)==48,"eski beyin kaydi");
+struct Brain {
+  uint16_t version=2;
+  uint8_t like[Dance::COUNT];
+  uint8_t ok[KWS::CLASSES]={},all[KWS::CLASSES]={};
+  uint16_t lessons=0,confirmed=0;
+  uint8_t level=1,askOn=1;
+  uint32_t activeSeconds=0;
+  uint8_t memoryFlags=0,peakBond=0;
+  uint32_t dayOrdinal=0;
+  uint16_t dailySeconds=0;
+  Brain(){for(uint8_t& v:like)v=50;}
+  bool valid()const{
+    if(version!=2||activeSeconds>MAX_ACTIVE_SECONDS||level!=stageOf(activeSeconds)||askOn>1||memoryFlags>63||peakBond>100||dailySeconds>MAX_DAILY_SECONDS||
+       (dayOrdinal&&!validDay(dayOrdinal))||(!dayOrdinal&&dailySeconds)||dailySeconds>activeSeconds)return false;
+    for(uint8_t v:like)if(v<10||v>100)return false;
+    for(int i=0;i<KWS::CLASSES;i++)if(ok[i]>all[i]||all[i]>31)return false;
+    return true;
+  }
+  void migrate(const LegacyBrain& old){
+    memcpy(like,old.like,sizeof(like));memcpy(ok,old.ok,sizeof(ok));memcpy(all,old.all,sizeof(all));
+    lessons=old.lessons;confirmed=old.confirmed;askOn=old.askOn;
+    activeSeconds=0;level=1;memoryFlags=0;peakBond=0;dayOrdinal=0;dailySeconds=0;version=2;
   }
   void quiz(int label,bool right){
     if(label<0||label>=KWS::CLASSES)return;
@@ -45,9 +77,63 @@ struct Brain {
   int favourite()const{int b=0;for(int i=1;i<Dance::COUNT;i++)if(like[i]>like[b])b=i;return b;}
 };
 inline int known(const KWS::Prototype* p){int n=0;for(int i=1;i<KWS::CLASSES;i++)n+=p[i].count>=MIN_KNOWN;return n;}
-// Seviye yalniz gosterge; hicbir ozelligi kilitlemez.
-inline int levelOf(const KWS::Prototype* p,const Brain& b){const int k=known(p);return k>=12&&b.accuracy()>=70?4:k>=7?3:k>=3?2:1;}
-inline const char* levelName(int l){static const char* const N[]={"BEBEK","ÇOCUK","GENÇ","USTA"};return N[l<1?0:l>4?3:l-1];}
+// Kelimeler/sinavlar egitimi ilerletir, yasi atlatmaz.
+inline int levelOf(const KWS::Prototype*,const Brain& b){return stageOf(b.activeSeconds);}
+inline const char* levelName(int l){static const char* const N[]={"BEBEK","ÇOCUK","ERGEN","GENÇ","OLGUN","USTA","YAŞLI","ÖLÜMSÜZ ARKADAŞ"};return N[l<1?0:l>8?7:l-1];}
+inline bool learns(uint8_t l){return l>=2;}
+inline bool asks(uint8_t l){return l>=5;}
+inline bool onlineAI(uint8_t l){return l>=6;}
+inline bool milestoneReady(const Brain& b,int words,uint16_t games){
+  switch(b.level){
+    case 1:return (b.memoryFlags&(M_TOUCH|M_FEED))==(M_TOUCH|M_FEED);
+    case 2:return (b.memoryFlags&M_LESSON)&&words>=3;
+    case 3:return (b.memoryFlags&M_DANCE)&&games>0;
+    case 4:return words>=5&&b.lessons>=2;
+    case 5:return words>=5&&(b.lessons>=3||b.confirmed>0);
+    case 6:return b.peakBond>=40;
+    case 7:return b.peakBond>=60&&(b.memoryFlags&31)==31;
+    default:return true;
+  }
+}
+// 120 sn etkileşim penceresi. Yalnız gerçek zaman aralıkları; açılış, uzun zaman sıçraması,
+// uyku, kapanış ve yeniden başlama süresi birikmez. Milis taşması uint32 ile güvenli.
+class GrowthClock {
+  uint32_t last=0,at=0,carry=0;
+  bool initialized=false,engaged=false,awakeLast=false;
+ public:
+  static constexpr uint32_t WINDOW_MS=120000,MAX_STEP_MS=2000;
+  void reset(){last=at=carry=0;initialized=engaged=awakeLast=false;}
+  void pause(){engaged=false;awakeLast=false;}
+  void interact(uint32_t now){
+    if(!initialized){last=now;initialized=true;}
+    // Idle sürenin son dilimi de etkileşim olarak yazılmasın.
+    if(!engaged||now-at>=WINDOW_MS){last=now;awakeLast=false;}
+    at=now;engaged=true;
+  }
+  bool tick(uint32_t now,bool awake,Brain& b,bool boundaryAllowed=true){
+    if(!initialized){initialized=true;last=now;awakeLast=awake;return false;}
+    const uint32_t elapsed=now-last;last=now;
+    if(!awake){pause();return false;}
+    if(!awakeLast){awakeLast=true;return false;}
+    if(!engaged||!elapsed)return false;
+    const uint32_t since=now-at;
+    if(elapsed>MAX_STEP_MS){engaged=false;return false;}
+    // Geçişten önceki pencerede kalan süreyi say, sonrasını sayma.
+    const uint32_t validMs=since>WINDOW_MS?(since-WINDOW_MS>=elapsed?0:elapsed-(since-WINDOW_MS)):elapsed;
+    if(since>=WINDOW_MS)engaged=false;
+    if(!validMs||!validDay(b.dayOrdinal)||b.dailySeconds>=MAX_DAILY_SECONDS||b.activeSeconds>=MAX_ACTIVE_SECONDS)return false;
+    carry+=validMs;uint32_t extra=carry/1000;carry%=1000;
+    if(!extra)return false;
+    if(extra>MAX_ACTIVE_SECONDS-b.activeSeconds)extra=MAX_ACTIVE_SECONDS-b.activeSeconds;
+    if(extra>MAX_DAILY_SECONDS-b.dailySeconds)extra=MAX_DAILY_SECONDS-b.dailySeconds;
+    if(!boundaryAllowed&&b.level<8){
+      const uint32_t limit=STAGE_SECONDS[b.level]-1;
+      if(b.activeSeconds>=limit)return false;
+      if(extra>limit-b.activeSeconds)extra=limit-b.activeSeconds;
+    }
+    b.activeSeconds+=extra;b.dailySeconds=uint16_t(b.dailySeconds+extra);b.level=stageOf(b.activeSeconds);return true;
+  }
+};
 
 // --- "Bunu mu dedin?" ---
 // Tanima sinirinin hemen altinda kalan sesi sorar. Yalniz acik bir "evet" ogretir; susmak veya "hayir" ogretmez.

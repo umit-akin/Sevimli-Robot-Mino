@@ -46,7 +46,7 @@ const same = () => until(async () => { const id = await js('MinoTest.mirror.picI
 
     await js('(()=>{document.getElementById("pin").value="000001";document.getElementById("ip").value="10.0.2.2:' + PORT + '"})()');
     await js('MinoTest.connect("wifi")'); check('yanlis PIN soylenir', await until(() => js('/PIN/.test(document.getElementById("trouble").textContent)'), 9000));
-    await js('document.getElementById("pin").value="246813"'); const t0 = Date.now(); await js('MinoTest.connect("wifi")');
+    await js('document.getElementById("pin").value='+JSON.stringify((await robot("demo-pin")).trim())); const t0 = Date.now(); await js('MinoTest.connect("wifi")');
     check('baglandi', await until(() => js('MinoTest.stage==="on"'), 10000), Date.now() - t0 + ' ms');
     check('robot baglantiyi goruyor ve sevindi', await until(async () => (await truth()).linked === '1' && js('MinoTest.mirror.state.mood===Mino.MOODS.indexOf("yildiz")'), 5000)); await sleep(900); shot('2_baglandi'); await sleep(3500);
     check('basta robotun ekrani var', await js('MinoTest.mirror.screen.some(v=>v)'));

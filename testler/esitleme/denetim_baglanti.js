@@ -63,7 +63,7 @@ async function faults(score) {
     await w.leave(); for (let i = 0; i < 4; i++) { await w.connect(); await w.run(60 + w.rnd() * 400); await w.leave(); }   // hizla ac-kapa
     await w.run(1500); ok('hizli ac-kapa sonunda bekleme', w.truth.standby === 1 && !w.truth.linked, 'takildi'); await w.connect(); await live('yeniden baglaninca 2 sn icinde esit', 2000);
     // Robotun fisi cekilip takildi: uygulama acik kaldi
-    w.robot.stop(); w.robot = new (require('./ortak').Robot)(exe); await w.cut(); for (const k of WORDS) await w.robot.ask('know ' + k); await w.run(6500); await w.connect(false); await live('robot yeniden baslayinca toparlar', 2500); const n = w.events.length; w.session.command('t1', w.now);
+    w.robot.stop(); w.robot = new (require('./ortak').Robot)(exe); await w.cut(); await w.robot.ask('test-age ' + w.age); for (const k of WORDS) await w.robot.ask('know ' + k); await w.run(6500); await w.connect(false); await live('robot yeniden baslayinca toparlar', 2500); const n = w.events.length; w.session.command('t1', w.now);
     ok('robot yeniden baslayinca toparlar', await w.until(() => w.events.slice(n).some(e => e.type === E.TOUCH && e.a === 1), 1500), 'olay yok'); w.stop();
     // Wi-Fi: baglanti olayi yoktur; robot 9 sn haber alamayinca beklemeye gecer, ag donunce kendiliginden toparlanir
     const v = new World(exe, { kind: 'wifi', lat: [10, 60] }, { seed: 700 + s }), vk = (g, x, t) => score.add(G + g, x, t + ' wifi tohum ' + s + ' t=' + Math.round(v.now)); await v.boot(WORDS); await v.run(6500); await v.connect(); await v.run(5000);

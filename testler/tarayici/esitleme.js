@@ -28,7 +28,7 @@ const checks=[]; const check=(name,ok,detail='')=>{checks.push({name,ok:!!ok,det
  const wait=async(f,ms=14000)=>{try{await p.waitForFunction(f,{},{timeout:ms});return true}catch{return false}};
  const shot=n=>p.screenshot({path:path.join(OUT,'gorseller',n+'.png')});const tap=s=>p.locator(s).tap();
  const profile=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('mock-prefs')||'{}').virtualProfile||'');
- const connect=async()=>{await tap('nav [data-page="ayar"]');await p.locator('#pin2').fill('246813');await tap('#again');return wait(()=>document.getElementById('sync-dialog').open,22000)};
+ const connect=async()=>{await tap('nav [data-page="ayar"]');await p.locator('#pin2').fill(String(100000+Math.floor(Math.random()*900000)));await tap('#again');return wait(()=>document.getElementById('sync-dialog').open,22000)};
  try{
   await p.goto(URL);check('Robot olmadan otomatik sanal yaşam',await wait(()=>MinoTest.kind==='demo'&&MinoTest.stage==='on',25000));
   check('İlk profil otomatik kaydedildi',await wait(()=>JSON.parse(localStorage.getItem('mock-prefs')||'{}').virtualProfile?.length===104));await shot('01_sanal_mino');
@@ -57,7 +57,7 @@ const checks=[]; const check=(name,ok,detail='')=>{checks.push({name,ok:!!ok,det
   check('Bağlantı kopması senaryosu',await connect());await p.evaluate(()=>mockRobot.disconnect());check('Kopunca otomatik sanala döndü',await wait(()=>MinoTest.kind==='demo'&&MinoTest.stage==='on',23000));
   await p.evaluate(()=>{mockRobot.stale=true;mockRobot.mtu=23});check('Gecikmiş yanlış kimlikli profil yanıtı yok sayıldı',await connect());
   check('Düşük MTU ile telefondan yazma kapalı',await p.locator('#sync-push').isDisabled());await tap('#sync-cancel');check('Düşük MTU iptalinden sonra sanal erişim',await wait(()=>MinoTest.kind==='demo'&&MinoTest.stage==='on',23000));
-  const previous=await profile();await p.evaluate(()=>{mockRobot.stale=false;mockRobot.mtu=128;mockRobot.corrupt=true});await tap('nav [data-page="ayar"]');await p.locator('#pin2').fill('246813');await tap('#again');
+  const previous=await profile();await p.evaluate(()=>{mockRobot.stale=false;mockRobot.mtu=128;mockRobot.corrupt=true});await tap('nav [data-page="ayar"]');await p.locator('#pin2').fill(String(100000+Math.floor(Math.random()*900000)));await tap('#again');
   check('Bozuk profil aktarım için sunulmadı',await wait(()=>MinoTest.kind==='ble'&&MinoTest.stage==='on'&&document.querySelector('#sync-note').textContent.startsWith('Profil eşitlemesi kullanılamıyor'),23000));
   check('Bozuk profil sağlam telefon kaydını değiştirmedi',!await p.locator('#sync-dialog').evaluate(e=>e.open)&&previous===await profile());
   await tap('#bye');await wait(()=>MinoTest.kind==='demo'&&MinoTest.stage==='on',23000);

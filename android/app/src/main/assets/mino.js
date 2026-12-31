@@ -9,7 +9,7 @@
   const F = { SLEEP: 1, OFF: 2, SPEAK: 4, HEAR: 8, MUTE: 16, STANDBY: 32, NECK: 64, LINK: 128 };
   const A = { FREE: 0, HELLO: 1, BYE: 2, DANCE: 3, LESSON: 4, ASK: 5, MENU: 6, TOUR: 7, TEACH: 8, WEATHER: 9 };
   const E = { NONE: 0, HEARD: 1, UNSURE: 2, UNKNOWN: 3, QUIET: 4, LOUD: 5, SAY: 6, ACTION: 7, TOUCH: 8, LEARNED: 9, REPEAT: 10, QUIZ: 11, LESSON: 12,
-    DANCE: 13, LIKED: 14, ANSWER: 15, LINK: 16, UNLINK: 17, SLEEP: 18, WAKE: 19, OFF: 20, ON: 21 };
+    DANCE: 13, LIKED: 14, ANSWER: 15, LINK: 16, UNLINK: 17, SLEEP: 18, WAKE: 19, OFF: 20, ON: 21, GROWTH: 22 };
   // Siralar robotla aynidir (model.h, sesler/yanitlar.csv, expr.h, dance.h); testler/test_esitleme.js karsilastirir.
   const KEYS = ['unknown', 'merhaba', 'gozkirp', 'gulumse', 'uzul', 'sasir', 'uyu', 'uyan', 'dans', 'kalp', 'nasilsin', 'aferin', 'dur', 'ozel1', 'ozel2', 'hey'];
   const WORDS = ['Farklı ses', 'Merhaba', 'Göz kırp', 'Gülümse', 'Üzül', 'Şaşır', 'Uyu', 'Uyan', 'Dans et', 'Kalp', 'Nasılsın', 'Aferin', 'Dur', 'Özel 1', 'Özel 2', 'Hey Mino'];
@@ -21,7 +21,87 @@
   const MOOD_NAMES = ['Sakin', 'Mutlu', 'Göz kırpıyor', 'Üzgün', 'Şaşkın', 'Uykulu', 'Âşık', 'Meraklı', 'Oyuncu', 'Dinliyor', 'Utangaç', 'Kızgın', 'Ağlıyor', 'Kahkaha atıyor', 'Sersem', 'Havalı',
     'Hayran', 'Düşünüyor', 'Kafası karışık', 'Gururlu', 'Esniyor', 'Müzik dinliyor', 'Sıkılmış', 'Korkmuş', 'Acıkmış', 'Eyvah'];
   const DANCES = ['Sallan', 'Robot', 'Disko', 'Vals', 'Halay', 'Horon', 'Yılan', 'Serbest'];
-  const LEVELS = ['Bebek', 'Çocuk', 'Genç', 'Usta'];
+  const LEGACY_LEVELS = ['Bebek', 'Çocuk', 'Genç', 'Usta'];
+  const LEVELS = ['Bebek', 'Çocuk', 'Ergen', 'Genç', 'Olgun', 'Usta', 'Yaşlı', 'Ölümsüz Arkadaş'];
+  const AGE_HOURS = [0, 60, 216, 480, 840, 1200, 1800, 2160], MAX_ACTIVE = 7776000, DAILY_LIMIT = 21600;
+  const BABBLE = ['Bı-bı…', 'Mmm…', 'Iıh…'];
+  const LIFES = [
+    'Çevresini tanıyor; korkunca güvenli bir dokunuşla sakinleşir. Henüz anlaşılır kelimeler söylemez.',
+    'Kelimeleri ve oyunları öğrenir. İlgi gördükçe bağ kurar ve mutlu olur.',
+    'Enerjik, oyuncu ve biraz bağımsız; en sevdiği dansları kendi seçer.',
+    'Alışkanlıklarını hatırlar, çalıştığı kelimelerde ve sınavlarda ustalaşır.',
+    'Meraklı bir sohbet arkadaşı; tanıyamadığı kelimeleri sorar, öğrenmeye açık.',
+    'İzin verdiğinde bağlı bir yapay zekâ hizmetinden bilgi ve fikir alabilir.',
+    'Bazen unutur ama kaydedilmiş deneyimleri saklar; onlardan esinlenen masallar anlatır.',
+    'Öğrendiklerini, tercihlerini ve hatıralarını sürdüren kalıcı bir arkadaş simülasyonu.'
+  ];
+  const MILESTONES=[
+    'Besle ve başını okşa.', 'Bir eğitim tamamla ve en az 3 kelime öğret.', 'Bir dansı bitir ve bir sayı oyununu tamamla.',
+    'En az 5 kelime öğret ve 2 gerçek dersi tamamla.', 'En az 5 kelime öğret; 3 gerçek ders veya sorusuna 1 onay.',
+    'Geçmişte %40 bağ düzeyine ulaş.', 'Beslenme, dokunma, oyun, dans ve eğitim hatırası biriktir; geçmişte %60 bağ düzeyine ulaş.'
+  ];
+  const stageOf = sec => AGE_HOURS.reduce((n,h,i)=>sec>=h*3600?i+1:n,1);
+  const localDay = (d = new Date()) => Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000);
+  function lifeView(s, p) {
+    if(!s) return {name:'Bağlanıyor…',description:'Mino’nun gelişim kaydı bekleniyor.',legacy:false,stage:0,progress:null,remaining:'',daily:''};
+    if(s.growth===null||s.growth===undefined) return {name:LEGACY_LEVELS[s.level-1]||'Bilinmiyor',description:'Eski robot yazılımı: 360 günlük yaşam döngüsü için robot firmware’ini v0.9.3’e güncelle.',legacy:true,stage:0,progress:null,remaining:'',daily:''};
+    const lv=Math.max(1,Math.min(8,s.level)), exact=!!p&&p.version===2&&stageOf(p.activeSeconds)===lv, sec=exact?p.activeSeconds:Math.max(AGE_HOURS[lv-1]*3600,Math.min(MAX_ACTIVE,s.growth*MAX_ACTIVE/100));
+    const total=exact?Math.floor(sec/60):Math.floor(sec/3600)*60;
+    const fmt=m=>Math.floor(m/60)+' sa '+(m%60)+' dk';
+    const next=lv>=8?'Son aşama tamamlandı; hatıralar korunuyor.':exact&&AGE_HOURS[lv]*3600-sec<=1?'Bir sonraki evre için deneyim gerekir: '+MILESTONES[lv-1]:(exact?'':'Yaklaşık ')+fmt(Math.max(0,Math.ceil((AGE_HOURS[lv]*3600-sec)/60)))+' etkin süre hedefi → '+LEVELS[lv]+'. Deneyim: '+MILESTONES[lv-1];
+    return {name:LEVELS[lv-1],description:LIFES[lv-1],legacy:false,stage:lv,progress:exact?sec/MAX_ACTIVE*100:s.growth,remaining:next,
+      active:(exact?'':'Yaklaşık ')+fmt(total)+' / 2160 sa etkin süre',
+      daily:exact?(p.dayOrdinal>localDay()?'Telefon tarihi kayıtlı günden önce; gelişim sürekliliği korunuyor.':fmt(Math.floor((p.dayOrdinal===localDay()?p.dailySeconds:0)/60))+' / 6 sa bugün'):'Günlük 6 saat sınırı · ayrıntılı kayıt için Bluetooth'
+    };
+  }
+  function available(s,c) {
+    if(!s||s.growth===null||s.growth===undefined) return true;
+    if(s.level<2 && /^(?:dance(?:[1-8])?|game|g[123]|lesson|quiz|teach(?: .+)?|act 8)$/.test(c)) return false;
+    if(s.level<6 && /^ai /.test(c)) return false;
+    return true;
+  }
+  function memorySummary(p) {
+    if(!p) return [];
+    const bits=p.memoryFlags||0, out=[];
+    if(p.feeds)out.push('Beslenme: '+p.feeds+' öğün');else if(bits&2)out.push('Beslenme hatırası korunuyor.');
+    if(p.touches||p.pets)out.push('Dokunuş: '+p.touches+' · okşama: '+p.pets);else if(bits&1)out.push('Dokunma hatırası korunuyor.');
+    if(p.rounds)out.push('Oyun: '+p.wins+'/'+p.rounds+' başarı');else if(bits&4)out.push('Oyun hatırası korunuyor.');
+    if(p.like.some(x=>x!==50))out.push('Dans tercihi: '+DANCES[p.like.indexOf(Math.max(...p.like))]);else if(bits&8)out.push('Dans hatırası korunuyor.');
+    if(p.lessons)out.push('Ders: '+p.lessons);else if(bits&16)out.push('Ders hatırası korunuyor.');
+    if(p.interactions||p.confirmed)out.push('Etkileşim: '+p.interactions+' · onaylanan kelime: '+p.confirmed);else if(bits&32)out.push('Soru ve yanıt hatırası korunuyor.');
+    if(p.version===2&&p.peakBond>0) out.push('En yüksek bağ: %'+p.peakBond);
+    return out;
+  }
+  function personality(p,s,i){
+    const out=[];
+    if(s&&s.bond>=75)out.push('güvenli ve bağlı');
+    else if(s&&s.bond<30)out.push('çekingen, ilgiye açık');
+    if(i&&i.accuracy>=70&&i.lessons>0)out.push('derslerde başarılı');
+    if(p&&p.like.some(n=>n!==50))out.push(DANCES[p.like.indexOf(Math.max(...p.like))]+' dansına düşkün');
+    if(p&&p.rounds>0)out.push(p.wins*2>=p.rounds?'oyunlarda deneyimli':'oyunlarda gelişiyor');
+    if(p&&p.confirmed>0)out.push('geri bildirime açık');
+    return out.length?out.join(' · '):'Kişiliği birlikte geçirdiğiniz zamanla şekilleniyor.';
+  }
+  function memoryStory(p,variant=0){
+    const lines=memorySummary(p); const v=Math.abs(Number.isFinite(variant)?Math.trunc(variant):0)%3;
+    if(!lines.length)return 'Bir gün küçük bir ışık, dostluk yolculuğuna çıkmış. Henüz yazılmamış anılarını cebinde taşıyor; ilk macerasını sabırla beklemiş.';
+    const facts=[];
+    if(p.feeds>0)facts.push('birlikte geçirilen '+p.feeds+' öğünü birer küçük fener gibi');
+    if(p.pets>0)facts.push(p.pets+' okşamayı yumuşak bir rüzgâr gibi');
+    if(p.rounds>0)facts.push(p.rounds+' oyunu renkli taşlar gibi');
+    if(p.lessons>0)facts.push(p.lessons+' dersi parlayan yıldızlar gibi');
+    if(p.like.some(x=>x!==50))facts.push(DANCES[p.like.indexOf(Math.max(...p.like))]+' dansının ritmini çalan bir çan gibi');
+    if(p.interactions>0)facts.push(p.interactions+' etkileşimi küçük kıvılcımlar gibi');
+    const middle=facts.length?facts.slice(v%facts.length).concat(facts.slice(0,v%facts.length)).slice(0,3).join(', ')+' hayal etmiş.':'dostlukta biriktirdiği küçük izleri hatırına dizmiş.';
+    return ['Hayalî bir bahçede Mino, anılarını tohumlara dönüştürmüş; ','Hayalî bir gece yolculuğunda Mino, eski defterini açmış; ','Hayalî bir adada Mino, tahta köprüsünden geçerken geçmişi düşünmüş; '][v]+middle+' En değerli hazinenin sabırla geçirilen zaman olduğunu anlatmış.';
+  }
+  function curiosity(p,i,turn=0){
+    const q=['Bugün öğrendiğin en ilginç şey neydi?','Sence iyi bir arkadaşlığı ne güçlendirir?','Bana yeni bir kelime öğretmek ister misin?','Birlikte hangi küçük keşfe çıkalım?'];
+    if(p&&p.rounds)q.push('Bir sonraki oyunda nasıl daha iyi düşünebilirim?');
+    if(i&&i.lessons)q.push('Öğrendiğimiz kelimeleri hangi yeni durumda kullanalım?');
+    if(p&&p.like.some(n=>n!==50))q.push('Sevdiğimiz dansı değiştirecek yeni bir ritim düşünür müsün?');
+    return q[Math.abs(Math.trunc(turn)||0)%q.length];
+  }
   const MIN_KNOWN = 3;
 
   function check(b, n) { let c = 0x5A; for (let i = 0; i < n; i++) c = (((c << 1) | (c >> 7)) ^ b[i]) & 255; return c; }
@@ -57,7 +137,7 @@
     takeState(b, now) {
       if (b.length !== 20 || check(b, 19) !== b[19]) { this.bad++; return ''; }
       this.state = { seq: b[1], mood: b[2], pan: s8(b[3]) / 2, tilt: s8(b[4]) / 2, flags: b[5], activity: b[6], detail: b[7], label: b[8], food: b[9], bond: b[10], energy: b[11],
-        game: b[12], wins: b[13] | b[14] << 8, level: b[15], pic: b[16], head: b[17] };
+        game: b[12], wins: b[13] | b[14] << 8, level: b[15], pic: b[16], head: b[17], growth:b[18]>=1&&b[18]<=101?b[18]-1:null };
       this.stateAt = now;
       // Robot yeniden basladiysa olay numarasi geriye gider; halkadan uzaksa yeni bir baslangic kabul edilir.
       if (this.last !== null && ((b[17] - this.last) & 255) > RING) this.last = b[17];
@@ -208,7 +288,7 @@
   const word = l => WORDS[l] || '';
   const quote = l => '“' + word(l) + '”';
   /* Olay -> yazi. who: 'sen' (sesli komut), 'mino' (robot konustu), 'olay' (oldu), 'ders'. big: basin altinda buyuk gosterilir. */
-  function tell(e, name) {
+  function tell(e, name, legacy = false) {
     const n = name || 'Mino';
     switch (e.type) {
       case E.HEARD: return { who: 'sen', text: quote(e.label) + ' dedin', note: 'Sesli komut · %' + e.a + ' benziyor', big: true };
@@ -216,7 +296,7 @@
       case E.UNKNOWN: return { who: 'sen', text: 'Bir şey söyledin ama tanıyamadı', note: e.label ? 'En yakını: ' + word(e.label) + ' · %' + e.a : 'Önce kelimeyi öğret', big: true };
       case E.QUIET: return { who: 'sen', text: 'Sesin az geldi, biraz daha yüksek söyle', note: 'Ses algılandı' };
       case E.LOUD: return { who: 'sen', text: 'Sesin çok yüksek geldi, biraz uzaklaş', note: 'Ses algılandı' };
-      case E.SAY: return { who: 'mino', text: SAYS[e.label] || '', note: n + ' konuştu', big: true };
+      case E.SAY: return { who: 'mino', text: SAYS[e.label] || BABBLE[e.label-17] || '', note: e.label>=17&&e.label<=19?n+' anlamsız ses çıkardı':n+' konuştu', big: true };
       case E.ACTION: return { who: 'olay', text: n + ' ' + (DOES[e.label] || 'tepki verdi') };
       case E.TOUCH: {
         const from = e.a === 1 ? 'Ekrandan ' : e.a === 2 ? 'Uygulamadan ' : 'Robotun başına ';
@@ -226,7 +306,7 @@
       case E.LEARNED: return { who: 'ders', text: quote(e.label) + ' öğrenildi', note: e.a + ' örnek' + (e.a < MIN_KNOWN ? ' · ' + (MIN_KNOWN - e.a) + ' tane daha gerek' : '') };
       case E.REPEAT: return { who: 'ders', text: quote(e.label) + ' farklı geldi, bir daha söyle' };
       case E.QUIZ: return { who: 'ders', text: quote(e.label) + (e.a ? ' doğru!' : ' tanınamadı, bunu da öğrendi'), note: 'Sınav' };
-      case E.LESSON: return { who: 'ders', text: 'Ders bitti: ' + e.a + '/' + e.b + ' doğru', note: 'Seviye: ' + (LEVELS[e.label - 1] || '') };
+      case E.LESSON: return { who: 'ders', text: 'Ders bitti: ' + e.a + '/' + e.b + ' doğru', note: 'Seviye: ' + ((legacy?LEGACY_LEVELS:LEVELS)[e.label - 1] || '') };
       case E.DANCE: return { who: 'olay', text: (DANCES[e.label] || 'Dans') + ' dansı başladı' };
       case E.LIKED: return { who: 'olay', text: (DANCES[e.label] || 'Dans') + ' dansını sevdiğini anladı', note: 'Beğeni ' + e.a + '/100' };
       case E.ANSWER: return { who: 'sen', text: e.a === 1 ? 'Evet, ' + quote(e.label) + ' dedin; öğrendi' : e.a === 2 ? 'Yanıt gelmedi, hiçbir şey öğrenmedi' : 'Hayır dedin, hiçbir şey öğrenmedi' };
@@ -236,6 +316,7 @@
       case E.WAKE: return { who: 'olay', text: n + ' uyandı' };
       case E.OFF: return { who: 'olay', text: n + ' kapandı' };
       case E.ON: return { who: 'olay', text: n + ' açıldı' };
+      case E.GROWTH: return { who:'mino', text:n+' yeni yaşam evresine geçti: '+(LEVELS[e.label-1]||'Yeni evre'), note:'Birlikte geçirilen etkin zaman', big:true };
     }
     return null;
   }
@@ -255,7 +336,7 @@
     if (s.activity === A.TOUR) return 'Yüz gösterisi: ' + (MOOD_NAMES[s.detail] || '');
     if (s.activity === A.TEACH) return quote(s.label) + ' için dinliyor: 1 saniye bekle, söyle';
     if (s.activity === A.WEATHER) return 'Hava durumunu gösteriyor';
-    if (s.flags & F.SPEAK) return 'Konuşuyor';
+    if (s.flags & F.SPEAK) return s.growth!==null&&s.growth!==undefined&&s.level===1?'Anlamsız sesler çıkarıyor':'Konuşuyor';
     return MOOD_NAMES[s.mood] || '';
   }
   const bytes = s => typeof TextEncoder !== 'undefined' ? new TextEncoder().encode(s).length : unescape(encodeURIComponent(s)).length;
@@ -280,23 +361,48 @@
     const n=ipv4(m[1]);if(!n||(m[2]&&Number(m[2])>65535))return '';
     return n[0] === 10 || (n[0] === 192 && n[1] === 168) || (n[0] === 172 && n[1] >= 16 && n[1] <= 31) ? m[0] : '';
   }
-  function validProfileWire(v) {
-    if(typeof v!=='string'||!/^[A-Za-z0-9_-]{104}$/.test(v))return false;
+  function parseProfileWire(v) {
+    if(typeof v!=='string'||!/^(?:[A-Za-z0-9_-]{104}|[A-Za-z0-9_-]{120})$/.test(v))return null;
     try{
       const raw=atob(v.replace(/-/g,'+').replace(/_/g,'/')), b=Uint8Array.from(raw,x=>x.charCodeAt(0));
-      if(b.length!==78||b[0]!==1)return false;
+      if(!((b.length===78&&b[0]===1)||(b.length===90&&b[0]===2)))return null;
       let end=21;for(let i=1;i<21;i++){if(b[i]===0){end=i;break;}}
-      if(end===1||b.slice(end,21).some(x=>x!==0))return false;
+      if(end===1||b.slice(end,21).some(x=>x!==0))return null;
       // Strict decode: decodeURIComponent rejects invalid UTF-8 including surrogates and overlong encodings.
       const encoded=Array.from(b.slice(1,end),x=>'%'+x.toString(16).padStart(2,'0')).join('');
-      if(!validName(decodeURIComponent(encoded)))return false;
-      if(b.slice(21,25).some(x=>x>100)||b[25]>7)return false;
-      const wins=b[26]+256*b[27],rounds=b[28]+256*b[29];if(rounds>999||wins>rounds)return false;
-      if(b.slice(50,58).some(x=>x<10||x>100))return false;
+      if(!validName(decodeURIComponent(encoded)))return null;
+      if(b.slice(21,25).some(x=>x>100)||b[25]>7)return null;
+      const wins=b[26]+256*b[27],rounds=b[28]+256*b[29];if(rounds>999||wins>rounds)return null;
+      if(b.slice(50,58).some(x=>x<10||x>100))return null;
       let bit=0;const five=()=>{let x=0;for(let i=0;i<5;i++,bit++)if(b[58+(bit>>3)]&(1<<(bit&7)))x|=1<<i;return x;};
-      for(let i=0;i<16;i++){if(five()>five())return false;}
-      return true;
-    }catch(_){return false;}
+      for(let i=0;i<16;i++){if(five()>five())return null;}
+      const d=new DataView(b.buffer); const u16=n=>d.getUint16(n,true), u32=n=>d.getUint32(n,true);
+      const p={version:b[0],name:decodeURIComponent(encoded),food:b[21],energy:b[22],bond:b[23],volume:b[24],flags:b[25],wins,rounds,interactions:u32(30),touches:u32(34),feeds:u32(38),pets:u32(42),lessons:u16(46),confirmed:u16(48),like:Array.from(b.slice(50,58)),activeSeconds:0,memoryFlags:0,peakBond:0,dayOrdinal:0,dailySeconds:0};
+      if(b[0]===2){
+        Object.assign(p,{activeSeconds:u32(78),memoryFlags:b[82],peakBond:b[83],dayOrdinal:u32(84),dailySeconds:u16(88)});
+        if(p.activeSeconds>MAX_ACTIVE||p.memoryFlags>63||p.peakBond>100||(p.dayOrdinal!==0&&(p.dayOrdinal<20000||p.dayOrdinal>60000))||p.dailySeconds>DAILY_LIMIT||p.dailySeconds>p.activeSeconds||(p.dayOrdinal===0&&p.dailySeconds>0))return null;
+      }
+      return p;
+    }catch(_){return null;}
+  }
+  const validProfileWire = v=>!!parseProfileWire(v);
+  function mergeProfileGrowth(source,other) {
+    // Source owns ordinary preferences/stats, neither side can roll back life progress or memory.
+    const a=parseProfileWire(source),b=parseProfileWire(other);
+    if(!a||a.version!==2||!b||b.version!==2)return source;
+    const raw=Uint8Array.from(atob(source.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0)),d=new DataView(raw.buffer);
+    d.setUint32(78,Math.max(a.activeSeconds,b.activeSeconds),true);
+    raw[82]=a.memoryFlags|b.memoryFlags;raw[83]=Math.max(a.peakBond,b.peakBond);
+    d.setUint32(84,Math.max(a.dayOrdinal,b.dayOrdinal),true);
+    d.setUint16(88,a.dayOrdinal===b.dayOrdinal?Math.max(a.dailySeconds,b.dailySeconds):a.dayOrdinal>b.dayOrdinal?a.dailySeconds:b.dailySeconds,true);
+    return btoa(String.fromCharCode(...raw)).replace(/\+/g,'-').replace(/\//g,'_');
+  }
+  function canPushProfile(source, remote, mtu){
+    const a=parseProfileWire(source), b=parseProfileWire(remote);
+    if(!a||!b)return 'Taşınabilir profil hazır değil.';
+    if(a.version!==b.version)return 'Yaşam kaydını kaybetmemek için önce iki cihazı v0.9.3’e güncelle.';
+    if(mtu<(a.version===2?135:119))return 'Bluetooth paket boyutu yetersiz. Yeniden bağlan.';
+    return '';
   }
   function parseSettings(v) {
     const a = String(v).split('|');
@@ -316,6 +422,6 @@
     if (n < 1 || n > 32 || k > 63 || (k > 0 && k < 8) || /[\r\n]/.test(ssid + pass)) return { error: 'Ağ adı 1–32, parola boş ya da 8–63 karakter olmalı.' };
     return { cmd: 'join ' + ssid + '\n' + pass };
   }
-  return { PIC, RING, F, A, E, KEYS, WORDS, SAYS, DOES, MOODS, MOOD_NAMES, DANCES, LEVELS, MIN_KNOWN, PING_MS, TAP_GAP, HOLD_SLEEP, HOLD_OFF,
-    check, unpack, fromHex, lit, Mirror, Session, WifiPipe, Gesture, tell, caption, bytes, validName, validProfileWire, localAddress, parseSettings, settingsCommand, joinCommand };
+  return { PIC, RING, F, A, E, KEYS, WORDS, SAYS, DOES, MOODS, MOOD_NAMES, DANCES, LEVELS, LEGACY_LEVELS, AGE_HOURS, MAX_ACTIVE, DAILY_LIMIT, LIFES, MILESTONES, BABBLE, MIN_KNOWN, PING_MS, TAP_GAP, HOLD_SLEEP, HOLD_OFF,
+    check, unpack, fromHex, lit, Mirror, Session, WifiPipe, Gesture, tell, caption, bytes, validName, validProfileWire, parseProfileWire, mergeProfileGrowth, canPushProfile, stageOf, localDay, lifeView, available, memorySummary, memoryStory, personality, curiosity, localAddress, parseSettings, settingsCommand, joinCommand };
 });

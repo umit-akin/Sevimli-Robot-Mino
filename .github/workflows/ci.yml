@@ -1,6 +1,7 @@
 name: Mino denetimleri
 on:
   push:
+    branches-ignore: [test/v0.9.3-yasam]
   pull_request:
   workflow_dispatch:
 permissions:
@@ -37,6 +38,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: '3.1.68'
+      - run: bash testler/esitleme/derle_wasm.sh
       - uses: actions/setup-java@v4
         with:
           distribution: temurin

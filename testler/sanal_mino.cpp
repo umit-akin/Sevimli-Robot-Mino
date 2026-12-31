@@ -10,6 +10,10 @@
 //   press MS        kafaya basili tut         say LABEL [KAYMA]   kelimeyi mikrofona soyle       know LABEL   kelimeyi onceden ogret
 //   serial METIN    USB seri komutu           now MS      saati ileri al (yalniz baslangicta)
 //   truth           -> T alan=deger ... ekran=<2048 hex>
+// These mock credentials do not exist in the physical firmware or Android networking.
+static char simulationPin[7]{};
+#define MINO_CONTROL_PIN simulationPin
+#define MINO_AP_PASSWORD "PUBLIC-MOCK-NETWORK"
 #include "../yazilim/MINO_C3/app.cpp"
 #include <string>
 #include <map>
@@ -21,7 +25,10 @@ static void hex(const uint8_t* b,size_t n){static const char H[]="0123456789abcd
 static std::string decode(const std::string& s){std::string o;for(size_t i=0;i<s.size();i++){if(s[i]=='%'&&i+2<s.size()){o+=char(strtoul(s.substr(i+1,2).c_str(),nullptr,16));i+=2;}else o+=s[i]=='+'?' ':s[i];}return o;}
 static std::string shown;                                    // son sorudan beri ekranda gorunen butun karelerin ozeti
 static uint32_t digest(const Oled& o){uint32_t h=2166136261u;for(int p=0;p<8;p++)for(int x=0;x<128;x++){uint8_t b=0;for(int i=0;i<8;i++)b|=uint8_t(o.px[p*8+i][x]<<i);h=(h^b)*16777619u;}return h;}
-static void boot(){if(ready)return;ready=true;board.onFrame=[]{shown+=","+std::to_string(digest(board.screen));if(shown.size()>4000)shown.erase(0,2000);};setup();}
+static void boot(){if(ready)return;ready=true;
+  unsigned p=100000u+((seedValue^0x9e3779b9u)%900000u);
+  do{snprintf(simulationPin,sizeof(simulationPin),"%06u",p);p=p==999999u?100000u:p+1;}while(!Protocol::pinValid(simulationPin));
+  board.onFrame=[]{shown+=","+std::to_string(digest(board.screen));if(shown.size()>4000)shown.erase(0,2000);};setup();}
 static void drain(){
   radio.step(board.now);
   while(!radio.air.empty()){out+="N "+std::to_string(radio.air.front().first)+" ";const std::string& p=radio.air.front().second;hex(reinterpret_cast<const uint8_t*>(p.data()),p.size());out+="\n";radio.air.pop_front();}
@@ -48,13 +55,13 @@ static int halfDegrees(int pin,int us10,int trim,bool reverse){
   return last[pin];
 }
 static void truth(){
-  Live::State s=live.now();char b[256];
+  Live::State s=live.now();char b[384];
   s.mood=visible;s.pan=int8_t(halfDegrees(Config::PAN,Config::PAN_US10_PER_DEG,Config::PAN_TRIM_US,Config::PAN_REVERSE));s.tilt=int8_t(halfDegrees(Config::TILT,Config::TILT_US10_PER_DEG,Config::TILT_TRIM_US,Config::TILT_REVERSE));
   s.food=pet.s.food;s.energy=pet.s.energy;s.bond=profile.bond;s.wins=pet.s.wins;s.level=brain.level;
   const int own=Live::F_SLEEP|Live::F_OFF|Live::F_MUTE|Live::F_STANDBY|Live::F_LINK;
   s.flags=uint8_t((s.flags&~own)|(sleeping?Live::F_SLEEP:0)|(off?Live::F_OFF:0)|(muted?Live::F_MUTE:0)|(standby?Live::F_STANDBY:0)|(phone.on()?Live::F_LINK:0));
-  snprintf(b,sizeof(b),"T t=%u mood=%u pan=%d tilt=%d flags=%u activity=%u detail=%u label=%u food=%u bond=%u energy=%u game=%u wins=%u level=%u head=%u frames=%d sleeping=%d standby=%d off=%d linked=%d loud=%ld interval=%d refused=%d kareler=",
-    unsigned(board.now),s.mood,s.pan,s.tilt,s.flags,s.activity,s.detail,s.label,s.food,s.bond,s.energy,s.game,s.wins,s.level,live.eventSeq(),board.frames,sleeping,standby,off,phone.on(),board.loud,radio.interval,radio.refused);
+  snprintf(b,sizeof(b),"T t=%u mood=%u pan=%d tilt=%d flags=%u activity=%u detail=%u label=%u food=%u bond=%u energy=%u game=%u wins=%u level=%u head=%u frames=%d sleeping=%d standby=%d off=%d linked=%d loud=%ld interval=%d refused=%d age=%u memories=%u peak=%u day=%u daily=%u kareler=",
+    unsigned(board.now),s.mood,s.pan,s.tilt,s.flags,s.activity,s.detail,s.label,s.food,s.bond,s.energy,s.game,s.wins,s.level,live.eventSeq(),board.frames,sleeping,standby,off,phone.on(),board.loud,radio.interval,radio.refused,unsigned(brain.activeSeconds),unsigned(brain.memoryFlags),unsigned(brain.peakBond),unsigned(brain.dayOrdinal),unsigned(brain.dailySeconds));
   out+=b;out+=std::to_string(digest(board.screenOn?board.screen:Oled()))+shown+" bilgi=";hex(live.infoBytes(),Live::INFO_LEN);out+=" ekran=";shown.clear();
   if(!board.screenOn)out+=std::string(2048,'0');
   else {Adafruit_SH1106G d(0,0,nullptr,0);static_cast<Oled&>(d)=board.screen;hex(d.getBuffer(),1024);}
@@ -65,8 +72,26 @@ const std::string& command(const std::string& line){
   if(c=="now"){if(!ready)board.now=uint32_t(strtoul(a.c_str(),nullptr,0));return out;}
   if(c=="seed"){seedValue=uint32_t(strtoul(a.c_str(),nullptr,0));return out;}
   boot();
-  if(c=="run")run(uint32_t(atoi(a.c_str())));
+  if(c=="demo-pin")out=std::string(simulationPin)+"\n"; // mock only; not a robot command
+  else if(c=="run")run(uint32_t(atoi(a.c_str())));
   else if(c=="conn"){if(radio.on&&!radio.linked){radio.linked=true;radio.handle=uint16_t(nextHandle++%8);radio.mtu=max(23,atoi(a.c_str()));radio.interval=45;radio.due=board.now;out="ok\n";}else out="yok\n";}
+#ifndef __EMSCRIPTEN__
+  // Native QA fixture only; never compiled into the shipped simulator, radio or firmware.
+  // Exercise the real lifecycle near boundaries without waiting six months.
+  else if(c=="test-age"){
+    unsigned long age=0,day=0,daily=0;char extra=0;
+    const int n=sscanf(a.c_str(),"%lu %lu %lu %c",&age,&day,&daily,&extra);
+    if((n!=1&&n!=3)||age>Learn::MAX_ACTIVE_SECONDS||daily>Learn::MAX_DAILY_SECONDS||daily>age||day>60000||(day&&day<20000)||(!day&&daily))out="yok\n";
+    else{brain.activeSeconds=uint32_t(age);brain.level=uint8_t(Learn::stageOf(brain.activeSeconds));brain.dayOrdinal=uint32_t(day);brain.dailySeconds=uint16_t(daily);growth.reset();out="ok\n";}
+  }
+  else if(c=="test-milestones"){
+    // Seed completed experiences only for a test of near-boundary transport.
+    // No such command exists in embedded WASM, firmware, or radio protocol.
+    brain.memoryFlags=63;brain.peakBond=75;brain.lessons=3;brain.confirmed=1;pet.s.rounds=1;
+    for(int i=1;i<=5;i++)if(!proto[i].count)know(i);
+    out="ok\n";
+  }
+#endif
   else if(c=="drop")drop();
   else if(c=="refuse")radio.refuse=atoi(a.c_str());
   else if(c=="write"){
@@ -82,7 +107,7 @@ const std::string& command(const std::string& line){
     auto digit=[](char v){return v>='0'&&v<='9'?v-'0':v>='a'&&v<='f'?v-'a'+10:-1;};
     for(size_t i=0;i<sizeof(candidate);i++){int hi=digit(a[2*i]),lo=digit(a[2*i+1]);if(hi<0||lo<0){out="yok\n";return out;}raw[i]=uint8_t((hi<<4)|lo);}
     for(auto& item:candidate)if(item.count>32){out="yok\n";return out;}
-    memcpy(proto,candidate,sizeof(proto));brain.level=Learn::levelOf(proto,brain);out="ok\n";
+    memcpy(proto,candidate,sizeof(proto));out="ok\n";
   }
   else if(c=="profile"){char wire[SyncProfile::TEXT+1];if(SyncProfile::encode(profile,pet.s,brain,wire))out=std::string(wire)+"\n";}
   else if(c=="profile-set"){out=importPortable(a.c_str())?"ok\n":"yok\n";}

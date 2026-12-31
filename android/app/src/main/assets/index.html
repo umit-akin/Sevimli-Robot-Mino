@@ -17,6 +17,13 @@ p{margin:0}
 .soft{color:var(--soft);font-size:13px}
 [hidden]{display:none!important}
 
+/* Growth, memory and personality panel */
+.life-card{display:grid;gap:7px}
+.life-card .level{flex-wrap:wrap}
+.life-card progress{width:100%;height:9px;accent-color:var(--mint)}
+#life-memory,#life-story,#life-question{white-space:pre-wrap;overflow-wrap:anywhere}
+#life-path{font-size:12px;color:var(--soft);line-height:1.65}
+#life-summary{font-size:13px;color:var(--mint)}
 /* Sahne: ekranin ustu yalniz Mino'nun basi */
 #stage{flex:none;position:relative;padding-top:var(--top);background:radial-gradient(120% 95% at 50% 8%,#23505a 0,#173740 48%,var(--deep) 100%);transition:filter .6s;overflow:hidden;border-radius:0 0 28px 28px;z-index:2;box-shadow:0 8px 24px #0006}
 #stage.night{filter:brightness(.74) saturate(.75)}
@@ -84,7 +91,7 @@ input[type=range]{width:100%;accent-color:var(--mint);height:32px}
 .word small{color:var(--soft);font-size:12px}
 .word.known small{color:var(--mint)}
 .dots{display:inline-flex;gap:4px;margin-right:6px;vertical-align:1px}.dots i{width:7px;height:7px;border-radius:7px;border:1px solid var(--soft)}.known .dots i,.dots i.f{background:var(--mint);border-color:var(--mint)}
-.level{display:flex;align-items:center;gap:14px}.level strong{font-size:22px}.steps{flex:1;display:grid;grid-template-columns:repeat(4,1fr);gap:5px}.steps i{height:8px;border-radius:8px;background:#0d2228}.steps i.f{background:var(--mint)}
+.level{display:flex;align-items:center;gap:14px}.level strong{font-size:22px}.steps{flex:1;display:grid;grid-template-columns:repeat(8,1fr);gap:5px}.steps i{height:8px;border-radius:8px;background:#0d2228}.steps i.f{background:var(--mint)}
 
 nav{flex:none;display:grid;grid-template-columns:repeat(5,1fr);background:var(--deep);padding:6px 6px calc(6px + var(--foot))}
 nav button{border:0;background:none;color:var(--soft);font-size:12px;padding:6px 0;border-radius:14px;min-height:52px}
@@ -149,6 +156,7 @@ nav button[aria-selected=true]{color:var(--mint);background:#1a363e}
       <p class="note" style="color:#f1d3c0">Sanal robotun yanındasın. Burada yaptıkların robotta olur, uygulama yalnız izler.</p>
       <div class="grid three" style="margin-top:8px"><button class="btn" data-side="press 110">Başına dokun</button><button class="btn" data-side="say 1">“Merhaba” de</button><button class="btn" data-side="say 8">“Dans et” de</button><button class="btn" data-side="say 4">“Üzül” de</button><button class="btn" data-side="say 5 1.1">Anlaşılmaz konuş</button><button class="btn" data-side="press 1500">Uzun dokun</button></div>
     </div>
+    <div class="card"><strong id="life-home-name">Yaşam evresi</strong><p class="note" id="life-home-desc">Mino ile zaman geçirerek gelişimini izle.</p><button class="btn wide" data-page="ders">Gelişim ve hatıralar</button></div>
     <div class="card">
       <div class="meter"><span>Tokluk</span><u><b id="m-food"></b></u><span id="v-food">–</span></div>
       <div class="meter"><span>Bağ</span><u><b id="m-bond"></b></u><span id="v-bond">–</span></div>
@@ -173,10 +181,25 @@ nav button[aria-selected=true]{color:var(--mint);background:#1a363e}
     <div class="words" id="words"></div>
   </section>
   <section id="p-ders" hidden>
-    <div class="card"><div class="level"><strong id="level">Bebek</strong><div class="steps" id="steps"><i></i><i></i><i></i><i></i></div></div><p class="note" id="progress"></p>
+    <div class="card life-card" id="life-card">
+      <div class="level"><strong id="level">Bebek</strong><div class="steps" id="steps" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+      <p id="life-desc" class="note"></p><progress id="life-progress" max="100" value="0" aria-label="Toplam yaşam döngüsü ilerlemesi"></progress>
+      <p id="life-active" class="note"></p><p id="life-total-pct" class="note"></p><p id="life-daily" class="note"></p>
+      <p id="life-next" class="soft"></p><p id="life-summary"></p>
+      <p id="life-path">Bebek → Çocuk → Ergen → Genç → Olgun → Usta → Yaşlı → Ölümsüz Arkadaş</p>
+      <p class="note">360+ günlük hedef · 2160 etkin saat · günde en çok 6 saat. Yalnız gerçek etkileşim sonrası uyanık zaman sayılır; uyurken, beklerken veya bağlantı yokken gelişmez.</p>
+      <p id="life-legacy" class="alert" hidden>360 günlük yaşam döngüsü için robot firmware’ini güncelle.</p></div>
+    <div class="card" id="life-curiosity-card" hidden><h2>Merak ve sohbet</h2><p id="life-question" class="note">Mino’nun merakını keşfet.</p><button class="btn wide" id="life-question-next">Bana bir soru sor</button><p class="note">Bu sohbet soruları cihazda üretilir, dışarıya veri göndermez.</p></div>
+    <div class="card" id="life-memory-card" hidden><h2>Hatıralar</h2><p id="life-memory" class="note"></p><button class="btn wide" id="life-story-next">Anılarından bir masal anlat</button><p id="life-story" class="note"></p><div class="grid two"><button class="btn wide" id="life-story-speak" hidden>Masalı sesli oku</button><button class="btn wide" id="life-story-stop" hidden>Okumayı durdur</button></div><p class="note" id="life-speech-status"></p><p class="note">Masal, kaydedilmiş olay sayılarına dayanan özgün bir kurmacadır. Mino gerçek bilinç değil, kalıcı bir kişilik simülasyonudur.</p></div>
+    <div class="card"><h2>Eğitim</h2><p class="note" id="progress"></p><p id="life-training-note" class="note" hidden>Konuşma eğitimi Çocuk evresinde açılır.</p>
       <div class="grid two"><button class="btn main" data-cmd="lesson" data-ble>Derse başla</button><button class="btn" data-cmd="quiz" data-ble>Sınav yap</button></div>
       <div class="grid three"><button class="btn" data-cmd="t1">Geç</button><button class="btn" data-cmd="t2">Geri al</button><button class="btn" data-cmd="t3">Bitir</button></div>
       <p class="note">Derste kelime robotun ekranında yazar; bekle, sonra bir kez söyle. Bu üç düğme ders sürerken çalışır.</p></div>
+    <div class="card" id="demo-training" hidden><h2>Sanal mikrofon</h2><p class="note">Yalnız Sanal Mino içindir. Robotun dinlemesini bekle; her basışta seçtiğin sesten bir örnek söylenir. Kelimeyi kendiliğinden öğretmez veya gelişimini hızlandırmaz.</p>
+      <label>Söylenecek ses<select id="demo-word" disabled></select></label>
+      <button class="btn wide" id="demo-say" disabled>Seçilen sesi söyle</button>
+      <button class="btn wide" id="demo-prompt" disabled>Derste gösterilen sesi söyle</button>
+      <p class="note" id="demo-training-status" role="status"></p></div>
     <h2>Tek kelime öğret</h2>
     <p class="note" style="margin:0 2px 8px">Kelimeye dokun, 1 saniye bekle, robota doğru bir kez söyle.</p>
     <div class="words" id="teach"></div>
@@ -230,8 +253,8 @@ nav button[aria-selected=true]{color:var(--mint);background:#1a363e}
     <div class="card"><div class="grid two"><label>Enlem<input id="lat" type="text" inputmode="decimal" placeholder="38.42"></label><label>Boylam<input id="lon" type="text" inputmode="decimal" placeholder="27.14"></label></div>
       <button class="btn wide" id="weather">Al ve Mino'ya göster</button><p class="note" id="wx">Konum izni istenmez. Veri: Open-Meteo.</p></div>
     <h2>Yapay zekâ (isteğe bağlı)</h2>
-    <div class="card"><label>Sunucu adresi<input id="ai-url" type="text" inputmode="url" autocomplete="off" placeholder="https://… veya http://192.168.1.10:8765"></label><label>Erişim anahtarı (saklanmaz)<input id="ai-key" type="password" autocomplete="off"></label><label>Sorun<input id="ai-ask" type="text" maxlength="500"></label>
-      <button class="btn wide" id="ai-go">Sor</button><p id="ai-out" class="note">Yalnız yazdığın mesaj gönderilir; mikrofon sesi hiçbir yere gitmez.</p></div>
+    <div class="card"><p class="note" id="ai-stage-note">Usta evresinde açılır. Bağlı bir HTTPS yanıt hizmeti ve açık izin gerekir.</p><label>Sunucu adresi<input id="ai-url" type="text" inputmode="url" autocomplete="off" placeholder="https://mino-sunucu:8787/ask"></label><label>Erişim anahtarı (saklanmaz)<input id="ai-key" type="password" autocomplete="off"></label><label>Sorun<input id="ai-ask" type="text" maxlength="500"></label>
+      <button class="btn wide" id="ai-go">Sor</button><p id="ai-out" class="note">Yalnız gönderdiğin mesaj ve yaşam evresi iletilir; mikrofon sesi ve hatıralar gönderilmez. Bu uygulama kendi başına internette araştırma yapmaz.</p></div>
     <p class="note" id="about"></p>
   </section>
 </main>
@@ -245,7 +268,8 @@ nav button[aria-selected=true]{color:var(--mint);background:#1a363e}
 <dialog id="sync-dialog" aria-labelledby="sync-title">
   <h2 id="sync-title">Mino ile eşitle</h2>
   <div id="sync-choose"><p>Gerçek robot bağlandı. Sanal Mino’nun deneyimini ve ayarlarını robota aktarmak ister misin?</p>
-    <p class="note">Seçtiğin yön diğer cihazın taşınabilir profilini değiştirir. PIN, Wi-Fi parolası ve ses eğitimi örnekleri aktarılmaz.</p>
+    <p class="note">Seçtiğin yön diğer cihazın taşınabilir profilini değiştirir. PIN, Wi-Fi parolası ve ses eğitimi örnekleri aktarılmaz. Yaşam süresi, günlük kota ve hatıralar geriye alınmaz.</p>
+    <p class="note" id="sync-compat"></p>
     <button id="sync-push" class="btn main wide">Evet · Telefondan robota</button>
     <button id="sync-pull" class="btn wide">Hayır · Robottan telefona</button>
     <button id="sync-cancel" class="btn warn wide">Vazgeç · Sanal Mino’ya dön</button>

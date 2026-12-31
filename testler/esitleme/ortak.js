@@ -3,7 +3,6 @@
    arasina gecikmesi, tikanmasi ve kopmasi ayarlanabilen bir hat koyar. Saat sanaldir; saatler dakikalara sigar. */
 const path = require('path'), { spawn } = require('child_process');
 const Mino = require(path.join(__dirname, '../../android/app/src/main/assets/mino.js'));
-const PIN = '246813';
 
 class Robot {
   constructor(exe) { this.exe = exe; this.start(); }
@@ -36,10 +35,10 @@ class World {
   /* link: {kind:'ble'|'wifi', mtu, lat:[en az, en cok], loss:0..1 (telefon bildirimi kacirir), refuse:0..1 (robotun tamponu dolu)} */
   constructor(exe, link, opts) {
     opts = opts || {};
-    this.link = Object.assign({ kind: 'ble', mtu: 128, lat: [8, 40], loss: 0, refuse: 0 }, link);
+    this.link = Object.assign({ kind: 'ble', mtu: 160, lat: [8, 40], loss: 0, refuse: 0 }, link);
     this.robot = new Robot(exe); this.rnd = dice(opts.seed || 7); this.step = opts.step || 20; this.now = 0; this.up = false; this.appOn = false; this.appTick = -1e9;
     this.toApp = []; this.toRobot = []; this.replies = new Map(); this.httpId = 1; this.lastArrive = 0; this.lastSend = 0; this.sent = []; this.ready = [];
-    this.history = []; this.events = []; this.robotEvents = []; this.deadSeen = 0; this.dropped = 0; this.pack = 0; this.refusals = 0; this.epoch = 0; this.begin = opts.start || 0;
+    this.history = []; this.events = []; this.robotEvents = []; this.deadSeen = 0; this.dropped = 0; this.pack = 0; this.refusals = 0; this.epoch = 0; this.begin = opts.start || 0; this.age = opts.age === undefined ? 840*3600 : opts.age;
     const self = this;
     this.pipe = this.link.kind === 'ble'
       ? { send: c => self.bleSend(c), dead: () => { self.deadSeen++; } }
@@ -51,24 +50,28 @@ class World {
   async boot(words) {
     if (this.begin) await this.robot.ask('now ' + this.begin);
     await this.robot.ask('seed ' + Math.floor(this.rnd() * 4e9));
+    // Old behavior audits deliberately exercise the mature-stage feature set.
+    // The independent lifecycle audit starts at age 0 and verifies every threshold.
+    const r = await this.robot.ask('test-age ' + this.age); if (r[0] !== 'ok') throw new Error('Native QA fixture unavailable');
     for (const w of words || []) await this.robot.ask('know ' + w);
     if (this.link.kind === 'wifi') await this.robot.ask('wifi');
     await this.run(this.step);
   }
   delay() { const [a, b] = this.link.lat; return a + this.rnd() * (b - a); }
   /* Bluetooth: yazma sirayla gider, onayi doner */
-  bleSend(c) { const at = Math.max(this.now + this.delay(), this.lastSend); this.lastSend = at; this.toRobot.push({ at, line: 'write ' + PIN + '|' + c.replace(/%/g, '%25').replace(/\n/g, '%0A').replace(/\+/g, '%2B'), cmd: c, epoch: this.epoch }); this.sent.push({ t: this.now, c }); }
+  bleSend(c) { const at = Math.max(this.now + this.delay(), this.lastSend); this.lastSend = at; this.toRobot.push({ at, line: 'write ' + this.demoPin + '|' + c.replace(/%/g, '%25').replace(/\n/g, '%0A').replace(/\+/g, '%2B'), cmd: c, epoch: this.epoch }); this.sent.push({ t: this.now, c }); }
   /* Wi-Fi: istek gider, robot loop() icinde yanitlar, yanit doner; hat yoksa zaman asimi */
   http(p, a) {
     if (a.cmd) this.sent.push({ t: this.now, c: a.cmd });
     return new Promise(res => {
-      const id = this.httpId++, args = Object.assign({ pin: PIN }, a), q = Object.keys(args).map(k => k + '=' + encodeURIComponent(args[k])).join('&');
+      const id = this.httpId++, args = Object.assign({ pin: this.demoPin }, a), q = Object.keys(args).map(k => k + '=' + encodeURIComponent(args[k])).join('&');
       if (!this.up || this.rnd() < this.link.loss) { this.ready.push({ at: this.now + 1500, f: () => res({ code: 0, body: '' }) }); return; }
       this.replies.set(id, res); this.toRobot.push({ at: this.now + this.delay(), line: 'http ' + id + ' ' + p + ' ' + q, epoch: this.epoch });
     });
   }
   /* Telefon tarafi */
   async connect(fresh) {                                      // hat kurulur ve uygulama oturumu acar
+    this.demoPin=(await this.robot.ask('demo-pin'))[0]; if(!/^\d{6}$/.test(this.demoPin))throw Error('mock PIN unavailable');
     if (this.link.kind === 'ble') { const r = await this.robot.ask('conn ' + this.link.mtu); if (r[0] !== 'ok') return false; }
     this.up = true; this.appOn = true; this.epoch++; this.lastArrive = this.lastSend = 0;
     if (this.link.kind === 'wifi') this.pipe.start(this.session);
@@ -81,7 +84,7 @@ class World {
   }
   async leave() {                                              // uygulamadan cikis: once "unlink", sonra hat kapanir (MainActivity.leave)
     this.session.close(); this.appOn = false; if (this.link.kind === 'wifi') this.pipe.stop();
-    const line = this.link.kind === 'ble' ? 'write ' + PIN + '|unlink' : 'http ' + this.httpId++ + ' /cmd pin=' + PIN + '&cmd=unlink';
+    const line = this.link.kind === 'ble' ? 'write ' + this.demoPin + '|unlink' : 'http ' + this.httpId++ + ' /cmd pin=' + this.demoPin + '&cmd=unlink';
     await this.robot.ask(line); await this.run(200); await this.cut();
   }
   async kill() { this.session.close(); this.appOn = false; if (this.link.kind === 'wifi') this.pipe.stop(); await this.cut(); }   // uygulama coktu: veda yok
@@ -156,4 +159,4 @@ function finish(score, limit, file) {
   if (file) require('fs').writeFileSync(file, JSON.stringify({ ad: score.name, oran: +score.worst().toFixed(2), sinir: limit, gecti: ok, gruplar: [...score.rows].map(([k, r]) => ({ ad: k, dogru: r.ok, toplam: r.n })), kalanlar: score.fails }, null, 1) + '\n');
   console.log(ok ? 'GECTI  ' + score.name + ': %' + score.worst().toFixed(2) + ' > %' + limit : 'KALDI  ' + score.name); process.exitCode = ok ? 0 : 1;
 }
-module.exports = { Mino, World, Robot, Score, finish, dice, readTruth, toHex, PIN };
+module.exports = { Mino, World, Robot, Score, finish, dice, readTruth, toHex };

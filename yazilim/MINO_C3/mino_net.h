@@ -21,10 +21,10 @@
 #define MINO_PROFILE_UUID "ea2c2205-7816-437e-8bd8-e2f04c39c501"
 #define MINO_LIVE_UUID "ea2c2204-7816-437e-8bd8-e2f04c39c501"
 // The callback/task only queues a command; all servos/audio/flash are changed in loop().
-struct NetCommand{char text[112];bool viaBle;};
+struct NetCommand{char text[128];bool viaBle;};
 class MinoNetwork {
   QueueHandle_t q=nullptr;
-  char portable[105]={};
+  char portable[121]={};
   char settings[96]="MINO|25|35|1|0|-|off|0|0";
   struct Cred{uint8_t ver=1;char ssid[33]={};char pass[64]={};} cred;
   char state[24]="F070B025E080S0G0W000";
@@ -140,18 +140,18 @@ class MinoNetwork {
     if(ESP.getFreeHeap()<FLOOR_BLE){Serial.println("BLE acilmadi: bos bellek az");return;}
     if(!NimBLEDevice::init(MINO_NET_NAME)){Serial.println("BLE baslatilamadi");return;}
     // Passkey authenticated encrypted link; change the demo PIN before deployment.
-    NimBLEDevice::setMTU(128);NimBLEDevice::setSecurityAuth(true,true,true);
+    NimBLEDevice::setMTU(160);NimBLEDevice::setSecurityAuth(true,true,true);
     NimBLEDevice::setSecurityPasskey(strtoul(MINO_CONTROL_PIN,nullptr,10));
     NimBLEDevice::setSecurityIOCap(BLE_HS_IO_DISPLAY_ONLY);
     auto* server=NimBLEDevice::createServer();server->setCallbacks(&servercb,false);server->advertiseOnDisconnect(true);
     bleServer=server;auto* svc=server->createService(MINO_SVC_UUID);
-    auto* cmd=svc->createCharacteristic(MINO_CMD_UUID,NIMBLE_PROPERTY::WRITE|NIMBLE_PROPERTY::WRITE_ENC|NIMBLE_PROPERTY::WRITE_AUTHEN,120);
+    auto* cmd=svc->createCharacteristic(MINO_CMD_UUID,NIMBLE_PROPERTY::WRITE|NIMBLE_PROPERTY::WRITE_ENC|NIMBLE_PROPERTY::WRITE_AUTHEN,140);
     cmd->setCallbacks(&rxcb);
     stateChar=svc->createCharacteristic(MINO_STA_UUID,NIMBLE_PROPERTY::READ|NIMBLE_PROPERTY::READ_ENC|NIMBLE_PROPERTY::READ_AUTHEN,24);
     stateChar->setValue(reinterpret_cast<const uint8_t*>(state),strlen(state));
     cfgChar=svc->createCharacteristic(MINO_CFG_UUID,NIMBLE_PROPERTY::READ|NIMBLE_PROPERTY::READ_ENC|NIMBLE_PROPERTY::READ_AUTHEN,96);
     cfgChar->setValue(reinterpret_cast<const uint8_t*>(settings),strlen(settings));
-    portableChar=svc->createCharacteristic(MINO_PROFILE_UUID,NIMBLE_PROPERTY::READ|NIMBLE_PROPERTY::READ_ENC|NIMBLE_PROPERTY::READ_AUTHEN,105);
+    portableChar=svc->createCharacteristic(MINO_PROFILE_UUID,NIMBLE_PROPERTY::READ|NIMBLE_PROPERTY::READ_ENC|NIMBLE_PROPERTY::READ_AUTHEN,121);
     portableChar->setValue(reinterpret_cast<const uint8_t*>(portable),strlen(portable));
     liveChar=svc->createCharacteristic(MINO_LIVE_UUID,NIMBLE_PROPERTY::NOTIFY,Live::MAX_PACKET);
     if(!server->start()){Serial.println("BLE sunucusu baslatilamadi");NimBLEDevice::deinit(true);stateChar=nullptr;cfgChar=liveChar=portableChar=nullptr;bleServer=nullptr;return;}
@@ -222,7 +222,7 @@ class MinoNetwork {
   }
   void portableState(const char* s){
     if(!strcmp(portable,s))return;
-    strncpy(portable,s,sizeof(portable));portable[104]=0;
+    strncpy(portable,s,sizeof(portable));portable[120]=0;
 #if MINO_ENABLE_BLE
     if(ble&&portableChar)portableChar->setValue(reinterpret_cast<const uint8_t*>(portable),strlen(portable));
 #endif

@@ -1,8 +1,8 @@
-# Mino Android uygulaması v0.9.2 (kaynak test yaması)
+# Mino Android uygulaması v0.9.3 (yaşam döngüsü test sürümü)
 
 Mino'nun başı telefonda: robotun ekranını, hareketini ve duyduğu sesli komutları canlı gösterir; ekrandaki Mino'ya yaptığın dokunuşlar robota geçer. Nasıl eşitlendiği: [ESITLEME.md](../belgeler/ESITLEME.md).
 
-**Profil protokolü v0.9.0 ile uyumludur; kesilen yazma koruması için robotu da v0.9.1’e güncelle.** v0.8 yalnızca önceki canlı kontrolü sunabilir. Eski v0.3 APK bu kaynak paketinde yoktur.
+**v0.9.3 yaşam döngüsü:** robot firmware’i de v0.9.3 olmalıdır. Eski v1 profil biçimi okunur, yeni yaş ve günlük kota için v2 profil ve uygun BLE MTU gerekir. v0.8 yalnızca önceki canlı kontrolü sunabilir. Eski v0.3 APK bu kaynak paketinde yoktur. [Yaşam döngüsü](../belgeler/YASAM_V093.md).
 
 > Gerçek telefon ve gerçek robotla henüz denenmedi. Robotun gerçek yazılımı ile uygulamanın gerçek kodu bilgisayarda karşılıklı denendi.
 
