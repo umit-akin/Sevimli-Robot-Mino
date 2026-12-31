@@ -43,6 +43,8 @@ Montaj sonrası düz, kaymaz yüzeyde önce tek motor ve kısa darbe, sonra iki 
 
 ### MX1508 bağlantısı (fotoğraftaki kart)
 
+[Alternatif parça listesi (CSV)](../elektronik/titresim_mx1508.csv). Stok tek MOSFET devresinin yerine kullanılır; mevcut güç bütçesi bu çift motoru kapsamaz. Aynı 5 V adaptörden ayrı 3 V regülatör beslenecekse toplam kalkış akımı, adaptör kapasitesi, kablo ve sigorta payı yeniden doğrulanmalıdır.
+
 [Direnc.net'teki MX1508 kartı](https://www.direnc.net/mx1508-dc-motor-surucu-modulu-l298-mini) iki DC motor kanalı içerir; 1,8–7 V kontrol girişi belirtilmiştir. Fotoğraftaki entegre MX1508'dir, L298N değildir. Aynı isim altında farklı kartlar satılabildiğinden kartın işaretlerini karşılaştır.
 
 | MX1508 terminali | Bağlantı |
@@ -87,4 +89,11 @@ python testler/run_tests.py protokol uygulama yuz ekran ekran_arayuz boyun0 boyu
 
 Yerel OpenSCAD/VTK denetimleri: geniş takımın baskı ağları kapalı ve referansla eş; 35 tilt pozu × 77 parça çifti, birleşik pan/tilt 25 poz × 6 çift, hem ızgaralı hem düz arka kapakta geçer. Durdurucu ±18,5° deneyinde direk kabuğa dayanır; fiziksel test zorunlu. Aksesuar 230 durum geçti. Yuva/motor ve sürücü çakışma karşılaştırmalarında CAD zarfı sığdı. Bilgisayar firmware testlerinde gece yarısı, millis taşması, süreli dijital saat, uzun uyku, dokunma, titreşim darbe sınırı ve iptali kontrol edildi.
 
-Gerçek ESP32-C3, Android ve stok mekanik derlemeleri GitHub Actions ile ayrıca denetlenir. **Henüz gerçek robot veya titreşim motorunda fiziksel yük, sıcaklık, akım, devrilme ve kablo testi yapılmadı.** Bu nedenle isteğe bağlı donanım ayarları kapalı kalır.
+### GitHub Actions denetimi
+
+[25. denetim çalışması](https://github.com/umit-akin/Sevimli-Robot-Mino/actions/runs/52951607132):
+
+- Yazılım: 26/26 grup geçti; elektronik ve belge denetimi başarılı.
+- ESP32-C3: 5/5 profil (varsayılan, pan, pan+tilt+titresim, geniş boyun+titresim+özel2 kapan ve SSD1306). Flash %52, sabit RAM %32; kaynak uyarısı 0.
+- Android: Debug APK derlendi, gömülü WebAssembly aynı firmware kaynağıyla derlendi ve yaşam/profil denetimi geçti. [Test derlemesi ve denetim dosyaları](https://github.com/umit-akin/Sevimli-Robot-Mino/actions/runs/52951607132). Bu, yeni imzalı bir Releases APK'sı değildir; mevcut kurulumu kaldırma.
+- Mekanik: stok ve geniş takımın hareket, çarpışma, ağ ve titreşim montajı denetimleri bu çalışma sayfasından izlenebilir. **Henüz gerçek robot veya titreşim motorunda fiziksel yük, sıcaklık, akım, devrilme ve kablo testi yapılmadı.** Bu nedenle isteğe bağlı donanım ayarları kapalı kalır.

@@ -1,5 +1,7 @@
 # Kablolama ve güç
 
+> Çift 10×3 mm 3 V coin motor ve MX1508 için [alternatif titreşim bağlantısı ve motor yuvaları](YAMA_BOYUN_UYKU_TITRESIM.md). Aşağıdaki tablo stok tek MOSFET devresine aittir; iki seçeneği birlikte bağlama.
+
 Tam liste: [baglanti.csv](../elektronik/baglanti.csv). Akım hesabı: [guc_butcesi.csv](../elektronik/guc_butcesi.csv). Alınacaklar: [malzemeler.csv](../elektronik/malzemeler.csv). Bu üç tablo ile yazılımdaki pinler otomatik karşılaştırılır:
 
 ```powershell

@@ -1,0 +1,9 @@
+Grup;Adet;Parca;Ozellik;Not
+Motor;2;Coin ERM titresim motoru;10 x 3 mm, 3 V DC;Nominal ve kalkis akimini olc
+Surucu;1;MX1508 iki kanal;24.7 x 21 x 7 mm kart;IN1/IN3 ortak kontrol, IN2/IN4 GND, ayri kanal cikislari
+Besleme;1;3.0 V regulator;Iki motorun toplam kalkis akimina uygun;Motor beslemesi C3 3V3 pininden degil
+Direnc;2;Pull-down;10 kohm;IN1 ve IN3 uclarinda GND
+Montaj;2;Coin yuva;13.6 mm dis cap;Ayri yuva veya tek butunlesik taban
+Montaj;1;Yalitkan tasiyici;Sol yedek plaket oluguna uygun;Kablo ve lehim payini dogrula
+Montaj;1;Yalitkan bant ve kablo bagi;Ince, kuvvetli, sicakliga uygun;Motor ve surucuyu sabitle
+Guvenlik;1;Motor besleme ayirici;Ilk deneme icin fiziki ayirma;Acılıs GPIO21 UART darbesini olc, gerekirse varsayilan kapali gecikmeli donanim kilidi
