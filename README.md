@@ -5,10 +5,12 @@
 ## Android uygulamasını indir
 
 <!-- MINO:APK:START -->
-<!-- MINO:APK-VERSION:v0.9.4 -->
-**Güncel imzalı Android APK + robot yazılımı: v0.9.6 yayını bekleniyor.**
+<!-- MINO:APK-VERSION:v0.9.6 -->
+**[Mino Android v0.9.6 — APK indir](https://github.com/umit-akin/Sevimli-Robot-Mino/releases/download/v0.9.6/Mino-Apk-Android-v0.9.6.apk)**
 
-Kalıcı imza kurulumu tamamlanıp yayın doğrulanınca burada otomatik olarak en yeni APK ve uyumlu robot güncellemeleri gösterilir. Şu anda eski test APK'sını güncel yazılım olarak yüklemeyin. [OTA ilk geçiş ve imza rehberi](belgeler/OTA.md).
+Android 8 ve üzeri · Kalıcı imzalı ön sürüm · [Sürüm notları ve robot .mino dosyaları](https://github.com/umit-akin/Sevimli-Robot-Mino/releases/tag/v0.9.6) · [Tüm sürümler](https://github.com/umit-akin/Sevimli-Robot-Mino/releases)
+
+> **Kurulum:** İlk kalıcı imzalı sürüm ve OTA uyumlu robot geçişi bir defalıktır. Sonraki aynı imzalı, uyumlu sürümler uygulama üzerinden kullanıcı onayıyla güncellenir. Eski test imzası farklıysa verilerini yedeklemeden uygulamayı kaldırma. [OTA rehberi](belgeler/OTA.md). Fiziksel robot kabulü henüz tamamlanmadı.
 <!-- MINO:APK:END -->
 
 **Güncel kurulum için karekod (değişmeyen bağlantı)**
@@ -186,6 +188,20 @@ BLE simülasyonunda önceki v0.9.5 ile aynı iki OLED örneği farkı mevcut; bu
 Yeni duyurular burada, sayfanın sonunda en son eklenen kayıt üstte olacak şekilde tutulur. Kaynak güncellemesi ile indirilebilir imzalı yayın ayrı belirtilir; test yapısı yayımlanmış sürüm olarak duyurulmaz. [Tam değişiklik kaydı](DEGISIKLIKLER.md) · [GitHub Releases](https://github.com/umit-akin/Sevimli-Robot-Mino/releases)
 
 <!-- MINO:DUYURU:START -->
+<!-- MINO:RELEASE:v0.9.6 -->
+### 01.01.2027 — Mino v0.9.6: imzalı güncelleme yayımlandı
+
+**[APK ve robot güncellemeleri](https://github.com/umit-akin/Sevimli-Robot-Mino/releases/tag/v0.9.6)** · Ön sürüm (gerçek cihaz kabulü bekleniyor).
+
+- Gerçek robot için ayrı, GitHub tabanlı donanım eşleşmeli OTA; imza ve SHA-256 doğrulaması, eski sürümü yazmama.
+- OLED menüsünde bir dokunuş HAYIR (3 saniye bekleme), iki dokunuş EVET. Reddetme, bir sonraki fiziksel yeniden başlatmaya kadar sürer.
+- Android için kalıcı APK imza parmak izi; robot için sabit P-256 doğrulama anahtarı; yayın iş akışı sırlar eksikse durur.
+- Yayın varlıkları yalnız APK ve donanım profiline ait .mino güncelleme dosyaları. Kaynaklar ana dalda tutulur.
+- OTA kurulumu sırasında servo, titreşim ve ses durur, gelişim kaydedilir; imzalı cihaz imajı ayrı uygulama bölümünde doğrulanır.
+- Ana sayfa sonunda tarihli kaynak/yayın duyuruları; doğrulanmış kalıcı imzalı yayın sonrası sürüm notları ve indirme bağlantıları otomatik güncellenir.
+- Değişmeyen güncel indirme karekodu; sadece doğrulanmış kalıcı imzalı APK ve aynı sürüm robot dosyaları ana kurulum alanında gösterilir. Eski test karekodları arşivde tutulur; ilk USB kurulumu aynı yayın etiketiyle yapılır. Yer tutucu imza ayarını kurtaran tek seferlik betik, mevcut güven çıpası veya OTA yayını bulursa anahtar değişikliğini engeller. Yayın iş akışı her önceki OTA yayınının public APK/robot imza parmak izleriyle de eşleşme ister.
+- [OTA rehberi](belgeler/OTA.md).
+
 ### 01.01.2027 — Kalıcı güncel kurulum karekodu
 
 - Ana indirme alanı sabit karekod üzerinden açılır; yalnız doğrulanmış aynı sürüm APK ve robot dosyaları yayın sonrasında gösterilir. Eski test karekodları arşivde kaldı. Kalıcı imza kurulumu bekleniyor. Yeni yayınlar önceki imzalı OTA yayınlarıyla aynı APK ve robot anahtar parmak izlerini kullanmak zorunda.
