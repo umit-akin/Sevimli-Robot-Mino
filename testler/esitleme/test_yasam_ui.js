@@ -62,3 +62,12 @@ test('Anılar ve kişilik yalnız gerçek sayaç ve tercihleri yansıtır',()=>{
  const mood=M.personality(p,{bond:80},{accuracy:90,lessons:5});assert.match(mood,/bağlı/);assert.match(mood,/derslerde başarılı/);assert.match(mood,/Disko/);assert(M.curiosity(p,{lessons:5},4).includes('oyun'));
 });
 console.log('GECTI '+pass+'/'+pass+' yaşam ve arayüz test grubu');
+
+test('Yedekten dönüş yaşamı ve deneyim sayaçlarını geriletmez, dosyaları toplayarak yaş üretmez',()=>{
+ const local=mk(2,{active:200000,day:20830,daily:19000,peak:40,memory:1,touches:9,lessons:7,rounds:9,wins:5});
+ const file=mk(2,{active:100000,day:20830,daily:220,peak:80,memory:2,feeds:4,wins:2,rounds:4,interactions:111});
+ const p=M.parseProfileWire(M.restoreProfileWire(file,local));assert.equal(p.activeSeconds,200000);assert.equal(p.dailySeconds,19000);
+ assert.equal(p.memoryFlags,3);assert.equal(p.peakBond,80);assert.equal(p.touches,9);assert.equal(p.feeds,4);assert.equal(p.wins,5);assert.equal(p.rounds,9);
+ assert.equal(p.lessons,7);assert.equal(p.interactions,111);assert.equal(M.restoreProfileWire(mk(1),local),'');assert.equal(M.restoreProfileWire('invalid',local),'');
+ const repeat=M.parseProfileWire(M.restoreProfileWire(file,M.restoreProfileWire(file,local)));assert.deepEqual(repeat,p);
+});

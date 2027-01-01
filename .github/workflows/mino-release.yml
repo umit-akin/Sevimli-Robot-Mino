@@ -1,7 +1,7 @@
 name: Mino OTA - test, derleme ve yayın
 on:
   push:
-    branches: [test/v0.9.6-ota]
+    branches: [test/v0.9.6-ota, test/v0.9.7-guvenlik]
   workflow_dispatch:
     inputs:
       publish:
@@ -18,6 +18,31 @@ defaults:
   run:
     shell: bash
 jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Yayın ön koşulları (test dalı özel anahtar kullanmaz)
+        if: inputs.publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MINO_KEYSTORE_BASE64: ${{ secrets.MINO_KEYSTORE_BASE64 }}
+          MINO_STORE_PASSWORD: ${{ secrets.MINO_STORE_PASSWORD }}
+          MINO_KEY_ALIAS: ${{ secrets.MINO_KEY_ALIAS }}
+          MINO_KEY_PASSWORD: ${{ secrets.MINO_KEY_PASSWORD }}
+          MINO_OTA_PRIVATE_KEY: ${{ secrets.MINO_OTA_PRIVATE_KEY }}
+          MINO_OTA_PUBLIC_KEY: ${{ vars.MINO_OTA_PUBLIC_KEY }}
+          APK_CERT: ${{ vars.MINO_APK_CERT_SHA256 }}
+          OTA_PUBLIC_SHA: ${{ vars.MINO_OTA_PUBLIC_SHA256 }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = refs/heads/main
+          for k in MINO_KEYSTORE_BASE64 MINO_STORE_PASSWORD MINO_KEY_ALIAS MINO_KEY_PASSWORD MINO_OTA_PRIVATE_KEY MINO_OTA_PUBLIC_KEY APK_CERT OTA_PUBLIC_SHA; do
+            if [ -z "${!k}" ]; then echo "::error::Eksik yayın ayarı: $k"; exit 1; fi
+          done
+          TAG=v$(sed -n "s/.*versionName '\([^']*\)'.*/\1/p" android/app/build.gradle)
+          gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/releases?per_page=100" > "$RUNNER_TEMP/mino-release-history.json"
+          python3 araclar/yayin_anasayfa.py --tag "$TAG" --prepare "$RUNNER_TEMP/mino-release-notes.md" --history-json "$RUNNER_TEMP/mino-release-history.json" --apk-cert "$APK_CERT" --ota-public-sha "$OTA_PUBLIC_SHA"
   denetim:
     needs: apk
     runs-on: ubuntu-latest
@@ -48,6 +73,8 @@ jobs:
       - run: node testler/esitleme/test_ota_arayuz.js | tee rapor/ota-arayuz.txt
       - run: python3 testler/test_ota_paket.py | tee rapor/ota-imza.txt
       - run: python3 testler/test_yayin_duyurusu.py | tee rapor/yayin-duyurusu.txt
+      - run: python3 testler/test_release_security_order.py | tee rapor/yayin-sirasi.txt
+      - run: python3 testler/test_yayin_varliklari.py | tee rapor/yayin-varliklari.txt
       - name: Yaşam arayüzü testleri
         run: |
           node testler/esitleme/test_yasam_ui.js | tee rapor/yasam-arayuz.txt
@@ -61,6 +88,8 @@ jobs:
           java -cp rapor/java com.mino.companion.TestFirmwarePolicy | tee rapor/java-ota.txt
           javac -encoding UTF-8 -d rapor/java android/app/src/main/java/com/mino/companion/NetPolicy.java android/app/src/main/java/com/mino/companion/OpWatchdog.java testler/java/com/mino/companion/TestAudit.java
           java -cp rapor/java com.mino.companion.TestAudit | tee rapor/java-ag.txt
+          javac -encoding UTF-8 -cp rapor/java -d rapor/java android/app/src/main/java/com/mino/companion/ProfileBackup.java testler/java/com/mino/companion/TestProfileBackup.java
+          java -cp rapor/java com.mino.companion.TestProfileBackup | tee rapor/java-yedek.txt
       - name: Sanal Mino'yu derle
         run: |
           mkdir -p rapor
@@ -83,6 +112,7 @@ jobs:
           name: denetim-raporlari
           path: rapor
   apk:
+    needs: preflight
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -195,6 +225,7 @@ jobs:
           path: goruntuler
 
   esp32-guncel-yazilim:
+    needs: preflight
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -291,8 +322,14 @@ jobs:
           # Both current keys must agree with all earlier signed OTA releases.
           gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/releases?per_page=100" > "$RUNNER_TEMP/mino-release-history.json"
           python3 araclar/yayin_anasayfa.py --tag "$TAG" --prepare "$RUNNER_TEMP/mino-release-notes.md" --history-json "$RUNNER_TEMP/mino-release-history.json" --apk-cert "$APK_CERT" --ota-public-sha "$OTA_PUBLIC_SHA"
-          gh release create "$TAG" --target "$GITHUB_SHA" --prerelease --title "Mino $TAG — İmzalı Güncellemeler" --notes-file "$RUNNER_TEMP/mino-release-notes.md" "apk/Mino-Apk-Android-$TAG.apk" firmware/*.mino
-          gh release view "$TAG" --json tagName,isPrerelease,assets,url
+          TITLE="Mino $TAG — İmzalı Güncellemeler"
+          if [ "$TAG" = v0.9.7 ]; then TITLE="Mino $TAG — Güvenlik ve Güvenilirlik Güncellemesi"; fi
+          # Draft is never offered to clients. Verify uploaded bytes before making it visible.
+          gh release create "$TAG" --target "$GITHUB_SHA" --draft --prerelease --title "$TITLE" --notes-file "$RUNNER_TEMP/mino-release-notes.md" "apk/Mino-Apk-Android-$TAG.apk" firmware/*.mino
+          gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/releases?per_page=100" > "$RUNNER_TEMP/mino-draft.json"
+          python3 araclar/yayin_varliklari.py --history-json "$RUNNER_TEMP/mino-draft.json" --tag "$TAG" "apk/Mino-Apk-Android-$TAG.apk" firmware/*.mino
+          gh release edit "$TAG" --draft=false --prerelease
+          gh release view "$TAG" --json tagName,isDraft,isPrerelease,assets,url
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
 
   duyuru:

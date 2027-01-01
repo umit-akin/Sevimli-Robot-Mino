@@ -43,7 +43,7 @@ function make(){
   return {get,posted,advance,native:m=>context.fromNative(m),prefs:()=>JSON.parse(prefs)};
 }
 const tag='v0.9.7',profile='1234abcd',capacity=0x1e0000,name='Mino-C3-'+tag+'-ota-'+profile+'.mino';
-const packet=(s,props={})=>Object.assign({t:'firmware',s,version:9006,profile,phase:'I',capacity},props);
+const packet=(s,props={})=>Object.assign({t:'firmware',s,version:9006,profile,phase:'I',error:'-',robotId:'123456abcdef',capacity},props);
 async function candidate(x){
   const req=x.posted.find(y=>y.op==='http');
   assert(req);assert.equal(req.url,U.API);
@@ -78,12 +78,24 @@ async function candidate(x){
   y.get('firmware-yes').onclick();assert.equal(y.posted.filter(m=>m.op==='firmwareDecision').at(-1).yes,true);
   y.native(packet('flash',{percent:34}));y.native(packet('installing',{percent:100,msg:'Lütfen bekleyiniz'}));
   assert.equal(y.get('firmware-progress').value,100);assert(!y.get('stage').classList.contains('update-excited'));
-  y.native(packet('reboot',{version:9007,phase:'C',msg:'Yeniden başlatılıyor'}));
+  y.native(packet('committing',{version:9007,phase:'C',percent:100,msg:'İmza denetleniyor'}));
+  assert.equal(y.prefs().pendingFirmware,'9007','target recorded before unknown commit outcome');
+  assert.equal(y.get('firmware-cancel').hidden,true,'cannot abort final verification');
+  y.native(packet('verify',{version:9007,phase:'C',msg:'Kurulum sonucu bilinmiyor'}));
   assert.equal(y.prefs().pendingFirmware,'9007');
   const connects=()=>y.posted.filter(m=>m.op==='connect').length,num=connects();
   y.native({t:'ble',s:'closed',msg:'Beklenen yeniden başlatma'});
   y.advance(2499);assert.equal(connects(),num);y.advance(1);assert.equal(connects(),num+1);
   y.native(packet('info',{version:9006}));assert.equal(y.prefs().pendingFirmware,'9007','old firmware must not report success');
-  y.native(packet('info',{version:9007}));assert.equal(y.prefs().pendingFirmware,'');assert(y.get('stage').classList.contains('update-cheer'));
+  y.native(packet('info',{version:9007,phase:'E',error:'boot-check',capacity:0}));
+  assert.equal(y.prefs().pendingFirmware,'9007');assert(!y.get('stage').classList.contains('update-cheer'));
+  y.native(packet('info',{version:9007,phase:'E',error:'boot-failed',capacity:0}));assert.equal(y.prefs().pendingFirmware,'9007');
+  y.native(packet('info',{version:9007,robotId:'abc123abcdef'}));assert.equal(y.prefs().pendingFirmware,'9007','other robot cannot verify target');
+  y.native(packet('info',{version:9007,profile:'abcdef12'}));assert.equal(y.prefs().pendingFirmware,'9007','wrong hardware cannot verify');
+  y.native(packet('info',{version:9007}));assert.equal(y.prefs().pendingFirmware,'9007');
+  assert(y.posted.some(m=>m.op==='firmwareVerificationComplete'));assert(!y.get('stage').classList.contains('update-cheer'));
+  y.native(packet('verificationFailed'));assert.equal(y.prefs().pendingFirmware,'9007','native storage failure preserves pending');
+  y.native(packet('info',{version:9007}));y.native(packet('verified'));
+  assert.equal(y.prefs().pendingFirmware,'');assert(y.get('stage').classList.contains('update-cheer'));
   console.log('GECTI OTA uygulama arayüzü: otomatik indirme yok, tek dokunuş 3000 ms HAYIR, ikinci dokunuş EVET, klavye tekrarı, fiziksel kararın eski zamanlayıcıyı iptali, açık menü, ret kilidi, kurulum, beklenen yeniden bağlanma, yeni sürüm doğrulaması.');
 })().catch(e=>{console.error(e);process.exitCode=1;});

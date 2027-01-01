@@ -3,10 +3,10 @@
   'use strict';
   const M = window.Mino, $ = id => document.getElementById(id), now = () => performance.now(), { E, F, A } = M;
   let windowAwake=null;
-  let VERSION='0.9.6'; // Browser preview fallback; Android reports the actual installed package version.
+  let VERSION='0.9.7'; // Browser preview fallback; Android reports the actual installed package version.
   try{const v=window.MinoNative&&typeof window.MinoNative.version==='function'?window.MinoNative.version():'';if(/^\d+\.\d+\.\d+$/.test(v))VERSION=v;}catch(_){}
   const native = window.MinoNative ? { post: m => window.MinoNative.post(JSON.stringify(m)), load: () => window.MinoNative.load(), pairedId: () => typeof window.MinoNative.pairedId==='function'?window.MinoNative.pairedId():'' } : null;
-  let port = native, demo = null, kind = '', wanted = false, stage = 'off', tries = 0, retry = 0, writeId = 0, headAtOpen = null, settings = null, prefs = { pin: '', keep: false, ip: '192.168.4.1', lat: '', lon: '', url: '', last: '', virtualProfile: '', legacyProfile: '', virtualModels: '', accessories: '', pendingUpdate: '', pendingFirmware: '' };
+  let port = native, demo = null, kind = '', wanted = false, stage = 'off', tries = 0, retry = 0, writeId = 0, headAtOpen = null, settings = null, prefs = { pin: '', keep: false, ip: '192.168.4.1', lat: '', lon: '', url: '', last: '', virtualProfile: '', legacyProfile: '', virtualModels: '', accessories: '', pendingUpdate: '', pendingFirmware: '', pendingFirmwareRobot: '', pendingFirmwareProfile: '' };
   const httpWait = new Map(); let httpId = 1;
   try {
     const stored=JSON.parse((native?native.load():localStorage.getItem('mino-v090'))||'{}');
@@ -46,7 +46,7 @@
   }
   function dayTick(){
     const s=mirror.state, d=M.localDay(), t=now();
-    if(stage!=='on'||!session.on||!s||switching)return;
+    if(stage!=='on'||!session.on||!s||switching||fwFlashing||fwPendingHere())return;
     if(kind==='ble'&&['pending','choose','transfer'].includes(syncPhase))return;
     if(t-lastClockAt>30000){
       const date=new Date(), hhmmss=[date.getHours(),date.getMinutes(),date.getSeconds()].map(x=>String(x).padStart(2,'0')).join('');
@@ -74,7 +74,8 @@
   }
   function closeDialog() { if ($('sync-dialog').open) $('sync-dialog').close(); }
   function resetSync() { cancelProfile(); closeDialog(); syncPhase = ''; offered = false; remoteWire=''; }
-  async function connect(k, again, pair) {
+  async function connect(k, again, pair, restoredWire) {
+    if(fwFlashing){toast('Robot güncellemesi bitene kadar bağlantıyı değiştirme.');return;}
     if (switching || (k === kind && stage === 'on' && !again)) return;
     if(k==='wifi'){trouble('Wi-Fi kumandası kapalı. Güvenli Bluetooth kullan.');return;}
     if(k==='ble'&&!pair&&!pairedId()){trouble('Önce Mino’nun başına 5 saniye basıp kimlik ve kodla eşleştir.');show('ayar');return;}
@@ -84,6 +85,7 @@
     if (kind === 'demo' && demo) { try { await saveDemo(my); } catch (_) {} }
     else if (kind === 'ble' && syncPhase === 'active' && stage === 'on' && !profileWait) { const v=await queryProfile();if(my===epoch)remember(v); }
     if (my !== epoch) return;
+    if(restoredWire){const merged=M.restoreProfileWire(restoredWire,prefs.virtualProfile);if(!merged){switching=false;throw Error('Yedek daha yeni yaşam kaydı üzerine yüklenemez.');}backupExpected=merged;prefs.virtualProfile=merged;save();backupStatus('Yedek telefona kaydedildi; Sanal Mino yeniden açılıyor.');}
     const previous = port; const oldKind = kind;
     resetSync(); wanted = false; session.close(); wifi.stop(); kind = ''; mirror.reset(); activeProfileWire='';lastDaySent=0;lastDayAt=lastClockAt=-1e9;curiosityTurn=storyTurn=0;$('life-question').textContent='Mino’nun merakını keşfet.';$('life-story').textContent='';$('life-story-speak').hidden=true;$('life-story-stop').hidden=true;$('life-speech-status').textContent='';if(native)native.post({op:'stopStory'});
     if (previous === demo && demo) await demo.leave();
@@ -108,7 +110,7 @@
   function lost(why) {
     if (!wanted || switching) return;
     if (kind === 'demo') { session.close(); setStage('off'); trouble(why); return; }
-    if(kind==='ble'&&prefs.pendingFirmware&&fwReconnectRemaining>0){
+    if(kind==='ble'&&fwPendingHere()&&fwReconnectRemaining>0){
       session.close();setStage('wait','Mino yeniden başlatılıyor…');clearTimeout(retry);const my=epoch;--fwReconnectRemaining;
       retry=setTimeout(()=>{if(my===epoch&&wanted&&kind==='ble')connect('ble',true);},2500);return;
     }
@@ -116,7 +118,7 @@
     toast(why + ' · Sanal Mino’ya dönülüyor'); connect('demo');
   }
   async function offerSync() {
-    if (offered || kind !== 'ble' || syncPhase !== 'pending' || switching) return;
+    if (offered || kind !== 'ble' || syncPhase !== 'pending' || switching || fwFlashing || fwPendingHere()) return;
     offered = true; const my=epoch; const remote = await queryProfile();
     if (my !== epoch || kind !== 'ble' || !wanted || switching) return;
     if (!validWire(remote)) { syncPhase = 'unavailable'; $('sync-note').textContent = 'Profil eşitlemesi kullanılamıyor. Robotun v0.9.0 yazılımını ve Bluetooth bağlantısını kontrol et.'; toast('Eşitleme için v0.9.0 robot yazılımı gerekiyor'); return; }
@@ -172,7 +174,7 @@
   $('sync-cancel').onclick=chooseDemo; $('sync-dialog').addEventListener('cancel',e=>{e.preventDefault(); if(syncPhase==='choose') chooseDemo();});
   // Stop profile polling while the choice or write verification is pending.
   setInterval(async()=>{
-    if(switching||stage!=='on'||profileWait||!wanted)return;
+    if(switching||stage!=='on'||profileWait||!wanted||fwFlashing||fwPendingHere())return;
     if(kind==='demo'&&demo&&!demoSaving){demoSaving=true;const my=epoch;try{await saveDemo(my);}catch(_){}finally{demoSaving=false;}}
     else if(kind==='ble'&&syncPhase==='active'){const my=epoch;const v=await queryProfile();if(epoch===my&&syncPhase==='active')remember(v);}
   },1000);
@@ -198,7 +200,8 @@
     else if (m.t === 'http') { const f=httpWait.get(m.id);httpWait.delete(m.id);if(f){clearTimeout(f.timer);f.res(m);} }
     else if (m.t === 'speech') $('life-speech-status').textContent=m.msg||'';
     else if (m.t === 'update') updateEvent(m);
-    else if (m.t === 'firmware') firmwareEvent(m);
+    else if (m.t === 'firmware') {if(m.s==='dismissed'){clearFwPending();firmwareCandidate();}else firmwareEvent(m);}
+    else if (m.t === 'backup') backupEvent(m);
     else if (m.t === 'insets') { const r = document.documentElement.style; r.setProperty('--top', m.top + 'px'); r.setProperty('--foot', m.bottom + 'px'); head.resize(); }
     else if (m.t === 'life') {
       if (m.s === 'stop') {
@@ -220,7 +223,7 @@
 
   // --- Komutlar ---
   function send(c) {
-    if (fwFlashing) { toast('Robot güncelleniyor.'); return false; }
+    if (fwFlashing||fwPendingHere()) { toast('Robot güncellemesinin sonucu bekleniyor.'); return false; }
     if (switching || (kind==='ble' && ['pending','choose','transfer'].includes(syncPhase))) { toast('Önce eşitleme seçimini tamamla'); return false; }
     if (!session.on || stage !== 'on') { toast('Önce Mino’ya bağlan'); show('mino'); return false; }
     if (!M.available(mirror.state,c)) { toast('Bu özellik ileriki yaşam evresinde açılacak.'); return false; }
@@ -370,12 +373,12 @@
       for (const b of document.querySelectorAll('.word')) { const n = i.counts[+b.dataset.label], known = n >= M.MIN_KNOWN; b.classList.toggle('known', known); b.lastChild.innerHTML = '<span class="dots">' + [0, 1, 2].map(k => '<i class="' + (k < n ? 'f' : '') + '"></i>').join('') + '</span>' + (known ? n + ' örnek' : n ? (M.MIN_KNOWN - n) + ' tane daha' : 'öğretilmedi'); }
       const known = i.counts.slice(1).filter(n => n >= M.MIN_KNOWN).length; $('progress').textContent = known + ' kelime biliyor · ' + i.lessons + ' ders' + (i.accuracy ? ' · sınav başarısı %' + i.accuracy : '') + ' · en sevdiği dans ' + (M.DANCES[i.favourite] || '');
     }
-    refreshLife(); dayTick(); updateWindowAwake();
+    refreshLife(); dayTick(); updateWindowAwake();diagnostics();
     const t = now(); for (const b of bubbles) { const d = talk.querySelector('.' + b.who); if (d) d.classList.toggle('old', t - b.at > 7000); }
   }
 
   // --- Ayarlar ---
-  let reading = 0; function readSoon(ms) { clearTimeout(reading); reading = setTimeout(() => { if (stage === 'on' && kind !== 'wifi') port.post({ op: 'read' }); }, ms); }
+  let reading = 0; function readSoon(ms) { clearTimeout(reading); reading = setTimeout(() => { if (stage === 'on' && kind !== 'wifi'&&!fwFlashing&&!fwPendingHere()) port.post({ op: 'read' }); }, ms); }
   function takeSettings(s) {
     if (!s) { $('s-note').textContent = 'Ayarlar okunamadı; bağlantıyı kontrol et.'; return; }
     settings = s; $('name').textContent = s.name; $('s-name').value = s.name; $('s-volume').value = s.volume; $('s-bond').value = s.bond; $('s-playful').checked = s.playful; $('s-online').checked = s.online; ranges();
@@ -415,7 +418,7 @@
   // --- Individually approved GitHub APK and actual robot firmware updates ---
   const U=window.Guncelleme;
   let release=null, checking=false, downloading=false, readyToInstall=false, cheerTimer=0, transferId=0, transferTimer=0;
-  let fwReconnectRemaining=0;let releases=[],fwRobot=null,fwCandidate=null,fwBusy=false,fwFlashing=false,fwReady=false,fwQueryEpoch=-1,fwAwait=false,fwFirst=0,fwTapTimer=0;
+  let fwReconnectRemaining=5,fwVerifyTimer=0,fwVerifyChecks=0,fwVerificationRequested=false;let releases=[],fwRobot=null,fwCandidate=null,fwBusy=false,fwFlashing=false,fwReady=false,fwQueryEpoch=-1,fwAwait=false,fwFirst=0,fwTapTimer=0;
   $('update-current').textContent='Yüklü sürüm: v'+VERSION;
   const status=t=>{$('update-status').textContent=t;};
   const buttons=()=>{$('update-check').disabled=checking||downloading||fwBusy;
@@ -442,7 +445,7 @@
     try{
       const r=await http({url:U.API,method:'GET',timeout:12000});
       if(r.code!==200)throw Error(r.code===403||r.code===429?'GitHub istek sınırına ulaşıldı.':r.code===404?'GitHub sürüm listesi bulunamadı.':'GitHub’a ulaşılamadı.');
-      releases=JSON.parse(r.body);const found=U.choose(releases,VERSION);
+      releases=JSON.parse(r.body);if(!Array.isArray(releases))throw Error('GitHub sürüm yanıtı geçersiz.');lastBackupCheck='Son başarılı GitHub kontrolü: '+new Date().toLocaleString('tr-TR');const found=U.choose(releases,VERSION);
       if(!found){clearRelease();status('Uygulaman güncel.');}
       else {
         const changed=!release||release.tag!==found.tag||!release.asset||!found.asset||release.asset.url!==found.asset.url;
@@ -481,21 +484,36 @@
   };
   function fwClearAlert(){if(release)notifyRelease(release);else $('update-alert').hidden=true;}
   function fwStatus(t){$('firmware-status').textContent=t;}
+  function fwPendingHere(){return !!(kind==='ble'&&prefs.pendingFirmware&&prefs.pendingFirmwareRobot&&prefs.pendingFirmwareRobot===pairedId());}
+  function clearFwPending(){prefs.pendingFirmware=prefs.pendingFirmwareRobot=prefs.pendingFirmwareProfile='';fwReconnectRemaining=0;fwVerifyChecks=0;fwVerificationRequested=false;clearTimeout(fwVerifyTimer);save();}
+  function rememberFwTarget(m){if(!Number.isInteger(m.version)||m.version<=0||! /^[0-9a-f]{8}$/.test(m.profile||'')||! /^[0-9a-f]{12}$/.test(m.robotId||'')||m.robotId!==pairedId())return; if(!fwPendingHere()||prefs.pendingFirmware!==String(m.version)){fwVerifyChecks=0;fwReconnectRemaining=5;}prefs.pendingFirmware=String(m.version);prefs.pendingFirmwareRobot=m.robotId;prefs.pendingFirmwareProfile=m.profile;save();}
+  function fwVerifySoon(){clearTimeout(fwVerifyTimer);if(fwVerifyChecks>=12)return;const my=epoch;++fwVerifyChecks;fwVerifyTimer=setTimeout(()=>{if(my===epoch&&fwPendingHere()&&!fwBusy)native.post({op:'firmwareCheck'});},2500);}
+  function fwVerifyStatus(){
+    if(prefs.pendingFirmware&&!fwPendingHere()){fwStatus('Başka robot için bekleyen kurulum doğrulaması var. O robota bağlan ya da doğrulama kaydını kapat.');return true;}
+    if(!fwPendingHere()||!fwRobot)return false;
+    if(fwRobot.profile!==prefs.pendingFirmwareProfile||fwRobot.robotId!==prefs.pendingFirmwareRobot){fwStatus('Güncelleme kaydı başka robota ait; kurulum doğrulanmadı.');return true;}
+    if(fwRobot.phase==='I'&&fwRobot.error==='-'&&String(fwRobot.version)===prefs.pendingFirmware){if(!fwVerificationRequested){fwVerificationRequested=true;native.post({op:'firmwareVerificationComplete'});}fwStatus('Robot açılış denetimi sağlıklı; doğrulama kaydı tamamlanıyor…');return true;}
+    if(fwRobot.error==='boot-failed'){fwStatus('Yeni yazılımın açılış denetimi başarısız. Robotun güvenli sürümüne dönmesi veya bakım gerekebilir.');return true;}
+    if(fwRobot.phase==='I'&&fwRobot.error==='-'&&String(fwRobot.version)!==prefs.pendingFirmware){fwStatus('Beklenen sürüm çalışmıyor. Kurulum doğrulanmadı; eski sürüm korunmuş olabilir. Kontrol et düğmesiyle tekrar dene.');return true;}
+    fwStatus('Kurulum henüz doğrulanmadı. Açılış denetimi ve güvenli durum bekleniyor.');fwVerifySoon();return true;
+  }
   function fwButtons(){
     $('firmware-check').disabled=fwBusy||downloading||checking;
     $('firmware-install').hidden=!fwCandidate;
-    $('firmware-install').disabled=fwBusy||downloading||checking||kind!=='ble'||stage!=='on';
+    $('firmware-install').disabled=fwBusy||!!prefs.pendingFirmware||downloading||checking||kind!=='ble'||stage!=='on'||['pending','choose','transfer'].includes(syncPhase);
     $('firmware-install').textContent=fwReady?'Kurulumu onayla':'İndir';
-    $('firmware-cancel').hidden=!fwBusy&&!fwReady;
+    $('firmware-cancel').hidden=fwPendingHere()||(!fwBusy&&!fwReady);
+    $('firmware-dismiss').hidden=!prefs.pendingFirmware||fwBusy;
     buttons();
   }
   function firmwareCandidate(){
     if(fwBusy||fwReady)return;
+    if(fwVerifyStatus()){fwCandidate=null;fwClearAlert();fwButtons();return;}
     fwCandidate=U.chooseFirmware(releases,fwRobot);
     if(fwRobot){
       const v=fwRobot.version;const readable=Math.floor(v/1000000)+'.'+Math.floor(v/1000)%1000+'.'+v%1000;
       $('firmware-current').textContent='Robot v'+readable+' · Donanım '+fwRobot.profile;
-      fwStatus(fwRobot.phase==='D'?'Robot HAYIR seçti. Yeniden başlatılana kadar tekrar sorulmayacak.':fwRobot.capacity===0?'OTA henüz etkin değil. İlk USB kurulumunda iki OTA bölümü ve kalıcı yayın anahtarı gerekli.':fwCandidate?'Uyumlu yeni robot sürümü: '+fwCandidate.tag+(fwCandidate.prerelease?' (test)':''):'Bu robot için yeni uyumlu imzalı güncelleme bulunamadı.');
+      fwStatus(fwRobot.error==='boot-check'?'Robot yeni yazılımının açılış denetimini yapıyor; kurulum beklemede.':fwRobot.error==='boot-failed'?'Robot açılış denetimi başarısız; OTA kullanılamıyor.':fwRobot.phase==='D'?'Robot HAYIR seçti. Yeniden başlatılana kadar tekrar sorulmayacak.':fwRobot.capacity===0?'OTA henüz etkin değil. İlk USB kurulumunda iki OTA bölümü ve kalıcı yayın anahtarı gerekli.':fwCandidate?'Uyumlu yeni robot sürümü: '+fwCandidate.tag+(fwCandidate.prerelease?' (test)':''):'Bu robot için yeni uyumlu imzalı güncelleme bulunamadı.');
       if(fwCandidate){$('update-alert').hidden=false;$('update-alert-text').textContent=(release&&release.asset?'Uygulama ve robot güncellemesi: ':'Robot güncellemesi: ')+fwCandidate.tag;}else fwClearAlert();
     }
     fwButtons();
@@ -507,27 +525,29 @@
   function firmwareEvent(m){
     if(m.s!=='physical')resetFwDecision();
     if(m.s==='info'){
-      fwRobot={version:m.version,profile:m.profile,capacity:m.capacity,phase:m.phase};fwReady=false;
-      if(prefs.pendingFirmware&&String(m.version)===prefs.pendingFirmware){prefs.pendingFirmware='';fwReconnectRemaining=0;save();motion('cheer',true);toast('Robot güncellemesi doğrulandı!');}
+      fwRobot={version:m.version,profile:m.profile,capacity:m.capacity,phase:m.phase,error:m.error,robotId:m.robotId};fwReady=false;
       firmwareCandidate();
-    }else if(m.s==='unsupported'){fwRobot=fwCandidate=null;fwReady=false;fwClearAlert();fwStatus(m.msg||'Robot OTA desteklemiyor.');}
-    else if(['download','physical','flash'].includes(m.s)){fwBusy=true;fwFlashing=m.s!=='download';fwReady=false;if(m.s==='physical'){fwAwait=true;fwFirst=0;$('firmware-decision').hidden=false;$('firmware-decision-note').textContent='(1) HAYIR veya (2) EVET. Mino’nun başına da dokunabilirsin.';}const p=$('firmware-progress');p.hidden=false;p.value=m.percent||0;fwStatus((m.msg||'Güncelleniyor…')+(m.s==='flash'?' %'+p.value:''));motion(m.s==='physical'?'':'shake',true);}
-    else if(m.s==='installing'){fwBusy=fwFlashing=true;const p=$('firmware-progress');p.value=100;p.hidden=false;fwStatus(m.msg);motion('');}
+    }else if(m.s==='unsupported'){fwRobot=fwCandidate=null;fwReady=false;fwClearAlert();fwStatus(fwPendingHere()?'Kurulum henüz doğrulanamadı. Robot bağlanınca Kontrol et ile tekrar dene.':m.msg||'Robot OTA desteklemiyor.');if(fwPendingHere())fwVerifySoon();}
+    else if(['download','preparing','physical','flash'].includes(m.s)){fwBusy=true;fwFlashing=m.s!=='download';fwReady=false;if(m.s==='preparing'){session.clear();cancelProfile();}if(m.s==='physical'){fwAwait=true;fwFirst=0;$('firmware-decision').hidden=false;$('firmware-decision-note').textContent='(1) HAYIR veya (2) EVET. Mino’nun başına da dokunabilirsin.';}const p=$('firmware-progress');p.hidden=false;p.value=m.percent||0;fwStatus((m.msg||'Güncelleniyor…')+(m.s==='flash'?' %'+p.value:''));motion(m.s==='physical'?'':'shake',true);}
+    else if(m.s==='committing'||m.s==='installing'){if(m.s==='committing')rememberFwTarget(m);fwBusy=fwFlashing=true;const p=$('firmware-progress');p.value=100;p.hidden=false;fwStatus(m.msg);motion('');}
     else if(m.s==='declined'){fwBusy=fwFlashing=fwReady=false;fwRobot={version:m.version,profile:m.profile,capacity:m.capacity,phase:'D'};fwCandidate=null;fwClearAlert();$('firmware-progress').hidden=true;fwStatus(m.msg);motion('');}
     else if(m.s==='ready'){fwBusy=fwFlashing=false;fwReady=true;$('firmware-progress').hidden=true;fwStatus(m.msg);motion('');}
-    else if(m.s==='reboot'){fwBusy=fwFlashing=fwReady=false;fwCandidate=null;prefs.pendingFirmware=String(m.version);fwReconnectRemaining=3;save();$('firmware-progress').hidden=true;fwStatus(m.msg);motion('');}
-    else if(m.s==='error'){fwBusy=fwFlashing=fwReady=false;$('firmware-progress').hidden=true;fwStatus(m.msg||'Güncelleme başarısız.');motion('');}
+    else if(m.s==='verified'){if(fwVerificationRequested){clearFwPending();motion('cheer',true);toast('Robot güncellemesi ve açılış denetimi doğrulandı!');firmwareCandidate();}}
+    else if(m.s==='verificationFailed'){fwVerificationRequested=false;fwStatus('Doğrulama kaydı tamamlanamadı. Robot bağlantısı ve depolamayı kontrol edip tekrar dene.');}
+    else if(m.s==='reboot'||m.s==='verify'){fwBusy=fwFlashing=fwReady=false;fwCandidate=null;rememberFwTarget(m);$('firmware-progress').hidden=true;fwStatus(m.msg);motion('');fwVerifySoon();}
+    else if(m.s==='rejected'||m.s==='error'){if(m.s==='rejected'&&fwPendingHere())clearFwPending();fwBusy=fwFlashing=fwReady=false;$('firmware-progress').hidden=true;fwStatus(m.msg||'Güncelleme başarısız.');motion('');}
     fwButtons();
   }
   $('firmware-check').onclick=()=>{
     if(!native||kind!=='ble'||stage!=='on'){fwStatus('Gerçek robota şifreli Bluetooth ile bağlanıp kontrol et.');return;}
-    native.post({op:'firmwareCheck'});checkUpdate(true);
+    fwVerifyChecks=0;fwVerificationRequested=false;native.post({op:'firmwareCheck'});checkUpdate(true);
   };
   $('firmware-install').onclick=()=>{
-    if(!native||!fwCandidate||fwBusy||downloading||checking||kind!=='ble'||stage!=='on')return;
+    if(!native||!fwCandidate||fwBusy||!!prefs.pendingFirmware||downloading||checking||kind!=='ble'||stage!=='on'||['pending','choose','transfer'].includes(syncPhase))return;
     if(fwReady)native.post({op:'firmwareInstall'});else native.post(Object.assign({op:'firmwareDownload'},fwCandidate.asset));
   };
-  $('firmware-cancel').onclick=()=>{if(native)native.post({op:'firmwareCancel'});};
+  $('firmware-cancel').onclick=()=>{if(native&&!fwPendingHere())native.post({op:'firmwareCancel'});};
+  $('firmware-dismiss').onclick=()=>{if(native&&prefs.pendingFirmware&&!fwBusy)native.post({op:'firmwareDismiss'});};
   buttons();fwButtons();
   function installedCelebration(){
     if(U.compare(VERSION,prefs.pendingUpdate)!==null&&U.compare(VERSION,prefs.pendingUpdate)>=0){
@@ -535,6 +555,53 @@
     }
   }
 
+  // --- Encrypted portable local profile. Never writes to a connected real robot. ---
+  let backupBusy=false,backupWire='',backupExpected='',backupVerifyTimer=0,lastBackupCheck='';
+  const backupStatus=t=>{$('backup-status').textContent=t;};
+  function backupAllowed(){return !!(native&&kind==='demo'&&stage==='on'&&!switching&&!fwBusy&&!downloading&&!checking);}
+  function backupButtons(){
+    $('backup-export').disabled=!backupAllowed()||backupBusy||!!backupExpected;
+    $('backup-import').disabled=!backupAllowed()||backupBusy||!!backupExpected;
+    $('backup-confirm').hidden=!backupWire;$('backup-confirm').disabled=!backupAllowed()||backupBusy||!!backupExpected;
+    $('backup-abandon').hidden=!backupWire;
+  }
+  function backupEvent(m){
+    backupBusy=false;backupStatus(m.msg||'Yedek işlemi tamamlanamadı.');
+    if(m.s==='read'){
+      const p=M.parseProfileWire(m.wire), local=M.parseProfileWire(prefs.virtualProfile);backupWire='';
+      if(!p||!M.restoreProfileWire(m.wire,prefs.virtualProfile)){backupStatus('Profil geçersiz veya eski. Mevcut yaşam kaydı değiştirilmedi.');}
+      else{backupWire=m.wire;const age=p.version===2?Math.floor(p.activeSeconds/3600)+' saat aktif deneyim':'eski profil biçimi';
+        backupStatus('Yedek: '+p.name+' · '+age+'. '+(local?'Mevcut profilin adı/ayarları değişebilir; yaşam süresi, temel sayaçlar ve hatıra işaretleri geriye gitmez. ':'')+'Robot ve ses modeli değiştirilmez. Yüklemek için aşağıdan onayla.');}
+    }
+    backupButtons();
+  }
+  $('backup-export').onclick=async()=>{
+    if(!backupAllowed()||backupBusy)return;backupBusy=true;backupWire='';backupButtons();
+    const my=epoch;try{const v=await demo.snapshot();if(my!==epoch||!backupAllowed()||!validWire(v))throw Error();remember(v);if(!validWire(prefs.virtualProfile))throw Error();
+      native.post({op:'backupExport',wire:prefs.virtualProfile});backupStatus('Şifreli yedek için Android belge seçicisini kullan.');
+    }catch(_){backupBusy=false;backupStatus('Güncel profil okunamadı; tekrar dene.');backupButtons();}
+  };
+  $('backup-import').onclick=()=>{if(backupAllowed()&&!backupBusy){backupWire='';backupBusy=true;backupButtons();native.post({op:'backupImport'});backupStatus('Şifreli profil dosyasını seç.');}};
+  $('backup-abandon').onclick=()=>{backupWire='';backupStatus('Yedek yükleme iptal edildi. Mevcut profil değişmedi.');backupButtons();};
+  $('backup-confirm').onclick=async()=>{
+    if(!backupAllowed()||backupBusy||!backupWire)return;
+    const wire=backupWire;backupWire='';backupBusy=true;backupExpected=wire;backupButtons();
+    try{await connect('demo',true,undefined,wire);backupStatus('Profil açılıyor. Okuma sonucu doğrulanacak…');clearTimeout(backupVerifyTimer);backupVerifyTimer=setTimeout(()=>{if(backupExpected){backupExpected='';backupStatus('Profilin açılışı doğrulanamadı. Mevcut kayıt ve yedeği sakla; tekrar deneyebilirsin.');backupButtons();}},15000);}
+    catch(_){backupExpected='';backupStatus('Profil açılamadı; uygulamayı yeniden başlatıp kontrol et.');}
+    backupBusy=false;backupButtons();
+  };
+  function diagnostics(){
+    const p=M.parseProfileWire(prefs.virtualProfile), label=kind==='demo'?'Sanal Mino':kind==='ble'?'Şifreli Bluetooth':'Bağlantı yok';
+    $('diag-link').textContent=label+' · '+(stage==='on'?'bağlı':stage==='wait'?'bekleniyor':'çevrimdışı')+(kind==='ble'?' · Bluetooth MTU '+nativeMtu:'');
+    $('diag-profile').textContent=p?(p.version===2?'Yerel profil v2 · '+Math.floor(p.activeSeconds/3600)+' saat aktif deneyim':'Yerel profil v1 · eski biçim'):'Yerel profil henüz doğrulanmadı.';
+    $('diag-firmware').textContent=fwRobot?'Robot OTA: '+fwRobot.phase+' / '+(fwRobot.error||'bilinmiyor')+(fwPendingHere()?' · kurulum sonucu bekleniyor':''):'Robot OTA bilgisi yok.';
+    $('diag-check').textContent=lastBackupCheck||'GitHub kontrol zamanı henüz yok.';
+    if(backupExpected&&stage==='on'&&kind==='demo'&&validWire(activeProfileWire)){
+      const got=M.parseProfileWire(activeProfileWire),want=M.parseProfileWire(backupExpected);
+      if(got.name===want.name&&got.version>=want.version&&got.activeSeconds>=want.activeSeconds&&got.interactions>=want.interactions&&got.touches>=want.touches&&got.feeds>=want.feeds&&got.pets>=want.pets&&got.lessons>=want.lessons&&got.confirmed>=want.confirmed&&got.wins>=want.wins&&got.rounds>=want.rounds&&got.peakBond>=want.peakBond&&(got.memoryFlags&want.memoryFlags)===want.memoryFlags&&got.dayOrdinal>=want.dayOrdinal&&(got.dayOrdinal!==want.dayOrdinal||got.dailySeconds>=want.dailySeconds)){backupExpected='';clearTimeout(backupVerifyTimer);backupStatus('Sanal Mino yedekten açıldı; yaşam kaydı doğrulandı.');}
+    }
+    backupButtons();fwButtons();
+  }
   // --- Dongu ---
   setInterval(() => {
     const t = now(); if(!fwFlashing){gesture.tick(t); session.tick(t);} if (kind === 'wifi') wifi.tick(t, now);
@@ -543,6 +610,7 @@
     if (session.live && stage !== 'on') { trouble(''); if (headAtOpen === null) headAtOpen = mirror.state.head; setStage('on'); if(kind==='ble')offerSync(); }
     else if (stage === 'on' && session.on && session.weak) setStage('wait', 'Sinyal zayıf…');
     if (kind === 'wifi' && session.on && wifi.trouble && stage !== 'on') { const p = { pin: 'PIN hatalı.', kilit: 'Çok fazla hatalı PIN; biraz bekle.', eski: 'Robotun yazılımı eski. v0.8 veya sonrası gerekir.', yok: 'Adrese ulaşılamadı. Telefon ve robot aynı ağda mı?' }[wifi.trouble]; trouble(p); if (wifi.trouble !== 'yok') lost(p || 'Wi-Fi bağlantısı kurulamadı'); }
+    if(kind==='ble'&&stage==='on'&&syncPhase==='pending'&&!fwBusy&&!fwPendingHere())offerSync();
     if(native&&kind==='ble'&&stage==='on'&&fwQueryEpoch!==epoch&&!fwBusy){fwQueryEpoch=epoch;native.post({op:'firmwareCheck'});}
     else if(kind!=='ble'&&fwRobot&&!fwBusy){fwRobot=fwCandidate=null;fwReady=false;fwClearAlert();$('firmware-current').textContent='Robot sürümü için şifreli Bluetooth ile bağlan.';fwButtons();}
     refresh();

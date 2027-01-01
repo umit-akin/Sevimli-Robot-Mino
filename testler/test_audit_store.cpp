@@ -48,5 +48,12 @@ int main(){
   assert(StateStore::newer(0,0xffffffffu)&&!StateStore::newer(0xffffffffu,0));
   assert(nvsOK);const auto before=encode();nvsOK=false;
   assert(!importPortable(nextWire(102).c_str())&&encode()==before);nvsOK=true;
-  printf("GECTI NVS: eski 3 anahtar gocu, %u reddedilen yazim, %u yarim yazim, %u basarili yazim+reset, CRC geri donus, nesil tasmasi, NVS acilamadi\n",failed,torn,success);
+  // Both journal slots corrupt: refuse to overwrite them with default profile
+  // or an imported profile. Keep raw bytes for recovery.
+  board.flash["mino1/stateA"]="invalidA";board.flash["mino1/stateB"]="invalidB";
+  const auto raw=board.flash;reboot();
+  assert(profileJournal.corrupt()&&!profileJournal.loaded());
+  assert(!importPortable(nextWire(103).c_str()));profileDirty=true;saveProfile();
+  assert(board.flash==raw);
+  printf("GECTI NVS: eski 3 anahtar gocu, %u reddedilen yazim, %u yarim yazim, %u basarili yazim+reset, CRC geri donus, nesil tasmasi, NVS acilamadi; iki bozuk kayit korunur\n",failed,torn,success);
 }

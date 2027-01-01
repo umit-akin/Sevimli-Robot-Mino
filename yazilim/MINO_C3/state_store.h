@@ -51,7 +51,7 @@ inline bool valid(const Record& r){
 }
 inline bool newer(uint32_t a,uint32_t b){return a!=b&&uint32_t(a-b)<0x80000000u;}
 class Journal{
-  int slot=-1;uint32_t generation=0;
+  int slot=-1;uint32_t generation=0;bool damaged=false;
   static const char* key(int i){return i?"stateB":"stateA";}
   static bool read(Preferences& p,int i,Record& out){
     const size_t length=p.getBytesLength(key(i));
@@ -63,15 +63,22 @@ class Journal{
     legacyMemories(out.profile,out.pet,out.brain);out.checksum=crc(out);return true;
   }
 public:
-  void reset(){slot=-1;generation=0;}
+  void reset(){slot=-1;generation=0;damaged=false;}
+  bool loaded()const{return slot>=0;}
+  bool corrupt()const{return damaged;}
   bool load(Preferences& p,Profile& f,PetState& s,Learn::Brain& b){
     reset();Record x{},y{};const bool a=read(p,0,x),c=read(p,1,y);
-    if(!a&&!c)return false;
+    if(!a&&!c){
+      // Neither slot is usable. Distinguish first install from data loss; do not
+      // overwrite unreadable records with defaults. A valid remaining slot wins.
+      damaged=p.isKey(key(0))||p.isKey(key(1));
+      return false;
+    }
     slot=c&&(!a||newer(y.generation,x.generation))?1:0;
     const Record& r=slot?y:x;generation=r.generation;f=r.profile;s=r.pet;b=r.brain;return true;
   }
   bool save(Preferences& p,const Profile& f,const PetState& s,const Learn::Brain& b){
-    if(!validProfile(f)||!validPet(s)||!validBrain(b))return false;
+    if(damaged||!validProfile(f)||!validPet(s)||!validBrain(b))return false;
     Record r{};r.generation=generation+1;r.profile=f;r.pet=s;r.brain=b;r.checksum=crc(r);
     const int next=slot==0?1:0;
     if(p.putBytes(key(next),&r,sizeof(r))!=sizeof(r))return false;

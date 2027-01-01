@@ -67,11 +67,12 @@ class DuyuruTest(unittest.TestCase):
     def test_signing_identity_history(self):
         a, b, c = "a" * 64, "b" * 64, "c" * 64
         legacy = {"tag_name": "v0.9.4", "assets": [{"name": "old.apk"}], "body": None}
-        marker = y.signing_history([[legacy]], a, b)
+        marker = y.signing_history([[legacy]], a, b, "v0.9.6")
         self.assertIn(f"MINO:APK-CERT-SHA256:{a}", marker)
         self.assertIn(f"MINO:OTA-PUBLIC-SHA256:{b}", marker)
-        signed = {"tag_name": "v0.9.6", "assets": [{"name": "Mino-ota.mino"}], "body": marker}
-        self.assertEqual(y.signing_history([[legacy], [signed]], a, b), marker)
+        names = ["Mino-Apk-Android-v0.9.6.apk"] + [f"Mino-C3-v0.9.6-ota-{n:08x}.mino" for n in range(6)]
+        signed = {"tag_name": "v0.9.6", "assets": [{"name": name, "size": 200000, "state": "uploaded", "digest": "sha256:" + a} for name in names], "body": marker, "draft": False, "published_at": DATE}
+        self.assertEqual(y.signing_history([[legacy], [signed]], a, b, "v0.9.7"), marker)
         for previous, apk, ota in (
             ([[signed]], c, b), ([[signed]], a, c),
             ([[dict(signed, body=None)]], a, b),
@@ -79,7 +80,7 @@ class DuyuruTest(unittest.TestCase):
             ([{}], a, b), ([[legacy]], "bad", b),
         ):
             with self.assertRaises(ValueError):
-                y.signing_history(previous, apk, ota)
+                y.signing_history(previous, apk, ota, "v0.9.7")
 
     def test_current_qr_survives_every_release(self):
         asset = ROOT / "belgeler/resimler/mino_guncel_indirme_qr.png"

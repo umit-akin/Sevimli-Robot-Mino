@@ -23,6 +23,7 @@ struct Board {
   std::function<void()> onFrame;                             // her karede cagrilir (sanal Mino hepsini kaydeder)
   std::string out,in;size_t inPos=0;                         // seri port
   std::map<std::string,std::string> flash;int flashWrites=0;std::string flashFailKey, flashTornKey;bool flashFailNext=false,flashTornNext=false;
+  bool flashOpenFail=false,oledFail=false;
   bool rx=false,tx=false;double heard=0;long loud=0;          // I2S: heard = mikrofona verilen ses (Hz), loud = hoparlore giden ses
   uint32_t heardFrom=0,heardTo=0;double phase=0;long txFrames=0;
 };

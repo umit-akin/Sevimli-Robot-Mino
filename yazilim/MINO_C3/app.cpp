@@ -15,6 +15,7 @@
 #include "live.h"
 #include "mino_net.h"
 #include "ota_policy.h"
+#include "ota_boot.h"
 #include "sync_profile.h"
 #include "state_store.h"
 static_assert(Learn::MIN_KNOWN==Config::MIN_EXAMPLES,"ders ve tanima ayni ornek sayisini beklemeli");
@@ -44,6 +45,8 @@ SleepClock sleepClock;uint32_t sleepAt=0;bool attentionBuzz=false;
 // v0.7: sahneler, dans, ders, soru, menu
 Scene::Player scene;Learn::Brain brain;Learn::GrowthClock growth;Learn::Ask ask;Learn::Lesson lesson;Menu menu;
 bool updatedBoot=false;
+MinoBoot::Trial bootTrial;
+bool bootPending=false,bootHasIntent=false,bootIntentValid=false,bootFaceOK=false,bootBlocked=false;
 bool off=false,brainDirty=false,growthDirty=false,lessonEvidence=false;             // off: yumusak kapanis; dongu calisir, geri kalan susar
 int dance=-1,danceWait=-1,nextDance=-1,lastDance=-1,tour=-1;
 uint32_t danceAt=0,danceSeed=0,likeUntil=0,tourAt=0,yawnUntil=0,pokeAt=0;uint8_t pokes=0;
@@ -59,8 +62,8 @@ void loadData(){
   growthDirty=false;
   loadFactory(proto);
   nvsOK=prefs.begin("mino1",false);
-  if(!nvsOK){Serial.println("NVS acilamadi: ogrenilenler yalniz guc kesilene kadar kalir.");return;}
-  if(!profileJournal.load(prefs,profile,pet.s,brain)){
+  if(!nvsOK){Serial.println("NVS acilamadi: kalici gelisim korunamiyor.");return;}
+  if(!profileJournal.load(prefs,profile,pet.s,brain)&&!profileJournal.corrupt()){
     // Upgrade from v0.9.0 or earlier. Never discard readable legacy data.
     Profile oldProfile;
     if(prefs.getBytesLength("profile")==sizeof(oldProfile)&&prefs.getBytes("profile",&oldProfile,sizeof(oldProfile))==sizeof(oldProfile)){
@@ -642,6 +645,30 @@ void pollSerial(){
     else inputOverflow=true;
   }
 }
+// Do not attach servo PWM, start BLE / Wi-Fi, or celebrate until boot validation
+// is complete. Old phone clients use version match as a success signal.
+void startNormalBoot(){
+  motion.begin();
+  lastActivity=millis();nextIdle=lastActivity+16000;nextVoice=lastActivity+1100;
+  network.attach(&live,&phone);
+  Serial.println("MINO v" MINO_FW_VERSION " | Gelisim etkin gunluk iletisime bagli; ders COCUK evresinde acilir.");
+  pet.begin(millis());network.begin();
+  help();stats();
+  scene.begin(Scene::HELLO,millis());                         // gozlerini acar, goz kirpar, merhaba der
+}
+void bootFault(const char* why){
+  bootBlocked=true;
+  Serial.printf("MINO KURULUM HATASI: %s. NVS korunuyor; USB bakim gerekli.\n",why);
+  // Leave the existing journal and intent available for diagnosis. If the
+  // bootloader supports rollback, it alone selects its known-valid image.
+  if(!MinoBoot::rollback())Serial.println("Otomatik geri donus bu durumda kullanilamiyor");
+}
+void bootCard(bool failed){
+  Expr::Card c;c.eyes=failed?SADNESS:CURIOUS;c.cap=failed?"KURULUM HATASI":"KURULUM KONTROL";
+  c.word=failed?"BAKIM GEREKLI":"LUTFEN BEKLEYIN";
+  c.foot=failed?"USB BAKIM":"GELISIM KORUNUYOR";
+  face.card(c);
+}
 void setup(){
 #if ARDUINO_USB_CDC_ON_BOOT
   // USB takili ama seri pencere kapaliyken yazma, varsayilan ayarda donguyu 100 ms bekletir; boyun titrer.
@@ -649,21 +676,48 @@ void setup(){
 #endif
   Serial.begin(115200);delay(300);
   loadData();
+  bootPending=MinoBoot::pending();
   uint32_t otaBoot=0;
-  if(nvsOK&&prefs.getBytesLength("otaBoot")==sizeof(otaBoot)&&prefs.getBytes("otaBoot",&otaBoot,sizeof(otaBoot))==sizeof(otaBoot)){
-    updatedBoot=otaBoot==MINO_FW_CODE;prefs.remove("otaBoot");
+  bootHasIntent=nvsOK&&prefs.isKey("otaBoot");
+  bootIntentValid=bootHasIntent&&prefs.getBytesLength("otaBoot")==sizeof(otaBoot)&&
+                  prefs.getBytes("otaBoot",&otaBoot,sizeof(otaBoot))==sizeof(otaBoot);
+  // Intent may be left by an interruption before slot selection or by the
+  // bootloader's own rollback. The old image must not report success.
+  if(bootIntentValid&&otaBoot!=MINO_FW_CODE&&!bootPending){
+    Serial.println("OTA kesintisi veya bootloader geri donusu: mevcut surum korunuyor.");
+    if(prefs.remove("otaBoot"))bootHasIntent=bootIntentValid=false;
+    else bootIntentValid=false; // do not silently ignore an NVS failure
   }
+  bootIntentValid=bootIntentValid&&otaBoot==MINO_FW_CODE;
   randomSeed(esp_random());
-  touch.begin();motion.begin();
-  if(!face.begin())Serial.println("OLED bulunamadi: SDA=4, SCL=5, 3V3, GND ve MINO_OLED_SH1106 secimini kontrol et");
+  touch.begin();
+  if(Config::ENABLE_HAPTIC){pinMode(Config::HAPTIC,OUTPUT);digitalWrite(Config::HAPTIC,LOW);}
+  bootFaceOK=face.begin();
+  if(!bootFaceOK)Serial.println("OLED bulunamadi: SDA=4, SCL=5, 3V3, GND ve MINO_OLED_SH1106 secimini kontrol et");
   if(!audio.begin())Serial.println("I2S mikrofon acilamadi; 5 sn arayla yeniden denenecek");
   audio.setVolume(profile.volume);
-  lastActivity=millis();nextIdle=lastActivity+16000;nextVoice=lastActivity+1100;
-  network.attach(&live,&phone);
-  Serial.println("MINO v" MINO_FW_VERSION " | Gelisim etkin gunluk iletisime bagli; ders COCUK evresinde acilir.");
-  pet.begin(millis());network.begin();
-  help();stats();
-  scene.begin(Scene::HELLO,millis());                         // gozlerini acar, goz kirpar, merhaba der
+  bootTrial.begin(bootHasIntent||bootPending,millis());
+  if(!nvsOK)bootFault("NVS acilamadi");
+  else if(profileJournal.corrupt())bootFault("NVS iki kayit da okunamiyor");
+  else if(bootHasIntent&&!bootIntentValid)bootFault("OTA niyeti okunamiyor veya uyumsuz");
+  else if(bootTrial.result()==MinoBoot::CHECKING)bootCard(false);
+  else startNormalBoot();
+}
+bool validateBoot(uint32_t now){
+  if(bootBlocked){bootCard(true);delay(10);return false;}
+  if(bootTrial.result()!=MinoBoot::CHECKING)return true;
+  audio.retryRx(now);
+  const bool healthy=nvsOK&&profileJournal.loaded()&&bootFaceOK&&(!Config::ENABLE_MIC||audio.listening());
+  const auto result=bootTrial.tick(now,healthy);
+  if(result==MinoBoot::READY){
+    if(bootHasIntent&&!prefs.remove("otaBoot")){bootFault("OTA niyeti silinemedi");return false;}
+    if(!MinoBoot::confirm(bootPending)){bootFault("bootloader onayi basarisiz");return false;}
+    updatedBoot=true;
+    Serial.println("OTA acilis kontrolu basarili");
+    startNormalBoot();
+  }else if(result==MinoBoot::FAILED)bootFault("acilis saglik kontrolu");
+  else bootCard(false);
+  delay(5);return false;
 }
 void sceneTick(uint32_t now){
   if(scene.id==Scene::NONE)return;
@@ -794,7 +848,8 @@ void liveTick(uint32_t now){
   network.pump(now);
 }
 void loop(){
-  uint32_t now=millis();sleepClock.tick(now);network.otaTick(now);
+  uint32_t now=millis();if(!validateBoot(now))return;
+  sleepClock.tick(now);network.otaTick(now);
   static bool otaWas=false,otaMarker=false;
   static MinoOTA::TouchDecision decision;
   const bool pressed=digitalRead(Config::TOUCH)==(Config::TOUCH_ACTIVE_HIGH?HIGH:LOW);
@@ -813,12 +868,22 @@ void loop(){
       else{c.cap="GÜNCELLEME";c.word="İNDİRİLİYOR";c.foot="GÜCÜ KESME";c.bar=int8_t(network.otaPercent());}
       face.power(true);face.setLinked(false);face.card(c);
     }
-    if(network.otaCommitted()&&!otaMarker&&nvsOK){const uint32_t v=network.otaVersion();prefs.putBytes("otaBoot",&v,sizeof(v));otaMarker=true;}
+    if(network.otaInstalling()&&!network.otaCommitted()&&!otaMarker){
+      const uint32_t v=network.otaVersion();uint32_t verify=0;
+      otaMarker=nvsOK&&prefs.putBytes("otaBoot",&v,sizeof(v))==sizeof(v)&&
+        prefs.getBytes("otaBoot",&verify,sizeof(verify))==sizeof(verify)&&verify==v;
+      network.otaPrepareCommit(otaMarker);
+      if(!otaMarker&&nvsOK&&prefs.isKey("otaBoot")&&!prefs.remove("otaBoot"))Serial.println("OTA niyeti temizlenemedi");
+    }
     NetCommand ignored;while(network.pop(ignored)){}
     if(phone.on())if(const uint8_t* frame=face.buffer())live.capture(now,frame);
     network.pump(now);delay(5);return;
   }
-  if(otaWas){otaWas=false;growth.pause();lastActivity=millis();touch.begin();if(network.otaDeclined()){sleeping=false;off=false;syncUntil=syncWakeUntil=weatherUntil=linkCardUntil=0;nextIdle=now+6000;setMood(SADNESS,4500);}}
+  if(otaWas){
+    // Download was aborted or cancelled before reboot. Remove only our own
+    // read-back verified intent; retain it if power loss makes this impossible.
+    if(otaMarker&&nvsOK&&!prefs.remove("otaBoot"))Serial.println("OTA niyeti temizlenemedi");
+    otaWas=false;growth.pause();lastActivity=millis();touch.begin();if(network.otaDeclined()){sleeping=false;off=false;syncUntil=syncWakeUntil=weatherUntil=linkCardUntil=0;nextIdle=now+6000;setMood(SADNESS,4500);}}
   const uint8_t previous=brain.level;
   if(growth.tick(now,phone.on()&&!sleeping&&!off&&!syncUntil&&scene.id==Scene::NONE,brain,Learn::milestoneReady(brain,Learn::known(proto),pet.s.rounds))){
     brainDirty=growthDirty=true;

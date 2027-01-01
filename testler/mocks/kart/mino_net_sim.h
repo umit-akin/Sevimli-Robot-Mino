@@ -116,6 +116,7 @@ class MinoNetwork {
   void otaDecline(){}
   uint8_t otaPercent()const{return 0;}
   void otaApprove(bool){}
+  void otaPrepareCommit(bool){}
   void otaTick(uint32_t){}
   bool requestAI(const char*,unsigned){return false;}
   bool aiAction(char*,size_t){return false;}

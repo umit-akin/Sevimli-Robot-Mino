@@ -47,6 +47,11 @@ def app(t):
     sh(CXX, *FLAGS, "-DMINO_NECK_ARMED=2", "-DARDUINO_USB_CDC_ON_BOOT=1", "-DMINO_ENABLE_BLE=0", "-DMINO_ENABLE_WIFI=0", "-I", TESTS / "mocks/kart", TESTS / "test_app.cpp", "-o", exe)
     return "\n".join(sh(exe, start).stdout.strip() for start in ("0", "0x7FFFA000", "0xFFFF8000"))
 
+def ota_boot_app(t):
+    exe = t / "ota_boot_app.exe"
+    sh(CXX, *FLAGS, "-DMINO_NECK_ARMED=2", "-DARDUINO_USB_CDC_ON_BOOT=1", "-DMINO_ENABLE_BLE=0", "-DMINO_ENABLE_WIFI=0", "-I", TESTS / "mocks/kart", TESTS / "test_ota_boot_app.cpp", "-o", exe)
+    return "\n".join(sh(exe, case).stdout.strip() for case in ("success", "stale", "missing", "no-audio", "bad-marker", "corrupt", "no-oled", "nvs-fail"))
+
 def node(script, *args):
     assert NODE, "Node.js bulunamadi (NODE ortam degiskenini ver)"
     r = subprocess.run([*NODE, str(TESTS / "esitleme" / script), *map(str, args)], cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace", env=dict(node_env(), KISA="1"))
@@ -126,7 +131,7 @@ def main():
         jobs = [("model", lambda t: cpp(t, "model", "test_model.cpp")), ("dsp", lambda t: cpp(t, "dsp", "test_dsp.cpp")),
                 ("protokol", lambda t: cpp(t, "protokol", "test_protocol.cpp")), ("eslestirme", lambda t: security(t)),
                 ("yuz", lambda t: cpp(t, "yuz", "test_face.cpp")), ("dans", lambda t: cpp(t, "dans", "test_dance.cpp")),
-                ("ogrenme", lambda t: cpp(t, "ogrenme", "test_learn.cpp")), ("yasam", growth), ("yasam360", lambda t: cpp(t, "yasam360", "esitleme/test_growth_360.cpp")), ("ota", lambda t: cpp(t, "ota", "test_ota_receiver.cpp","-I",TESTS/"mocks/ota")), ("canli", lambda t: cpp(t, "canli", "test_live.cpp")), ("esitleme", sync), ("uygulama", app), ("profil", portable_profile),
+                ("ogrenme", lambda t: cpp(t, "ogrenme", "test_learn.cpp")), ("yasam", growth), ("yasam360", lambda t: cpp(t, "yasam360", "esitleme/test_growth_360.cpp")), ("ota", lambda t: cpp(t, "ota", "test_ota_receiver.cpp","-I",TESTS/"mocks/ota")), ("ota_boot", lambda t: cpp(t, "ota_boot", "test_ota_boot.cpp","-I",TESTS/"mocks/ota")), ("ota_boot_app", ota_boot_app), ("canli", lambda t: cpp(t, "canli", "test_live.cpp")), ("esitleme", sync), ("uygulama", app), ("profil", portable_profile),
                 ("cekirdek", lambda t: node("test_mino.js")), ("ekran", lambda t: node("test_ekran_sync.js")), ("ekran_arayuz", lambda t: node("test_sanal_egitim_arayuz.js")), ("denetim_girdi",audit_input), ("denetim_kayit",audit_store), ("denetim_profil",audit_wire), *[(f"boyun{a}", lambda t, a=a: motion(t, a)) for a in (0, 1, 2)],
                 ("titresim_genis", lambda t: cpp(t, "titresim_genis", "test_motion.cpp", "-DMINO_HAPTIC=1", "-DMINO_WIDE_TILT=1", "-DMINO_NECK_ARMED=2", "-DARDUINO_USB_CDC_ON_BOOT=1", "-I", TESTS / "mocks")), ("cdc", cdc_guard), ("egitim", training), ("ses", voices), ("kopru", bridge)]
         jobs = [j for j in jobs if len(sys.argv) < 2 or j[0] in sys.argv[1:]]; assert jobs, "bilinmeyen grup"

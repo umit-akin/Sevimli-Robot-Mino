@@ -239,7 +239,19 @@ nav button[aria-selected=true]{color:var(--mint);background:#1a363e}
       <progress id="firmware-progress" max="100" hidden></progress>
       <div class="grid two"><button class="btn" id="firmware-check">Kontrol et</button><button class="btn main" id="firmware-install" hidden>İndir</button></div>
       <button class="btn warn wide" id="firmware-cancel" hidden>İptal et</button>
+      <button class="btn warn wide" id="firmware-dismiss" hidden>Doğrulama kaydını kapat</button>
       <p class="note">İlk OTA kurulumu USB ile yapılır. Sonrasında GitHub'dan imzalı, donanımına uygun dosya indirilir. Bluetooth aktarımı ve robotun/uygulamanın menüsünde 1 dokunuş (HAYIR) veya 3 saniye içinde 2 dokunuş (EVET) gerekir. Gücü kesme.</p>
+    </div>
+    <h2>Sağlık ve yedek</h2>
+    <div class="card">
+      <p class="note" id="diag-link"></p>
+      <p class="note" id="diag-profile"></p>
+      <p class="note" id="diag-firmware"></p>
+      <p class="note" id="diag-check"></p>
+      <p class="note">Sanal Mino’nun taşınabilir profilini parola ile şifreleyip kendi seçtiğin dosyaya kaydet. Eşleştirme, ağ/servis sırları, aygıt ayarları ve ses modeli dahil değildir; robotun tam yedeği değildir. Yüklemek için Sanal Mino’ya dön.</p>
+      <div class="grid two"><button class="btn" id="backup-export">Yedek kaydet</button><button class="btn" id="backup-import">Yedek aç</button></div>
+      <p class="note" id="backup-status" role="status" aria-live="polite">Yedek yalnız senin seçiminle oluşturulur veya yüklenir.</p>
+      <div class="grid two"><button class="btn main" id="backup-confirm" hidden>Profili yükle</button><button class="btn" id="backup-abandon" hidden>Vazgeç</button></div>
     </div>
     <h2>Bağlantı</h2>
     <div class="card"><p id="link">Bağlı değil</p>

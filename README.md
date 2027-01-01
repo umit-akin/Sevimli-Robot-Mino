@@ -186,6 +186,14 @@ BLE simülasyonunda önceki v0.9.5 ile aynı iki OLED örneği farkı mevcut; bu
 Yeni duyurular burada, sayfanın sonunda en son eklenen kayıt üstte olacak şekilde tutulur. Kaynak güncellemesi ile indirilebilir imzalı yayın ayrı belirtilir; test yapısı yayımlanmış sürüm olarak duyurulmaz. [Tam değişiklik kaydı](DEGISIKLIKLER.md) · [GitHub Releases](https://github.com/umit-akin/Sevimli-Robot-Mino/releases)
 
 <!-- MINO:DUYURU:START -->
+### 01.01.2027 — v0.9.7 güvenlik ve güvenilirlik güncellemesi (hazırlık)
+
+- v0.9.6 ilk kalıcı imzalı kurulum olarak korunur; v0.9.7 ilk güvenlik güncellemesi olarak aynı anahtarlarla ve yalnız kullanıcı onayıyla çıkar.
+- Yayın ön koşulu: önce eksiksiz imzalı v0.9.6, artan sürüm ve önceki imza parmak izleri; APK ve altı profil taslakta yükleme/boyut/SHA-256 doğrulaması tamamlanmadan yayına açılmaz.
+- Güncelleme ve profil güvenliği geliştirmeleri test dalında hazırlanıyor; bu duyuru henüz imzalı dağıtım veya fiziksel kabul duyurusu değildir.
+- [Güvenlik ve kurtarma rehberi](belgeler/GUVENLIK_V097.md).
+
+
 ### 01.01.2027 — Kalıcı güncel kurulum karekodu
 
 - Ana indirme alanı sabit karekod üzerinden açılır; yalnız doğrulanmış aynı sürüm APK ve robot dosyaları yayın sonrasında gösterilir. Eski test karekodları arşivde kaldı. Kalıcı imza kurulumu bekleniyor. Yeni yayınlar önceki imzalı OTA yayınlarıyla aynı APK ve robot anahtar parmak izlerini kullanmak zorunda.

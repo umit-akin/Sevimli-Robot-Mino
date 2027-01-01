@@ -15,3 +15,12 @@ inline int esp_ota_write(esp_ota_handle_t,const void* d,size_t n){if(!mockWrite|
 inline int esp_ota_end(esp_ota_handle_t){mockActive=false;return mockEnd?0:-1;}
 inline int esp_ota_set_boot_partition(const esp_partition_t*){if(!mockSet)return -1;mockCommits++;return 0;}
 struct MockESP{void restart(){mockRestarts++;}};inline MockESP ESP;
+
+enum esp_ota_img_states_t { ESP_OTA_IMG_NEW, ESP_OTA_IMG_PENDING_VERIFY, ESP_OTA_IMG_VALID, ESP_OTA_IMG_INVALID, ESP_OTA_IMG_ABORTED };
+inline bool mockStateRead=true,mockRollbackAvailable=true,mockMarkValid=true,mockMarkInvalid=true;
+inline int mockConfirmCalls=0,mockRollbackCalls=0;
+inline esp_ota_img_states_t mockState=ESP_OTA_IMG_PENDING_VERIFY;
+inline int esp_ota_get_state_partition(const esp_partition_t*,esp_ota_img_states_t* s){if(!mockStateRead)return -1;*s=mockState;return ESP_OK;}
+inline int esp_ota_mark_app_valid_cancel_rollback(){mockConfirmCalls++;if(!mockMarkValid)return -1;mockState=ESP_OTA_IMG_VALID;return ESP_OK;}
+inline bool esp_ota_check_rollback_is_possible(){return mockRollbackAvailable;}
+inline int esp_ota_mark_app_invalid_rollback_and_reboot(){mockRollbackCalls++;if(!mockMarkInvalid)return -1;mockState=ESP_OTA_IMG_INVALID;mockRestarts++;return ESP_OK;}

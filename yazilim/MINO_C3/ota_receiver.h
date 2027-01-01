@@ -11,7 +11,7 @@
 class OtaReceiver {
   using Meta=MinoOTA::Meta;
   const esp_partition_t* target=nullptr; esp_ota_handle_t handle=0;
-  mbedtls_sha256_context sha{}; bool writing=false,shaLive=false;
+  mbedtls_sha256_context sha{}; bool writing=false,shaLive=false,markerReady=false;
   Meta meta;uint32_t offset=0,stamp=0;char phase='I';const char* error="-";
   bool trusted() const {return sizeof(MINO_OTA_PUBLIC_KEY)>1;}
   bool signature(const Meta& m){
@@ -43,9 +43,16 @@ class OtaReceiver {
     snprintf(out,n,"M1|%lu|%08lx|%lu|%c|%lu|%s",(unsigned long)MINO_FW_CODE,(unsigned long)MinoOTA::profile(),(unsigned long)(authSaved?capacity():0),phase,(unsigned long)offset,error);
   }
   void disconnected(){if(phase=='A'||phase=='R'||phase=='V')fail("link");}
+  // A durable, read-back verified boot intent must precede boot partition selection.
+  void prepareCommit(bool saved){
+    if(phase!='V')return;
+    if(!saved){fail("marker");return;}
+    markerReady=true;
+  }
   void tick(uint32_t now){
     if((phase=='A'&&now-stamp>45000u)||(phase=='R'&&now-stamp>20000u))fail("timeout");
-    if(phase=='V'&&now-stamp>=650u){
+    if(phase=='V'&&!markerReady&&now-stamp>20000u)fail("marker");
+    if(phase=='V'&&markerReady&&now-stamp>=650u){
       const auto rc=esp_ota_end(handle);writing=false;
       if(rc!=ESP_OK||esp_ota_set_boot_partition(target)!=ESP_OK){fail("image");return;}
       phase='C';stamp=now;
@@ -69,7 +76,7 @@ class OtaReceiver {
     if(b[0]==4&&n==1){if(busy())fail("cancel");return;}
     if(b[0]==1){
       if(busy())return;
-      offset=0;error="-";Meta m;
+      offset=0;error="-";markerReady=false;Meta m;
       if(!authSaved||!m.parse(b,n,MINO_FW_CODE,MinoOTA::profile(),capacity())||!signature(m)){fail("meta");return;}
       meta=m;phase='A';stamp=now;return;
     }

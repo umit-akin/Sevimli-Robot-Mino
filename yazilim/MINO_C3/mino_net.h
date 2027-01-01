@@ -442,6 +442,13 @@ class MinoNetwork {
     (void)saved;
 #endif
   }
+  void otaPrepareCommit(bool saved){
+#if defined(ARDUINO_ARCH_ESP32) && MINO_ENABLE_BLE
+    ota.prepareCommit(saved);publishOta();
+#else
+    (void)saved;
+#endif
+  }
   void otaTick(uint32_t now){
 #if defined(ARDUINO_ARCH_ESP32) && MINO_ENABLE_BLE
     const uint32_t gen=generation;

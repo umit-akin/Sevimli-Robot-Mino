@@ -28,10 +28,11 @@ public class MainActivity extends Activity implements BleLink.Listener {
     private BleLink ble;
     private UpdateDownload updates;
     private FirmwareUpdate firmware;
+    private ProfileBackupFlow backup;
     private TextToSpeech tts;
     private boolean ttsReady;
     private String pendingStory="";
-    private boolean loaded, askedAgain, wantBluetooth;
+    private boolean loaded, askedAgain, wantBluetooth, stoppedForFirmware;
     private String pendingId="", pendingCode="";
     private JSONArray packets = new JSONArray();
     private JSONObject insets;
@@ -41,7 +42,8 @@ public class MainActivity extends Activity implements BleLink.Listener {
         super.onCreate(b);
         ble = new BleLink(this, this);
         updates = new UpdateDownload(this,(id,state,percent,message)->{JSONObject o=msg("update");put(o,"id",id);put(o,"s",state);if(percent>=0)put(o,"percent",percent);put(o,"msg",message);tell(o);});
-        firmware=new FirmwareUpdate(this,ble,(state,percent,message,info)->{JSONObject o=msg("firmware");put(o,"s",state);put(o,"msg",message);if(percent>=0)put(o,"percent",percent);if(info!=null){put(o,"version",info.version);put(o,"profile",info.profile);put(o,"capacity",info.capacity);put(o,"phase",info.phase);}tell(o);});
+        firmware=new FirmwareUpdate(this,ble,(state,percent,message,info)->{JSONObject o=msg("firmware");put(o,"s",state);put(o,"msg",message);if(percent>=0)put(o,"percent",percent);if(info!=null){put(o,"version",info.version);put(o,"profile",info.profile);put(o,"capacity",info.capacity);put(o,"phase",info.phase);put(o,"error",info.error);put(o,"robotId",ble.pairedId());}tell(o);if(stoppedForFirmware&&!firmware.flashing()){stoppedForFirmware=false;pauseCompanion();}});
+        backup=new ProfileBackupFlow(this,(state,message,wire)->{JSONObject o=msg("backup");put(o,"s",state);put(o,"msg",message);if(wire!=null)put(o,"wire",wire);tell(o);});
         web = new WebView(this);
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true); s.setAllowFileAccess(false); s.setAllowContentAccess(false); s.setBlockNetworkLoads(true); s.setTextZoom(100);
@@ -69,25 +71,35 @@ public class MainActivity extends Activity implements BleLink.Listener {
         @JavascriptInterface public void post(String json) { if(json==null||json.length()>40000)return;main.post(() -> { try { handle(new JSONObject(json)); } catch (JSONException ignored) { } }); }
         @JavascriptInterface public String pairedId(){return ble.pairedId();}
         @JavascriptInterface public String version() { try{return getPackageManager().getPackageInfo(getPackageName(),0).versionName;}catch(PackageManager.NameNotFoundException e){return "";} }
-        @JavascriptInterface public String load() { return getSharedPreferences("mino", MODE_PRIVATE).getString("data", "{}"); }
+        @JavascriptInterface public String load() {
+            String data=getSharedPreferences("mino",MODE_PRIVATE).getString("data","{}");
+            try{JSONObject o=new JSONObject(data);put(o,"pendingFirmware",firmware.pendingVersion()>0?String.valueOf(firmware.pendingVersion()):"");put(o,"pendingFirmwareRobot",firmware.pendingRobot());put(o,"pendingFirmwareProfile",firmware.pendingProfile());return o.toString();}
+            catch(JSONException e){JSONObject o=new JSONObject();put(o,"pendingFirmware",firmware.pendingVersion()>0?String.valueOf(firmware.pendingVersion()):"");put(o,"pendingFirmwareRobot",firmware.pendingRobot());put(o,"pendingFirmwareProfile",firmware.pendingProfile());return o.toString();}
+        }
     }
     private void handle(JSONObject m) throws JSONException {
         switch (m.optString("op")) {
             case "hello": loaded = true; if (insets != null) tell(insets); break;
-            case "connect": pendingId=m.optString("robotId");pendingCode=m.optString("code");wantBluetooth=true;if(allowed())startBluetooth();break;
+            case "connect": if(firmware.flashing())break;pendingId=m.optString("robotId");pendingCode=m.optString("code");wantBluetooth=true;if(allowed())startBluetooth();break;
             case "write": if(firmware.flashing()){written(m.optInt("id"),false,-8);break;} ble.write(m.optInt("id"), m.optString("text")); break;
-            case "read": ble.read(); break;
-            case "profile": ble.readProfile(m.optInt("id",-1));break;
+            case "read": if(!firmware.flashing())ble.read(); break;
+            case "profile": if(!firmware.flashing())ble.readProfile(m.optInt("id",-1));break;
             case "session": break; // eski HTTP kumanda kapali
-            case "drop": firmware.cancel();wantBluetooth=false;ble.close();break;
-            case "close": firmware.cancel();wantBluetooth=false;goodbye();break;
+            case "drop": if(firmware.flashing())break;firmware.cancel();wantBluetooth=false;ble.close();break;
+            case "close": if(firmware.flashing())break;firmware.cancel();wantBluetooth=false;goodbye();break;
             case "http": request(m); break;
             case "firmwareCheck": firmware.check();break;
-            case "firmwareDownload": firmware.offer(m.optString("url"),m.optLong("size"),m.optString("digest"));break;
-            case "firmwareInstall": firmware.install();break;
+            case "firmwareDownload": if(!backup.busy())firmware.offer(m.optString("url"),m.optLong("size"),m.optString("digest"));break;
+            case "firmwareInstall": if(!backup.busy())firmware.install();break;
             case "firmwareDecision": firmware.decision(m.optBoolean("yes"));break;
             case "firmwareCancel": firmware.cancel();break;
-            case "updateDownload": if(firmware.busy())break;updates.start(m.optInt("id"),m.optString("url"),m.optLong("size"),m.optString("digest"));break;
+            case "firmwareVerificationComplete": {
+                JSONObject result=msg("firmware");put(result,"s",firmware.completeVerification()?"verified":"verificationFailed");tell(result);break;
+            }
+            case "firmwareDismiss": if(!firmware.busy())new android.app.AlertDialog.Builder(this).setTitle("Doğrulama kaydı").setMessage("Son kurulumun sonucu doğrulanmamış olabilir. Kaydı kapatmak robotun yazılımını değiştirmez. Yeni kuruluma ancak durumu kontrol ettikten sonra başla.").setNegativeButton("Vazgeç",null).setPositiveButton("Kaydı kapat",(d,w)->{JSONObject o=msg("firmware");if(firmware.dismissVerification())put(o,"s","dismissed");else{put(o,"s","error");put(o,"msg","Doğrulama kaydı kapatılamadı.");}tell(o);}).show();break;
+            case "backupExport": if(!firmware.busy())backup.exportProfile(m.optString("wire"));break;
+            case "backupImport": if(!firmware.busy())backup.importProfile();break;
+            case "updateDownload": if(firmware.busy()||backup.busy())break;updates.start(m.optInt("id"),m.optString("url"),m.optLong("size"),m.optString("digest"));break;
             case "updateInstall": updates.install(m.optInt("id"));break;
             case "updateRelease": updates.openRelease(m.optString("tag"));break;
             case "readStory": readStory(m.optString("text"));break;
@@ -165,11 +177,13 @@ public class MainActivity extends Activity implements BleLink.Listener {
     @Override protected void onStop() {
         // Android's own BLE passkey dialog may temporarily cover the Activity.
         if(ble.pairingInProgress()||(wantBluetooth&&!granted())){super.onStop();return;}
-        if(firmware!=null&&firmware.flashing())firmware.cancel();stopStory();wantBluetooth=false;JSONObject o=msg("life");put(o,"s","stop");tell(o);goodbye();askedAgain=true;super.onStop();
+        if(firmware!=null&&firmware.flashing()){stoppedForFirmware=true;stopStory();super.onStop();return;}pauseCompanion();super.onStop();
     }
-    @Override protected void onStart() { super.onStart(); if (askedAgain) { askedAgain = false; JSONObject o = msg("life"); put(o, "s", "start"); tell(o); } }
+    private void pauseCompanion(){stopStory();wantBluetooth=false;JSONObject o=msg("life");put(o,"s","stop");tell(o);goodbye();askedAgain=true;}
+    @Override protected void onStart() { super.onStart();stoppedForFirmware=false; if (askedAgain) { askedAgain = false; JSONObject o = msg("life"); put(o, "s", "start"); tell(o); } }
+    @Override protected void onActivityResult(int req,int result,Intent data){super.onActivityResult(req,result,data);if(backup!=null)backup.result(req,result,data);}
     @Override protected void onDestroy() {
-        loaded = false; stopStory(); if(tts!=null){tts.shutdown();tts=null;}ttsReady=false; if(updates!=null)updates.close();if(firmware!=null)firmware.close(); main.postDelayed(() -> { ble.destroy(); net.shutdown(); }, 900);          // veda paketine zaman tani
+        loaded = false; stopStory(); if(tts!=null){tts.shutdown();tts=null;}ttsReady=false; if(updates!=null)updates.close();if(firmware!=null)firmware.close();if(backup!=null)backup.close(); main.postDelayed(() -> { ble.destroy(); net.shutdown(); }, 900);          // veda paketine zaman tani
         WebView w = web; web = null; if (w != null) { w.removeJavascriptInterface("MinoNative"); w.destroy(); } super.onDestroy();
     }
 

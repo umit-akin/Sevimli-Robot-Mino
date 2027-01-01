@@ -18,7 +18,7 @@ PROFILES = {                                         # ad: (ag acik mi, ek tanim
     "wifi_kapali": (False, {"MINO_ENABLE_WIFI":0, "MINO_ONLINE_SERVICES":0}),
     "ssd1306": (False, {"MINO_OLED_SH1106": 0}),
 }
-FLASH_LIMIT, RAM_LIMIT = 95, 60                      # yuzde; ustu uyari degil, KALDI sayilir
+FLASH_LIMIT, RAM_LIMIT = 92, 60                      # yuzde; ustu uyari degil, KALDI sayilir
 
 def build(name, cli, work, release_out=None):
     net, defs = PROFILES[name]; sk = work / "taslak" / "MINO_C3"

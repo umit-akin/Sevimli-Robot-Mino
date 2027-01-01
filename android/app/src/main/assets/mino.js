@@ -413,6 +413,18 @@
     d.setUint16(88,a.dayOrdinal===b.dayOrdinal?Math.max(a.dailySeconds,b.dailySeconds):a.dayOrdinal>b.dayOrdinal?a.dailySeconds:b.dailySeconds,true);
     return btoa(String.fromCharCode(...raw)).replace(/\+/g,'-').replace(/\//g,'_');
   }
+  function restoreProfileWire(source,other){
+    const a=parseProfileWire(source),b=parseProfileWire(other);
+    // Reject legacy import over a full lifecycle. Never manufacture experience by summing files.
+    if(!a||(b&&a.version<b.version))return '';
+    const wire=mergeProfileGrowth(source,other);if(!b)return wire;
+    const raw=Uint8Array.from(atob(wire.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0)),d=new DataView(raw.buffer);
+    d.setUint16(26,Math.max(a.wins,b.wins),true);d.setUint16(28,Math.max(a.rounds,b.rounds),true);
+    for(const [idx,key] of [[30,'interactions'],[34,'touches'],[38,'feeds'],[42,'pets']])d.setUint32(idx,Math.max(a[key],b[key]),true);
+    for(const [idx,key] of [[46,'lessons'],[48,'confirmed']])d.setUint16(idx,Math.max(a[key],b[key]),true);
+    const out=btoa(String.fromCharCode(...raw)).replace(/\+/g,'-').replace(/\//g,'_');
+    return validProfileWire(out)?out:'';
+  }
   function canPushProfile(source, remote, mtu){
     const a=parseProfileWire(source), b=parseProfileWire(remote);
     if(!a||!b)return 'Taşınabilir profil hazır değil.';
@@ -439,5 +451,5 @@
     return { cmd: 'join ' + ssid + '\n' + pass };
   }
   return { PIC, RING, F, A, E, KEYS, WORDS, SAYS, DOES, MOODS, MOOD_NAMES, DANCES, LEVELS, LEGACY_LEVELS, AGE_HOURS, MAX_ACTIVE, DAILY_LIMIT, LIFES, MILESTONES, BABBLE, MIN_KNOWN, PING_MS, TAP_GAP, HOLD_SLEEP, HOLD_OFF,
-    check, unpack, fromHex, lit, Mirror, Session, WifiPipe, Gesture, tell, caption, bytes, validName, validProfileWire, parseProfileWire, mergeProfileGrowth, canPushProfile, stageOf, localDay, lifeView, available, memorySummary, memoryStory, personality, curiosity, localAddress, parseSettings, settingsCommand, joinCommand };
+    check, unpack, fromHex, lit, Mirror, Session, WifiPipe, Gesture, tell, caption, bytes, validName, validProfileWire, parseProfileWire, mergeProfileGrowth, restoreProfileWire, canPushProfile, stageOf, localDay, lifeView, available, memorySummary, memoryStory, personality, curiosity, localAddress, parseSettings, settingsCommand, joinCommand };
 });

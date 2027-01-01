@@ -54,25 +54,60 @@ Android 8 ve üzeri · Kalıcı imzalı ön sürüm · [Sürüm notları ve robo
 > **Kurulum:** İlk kalıcı imzalı sürüm ve OTA uyumlu robot geçişi bir defalıktır. Sonraki aynı imzalı, uyumlu sürümler uygulama üzerinden kullanıcı onayıyla güncellenir. Eski test imzası farklıysa verilerini yedeklemeden uygulamayı kaldırma. [OTA rehberi]({guide}). Fiziksel robot kabulü henüz tamamlanmadı.""")
 
 
-def signing_history(pages, apk_cert, ota_public_sha):
-    """Reject any change of signing identity after the first OTA distribution."""
+FIRST_SIGNED = "v0.9.6"
+
+
+def asset_names(tag, assets):
+    """Return seven unique expected names. No unrelated archives, placeholders or partial uploads."""
+    version(tag)
+    if not isinstance(assets, list) or len(assets) != 7:
+        raise ValueError(f"Yedi tam yayın varlığı gerekli: {tag}")
+    names = [a["name"] for a in assets]
+    apk = f"Mino-Apk-Android-{tag}.apk"
+    pattern = r"Mino-C3-" + re.escape(tag) + r"-ota-[a-f0-9]{8}\.mino"
+    if len(set(names)) != 7 or apk not in names or not all(re.fullmatch(pattern, n) for n in names if n != apk):
+        raise ValueError(f"Geçersiz veya eksik donanım dosyaları: {tag}")
+    for a in assets:
+        if (a.get("state") != "uploaded" or not isinstance(a.get("size"), int) or a["size"] <= 0
+                or not re.fullmatch(r"sha256:[0-9a-f]{64}", a.get("digest") or "")):
+            raise ValueError(f"Bitmemiş veya doğrulanamamış varlık: {a['name']}")
+    return names
+
+
+def signing_history(pages, apk_cert, ota_public_sha, candidate_tag):
+    """Enforce initial signed installation, strictly increasing tags, complete prior OTA and permanent signing identity."""
+    candidate = version(candidate_tag)
+    if candidate < version(FIRST_SIGNED):
+        raise ValueError("İmzalı başlangıç sürümünden eski yayın reddedildi")
     pins = {"APK-CERT-SHA256": apk_cert, "OTA-PUBLIC-SHA256": ota_public_sha}
     for value in pins.values():
         if not isinstance(value, str) or not re.fullmatch(r"[0-9a-f]{64}", value):
             raise ValueError("Geçersiz yayın imza parmak izi")
     if not isinstance(pages, list) or not all(isinstance(page, list) for page in pages):
         raise ValueError("GitHub sürüm geçmişi okunamadı")
+    signed = set()
     for page in pages:
         for release in page:
             if not isinstance(release, dict) or not isinstance(release.get("assets"), list):
                 raise ValueError("Eksik yayın geçmişi")
-            if not any(a["name"].endswith(".mino") for a in release["assets"]):
-                continue
+            tag = release.get("tag_name", "")
             notes = release.get("body") or ""
+            if tag == candidate_tag:
+                raise ValueError(f"Sürüm zaten var; değiştirilmez: {tag}")
+            if tag != FIRST_SIGNED and not any(a["name"].endswith(".mino") for a in release["assets"]) and not any("<!-- MINO:"+n+":" in notes for n in pins):
+                continue
+            if tag in signed or version(tag) >= candidate:
+                raise ValueError(f"Geri sürüm veya tekrar yayın yasak: {tag}")
+            if release.get("draft") is not False or not release.get("published_at"):
+                raise ValueError(f"Tamamlanmamış imzalı yayın: {tag}")
+            asset_names(tag, release["assets"])
             for name, value in pins.items():
                 markers = re.findall(r"<!-- MINO:" + name + r":([^ ]+) -->", notes)
                 if markers != [value]:
-                    raise ValueError(f"Önceki OTA imzası uyuşmuyor veya doğrulanamıyor: {release.get('tag_name', '?')} / {name}")
+                    raise ValueError(f"Önceki OTA imzası uyuşmuyor veya doğrulanamıyor: {tag} / {name}")
+            signed.add(tag)
+    if candidate > version(FIRST_SIGNED) and FIRST_SIGNED not in signed:
+        raise ValueError("Önce v0.9.6 kalıcı imzalı başlangıç sürümünü yayımla")
     return "\n".join(f"<!-- MINO:{name}:{value} -->" for name, value in pins.items())
 
 
@@ -130,7 +165,7 @@ def main():
             if not all((args.history_json, args.apk_cert, args.ota_public_sha)):
                 parser.error("Yayın geçmişi ve iki parmak izi birlikte gerekli")
             pins = signing_history(json.loads(args.history_json.read_text(encoding="utf-8")),
-                                   args.apk_cert, args.ota_public_sha)
+                                   args.apk_cert, args.ota_public_sha, args.tag)
             notes += "\n" + pins + "\n"
         args.prepare.write_text(notes, encoding="utf-8")
         if args.body_out:

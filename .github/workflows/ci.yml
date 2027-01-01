@@ -15,6 +15,8 @@ jobs:
       - run: python3 testler/elektronik_denetim.py
       - run: python3 testler/belge_denetimi.py
       - run: python3 testler/test_yayin_duyurusu.py
+      - run: python3 testler/test_release_security_order.py
+      - run: python3 testler/test_yayin_varliklari.py
   mekanik:
     runs-on: ubuntu-latest
     steps:

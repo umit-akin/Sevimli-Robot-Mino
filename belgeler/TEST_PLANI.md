@@ -25,7 +25,7 @@ Bu listenin hiçbir maddesi henüz yapılmadı. Yeni kabloyu yalnız güç kapal
 - [ ] Üç `unknown`, üç komut örneği öğretildi; yeniden başlatınca sayılar korundu.
 - [ ] Açılışta gözler aralanıyor, Mino göz kırpıyor ve merhaba diyor.
 - [ ] `face tour`: 26 ifade ekranda düzgün; yazılar okunuyor, Türkçe harfler doğru.
-- [ ] 4 saniye dokununca üzgün yüz ve sallanan el görünüyor, melodi kesilmeden bitiyor, ekran kapanıyor; tek dokunuş açıyor.
+- [ ] 8 saniye dokununca üzgün yüz ve sallanan el görünüyor, melodi kesilmeden bitiyor, ekran kapanıyor; tek dokunuş açıyor.
 - [ ] Kapalıyken çekilen akım ölçüldü (beklenen: yalnız C3 ve ekranın bekleme akımı).
 
 ## D. Boyun
@@ -53,8 +53,8 @@ Bu listenin hiçbir maddesi henüz yapılmadı. Yeni kabloyu yalnız güç kapal
 ## F. Telefon ve ağ (isteğe bağlı)
 
 - [ ] `net_secrets.h` yokken radyo açılmıyor.
-- [ ] BLE yanlış PIN'i reddediyor; besle, okşa, oyna çalışıyor; bağlantı kopunca yeniden bağlanıyor.
-- [ ] Wi-Fi sayfasında art arda yanlış PIN bekleme süresini uzatıyor.
+- [ ] BLE yanlış kodu reddediyor; besle, okşa, oyna çalışıyor; bağlantı kopunca yeniden bağlanıyor.
+- [ ] Eski yerel Wi-Fi/HTTP kumandası kapalı; Wi-Fi dışa dönük servisler içindir. 5–8 saniye eşleştirme penceresinde yanlış kod ve eski telefon reddediliyor.
 - [ ] Ayarlar güç kesilip gelince korunuyor.
 - [ ] Uygulama 3 kez kapatılıp açıldı; her seferinde kendisi bağlandı, robotta simge çıktı ve Mino sevindi.
 - [ ] Dans ederken telefondaki baş robotla aynı yöne, gözle fark edilmeyecek gecikmeyle dönüyor.
@@ -76,3 +76,14 @@ Bu listenin hiçbir maddesi henüz yapılmadı. Yeni kabloyu yalnız güç kapal
 - [ ] Her aksesuar çekiliyor (itmiyor) ve `cmd dans` sırasında düşmüyor.
 - [ ] Kollar verilen açıda kalıyor, kendiliğinden dönmüyor.
 - [ ] Aksesuarlar takılıyken dokunma ve mikrofon çalışıyor.
+
+## I. v0.9.7 OTA güvenlik ve kalıcılık (ayrı test cihazı)
+
+- [ ] Kalıcı imzalı v0.9.6 temiz başlangıç ve USB OTA geçişi; profil/NVS yedeği alınmış, doğru donanım profili.
+- [ ] Aynı imzalı v0.9.7 yalnız açık kullanıcı onayıyla; yanlış imza, yanlış donanım, düşük/eski sürüm ve bozuk paket reddediliyor.
+- [ ] İndirme, aktarım, aktif olmayan OTA bölümüne yazma, son doğrulama, yeniden başlatma ve yeni açılış kabulü aşamalarında ayrı ayrı bağlantı/güç kesintisi denemesi; yalnız yedekli test kartında. Eski veya yeni sağlam imaj ile güvenli kurtarma doğrulanır; USB kurtarma yolu hazır tutulur.
+- [ ] OTA sonrası açılış sağlık kontrolü başarısızsa hareketler güvenli kalır; bootloader rollback varsa bilinen önceki imaj, yoksa güvenli bakım/USB kurtarma doğrulanır.
+- [ ] Telefon/robot profilinin etkin saati, günlük kota, öğrenme ve anıları güncelleme, yeniden başlatma ve yedek geri yükleme sonrası doğrulanır.
+- [ ] Yanlış/bozuk yedek ve bağlantı kaybında veri değişmez; geri yükleme öncesinde açık kullanıcı onayı vardır.
+- [ ] Gerçek Android cihazlarda arka plan, ekran kapanması, izin reddi, bağlantı kopması ve yeniden bağlanma sınanır.
+- [ ] 24–72 saat dayanıklılık izlemi; yeniden başlatma, serbest/en düşük RAM, bağlantı kayıpları, güç ve sıcaklık gözlenir. Çift titreşim ve servo yükleri ayrıca fiziksel olarak değerlendirilir.

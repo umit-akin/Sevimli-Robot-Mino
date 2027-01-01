@@ -25,8 +25,17 @@ int main(){
  packet(r,begin());r.approve(101,true);packet(r,{4});assert(phase(r)=='E'&&mockAborts==2);
  packet(r,begin());r.approve(101,true);r.disconnected();assert(phase(r)=='E'&&mockAborts==3);
  packet(r,begin());r.approve(101,true);writeAll(r,true);packet(r,{3},500);assert(phase(r)=='E'&&!mockCommits&&mockAborts==4);
- packet(r,begin());r.approve(101,true);writeAll(r);mockEnd=false;packet(r,{3},500);assert(phase(r)=='V');r.tick(1151);assert(phase(r)=='E'&&!mockCommits);mockEnd=true;
- packet(r,begin());r.approve(101,true);writeAll(r);packet(r,{3},500);assert(phase(r)=='V'&&!mockCommits);r.tick(1151);assert(phase(r)=='C'&&mockCommits==1);r.tick(2952);assert(mockRestarts==1);
+ packet(r,begin());r.approve(101,true);writeAll(r);mockEnd=false;packet(r,{3},500);assert(phase(r)=='V');r.prepareCommit(true);r.tick(1151);assert(phase(r)=='E'&&!mockCommits);mockEnd=true;
+ packet(r,begin());r.approve(101,true);writeAll(r);packet(r,{3},500);
+ assert(phase(r)=='V'&&!mockCommits);
+ r.tick(1151);assert(phase(r)=='V'&&!mockCommits); // digest alone is insufficient
+ r.tick(20501);assert(phase(r)=='E'&&!mockCommits); // absent intent times out
+ packet(r,begin());r.approve(101,true);writeAll(r);packet(r,{3},500);r.prepareCommit(false);
+ assert(phase(r)=='E'&&!mockCommits); // storage failure cannot select the slot
+ packet(r,begin());r.approve(101,true);writeAll(r);packet(r,{3},500);r.prepareCommit(true);
+ mockSet=false;r.tick(1151);assert(phase(r)=='E'&&!mockCommits);mockSet=true;
+ packet(r,begin());r.approve(101,true);writeAll(r);packet(r,{3},500);r.prepareCommit(true);
+ r.tick(1151);assert(phase(r)=='C'&&mockCommits==1);r.tick(2952);assert(mockRestarts==1);
  OtaReceiver declined;packet(declined,begin());declined.decline();assert(declined.declined());packet(declined,begin());assert(declined.declined());
  TouchDecision d;d.reset(false,0);assert(d.tick(true,10)==TouchDecision::WAIT);assert(d.tick(true,50)==TouchDecision::WAIT);assert(d.awaitingSecond());assert(d.tick(false,100)==TouchDecision::WAIT);assert(d.tick(false,140)==TouchDecision::WAIT);assert(d.tick(true,2800)==TouchDecision::WAIT);assert(d.tick(true,2840)==TouchDecision::YES);
  d.reset(false,0);d.tick(true,1);d.tick(true,41);assert(d.tick(true,3000)==TouchDecision::WAIT);assert(d.tick(true,3001)==TouchDecision::NO);
@@ -34,5 +43,5 @@ int main(){
  d.reset(false,0xfffffff0u);d.tick(true,0xfffffff5u);d.tick(true,30);d.tick(false,100);d.tick(false,140);d.tick(true,1000);assert(d.tick(true,1040)==TouchDecision::YES);
  d.reset(false,0);d.tick(true,10);d.tick(true,50);d.tick(false,90);d.tick(false,130);assert(d.tick(true,3009)==TouchDecision::WAIT);assert(d.tick(true,3049)==TouchDecision::YES);
  d.reset(false,0);d.tick(true,10);d.tick(true,50);d.tick(false,90);d.tick(false,130);assert(d.tick(true,3011)==TouchDecision::NO);
- puts("GECTI OTA receiver: signed metadata gate (mock), profile/version/partition, physical approval, timeout, offset, cancel/disconnect, digest, image validation and commit");
+ puts("GECTI OTA receiver: signed metadata gate (mock), profile/version/partition, physical approval, timeout, offset, cancel/disconnect, digest, image validation and durable boot-intent gate");
 }
