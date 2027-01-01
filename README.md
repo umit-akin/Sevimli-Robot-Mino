@@ -5,10 +5,10 @@
 ## Android uygulamasını indir
 
 <!-- MINO:APK:START -->
-<!-- MINO:APK-VERSION:v0.9.6 -->
-**[Mino Android v0.9.6 — APK indir](https://github.com/umit-akin/Sevimli-Robot-Mino/releases/download/v0.9.6/Mino-Apk-Android-v0.9.6.apk)**
+<!-- MINO:APK-VERSION:v0.9.7 -->
+**[Mino Android v0.9.7 — APK indir](https://github.com/umit-akin/Sevimli-Robot-Mino/releases/download/v0.9.7/Mino-Apk-Android-v0.9.7.apk)**
 
-Android 8 ve üzeri · Kalıcı imzalı ön sürüm · [Sürüm notları ve robot .mino dosyaları](https://github.com/umit-akin/Sevimli-Robot-Mino/releases/tag/v0.9.6) · [Tüm sürümler](https://github.com/umit-akin/Sevimli-Robot-Mino/releases)
+Android 8 ve üzeri · Kalıcı imzalı ön sürüm · [Sürüm notları ve robot .mino dosyaları](https://github.com/umit-akin/Sevimli-Robot-Mino/releases/tag/v0.9.7) · [Tüm sürümler](https://github.com/umit-akin/Sevimli-Robot-Mino/releases)
 
 > **Kurulum:** İlk kalıcı imzalı sürüm ve OTA uyumlu robot geçişi bir defalıktır. Sonraki aynı imzalı, uyumlu sürümler uygulama üzerinden kullanıcı onayıyla güncellenir. Eski test imzası farklıysa verilerini yedeklemeden uygulamayı kaldırma. [OTA rehberi](belgeler/OTA.md). Fiziksel robot kabulü henüz tamamlanmadı.
 <!-- MINO:APK:END -->
@@ -188,6 +188,21 @@ BLE simülasyonunda önceki v0.9.5 ile aynı iki OLED örneği farkı mevcut; bu
 Yeni duyurular burada, sayfanın sonunda en son eklenen kayıt üstte olacak şekilde tutulur. Kaynak güncellemesi ile indirilebilir imzalı yayın ayrı belirtilir; test yapısı yayımlanmış sürüm olarak duyurulmaz. [Tam değişiklik kaydı](DEGISIKLIKLER.md) · [GitHub Releases](https://github.com/umit-akin/Sevimli-Robot-Mino/releases)
 
 <!-- MINO:DUYURU:START -->
+<!-- MINO:RELEASE:v0.9.7 -->
+### 01.01.2027 — Mino v0.9.7: imzalı güncelleme yayımlandı
+
+**[APK ve robot güncellemeleri](https://github.com/umit-akin/Sevimli-Robot-Mino/releases/tag/v0.9.7)** · Ön sürüm (gerçek cihaz kabulü bekleniyor).
+
+- İlk kurulum v0.9.6, ilk güvenlik güncellemesi v0.9.7: önceki tam imzalı yayın, artan sürüm ve kalıcı imza eşleşmesi zorunlu.
+- Taslak yayın varlıkları test edilen APK ve altı .mino ile ad, boyut, SHA-256 ve yükleme durumu açısından eşleşmeden yayın görünür olmaz.
+- Robot yeni OTA imajını başlatmadan önce kalıcı açılış niyetini doğrular; açılış sağlık denetimi bitene kadar hareket ve bağlantı kapalıdır. Başarısız denetimde hafıza korunarak güvenli durur; bootloader desteği varsa kendi geçerli bölümüne döner.
+- Düzeltme: Arduino çekirdeği yeni OTA imajını `setup()` öncesinde kendiliğinden onaylıyordu; `verifyRollbackLater()` eklendi, onay artık açılış sağlık denetiminden sonra verilir ve bootloader geri dönüşü çalışabilir. Masaüstü testi çekirdeğin bu davranışını taklit eder. Fiziksel robotta doğrulanmadı.
+- Düzeltme: NVS açılamazsa robot v0.9.6 gibi kalıcı kayıt olmadan çalışır. Kurulum hatasıyla durduğunda USB seri `stats`, `restart` ve `reset YES` bakım komutları çalışır.
+- Düzeltme: eşleştirme kodu değiştikten sonra eski kod 10 saniye daha geçerli; deneme sınırı aynı. Eşleşmemiş Bluetooth bağlantısı eşleştirme dışında 10 saniyede kesilir. Wi-Fi koptuğunda önce 60 saniye otomatik yeniden bağlanma beklenir. 127 bayttan uzun Bluetooth komutu sessizce atılmak yerine reddedilir. Kullanılmayan OTA ret çizimi kaldırıldı.
+- Android OTA son komut öncesi kimliğe bağlı kalıcı durum saklar; bağlantı kaybında yanlış başarı göstermez.
+- Sanal Mino taşınabilir profilinin parola korumalı, doğrulanabilir harici dosya yedeği ve onaylı geri yüklemesi. Ağ sırları/ses modeli dışarı aktarılmaz.
+- [Güvenlik, yedekleme, kurtarma ve fiziksel kabul](belgeler/GUVENLIK_V097.md).
+
 ### 01.01.2027 — v0.9.7 güvenlik ve güvenilirlik güncellemesi (hazırlık)
 
 - v0.9.6 ilk kalıcı imzalı kurulum olarak korunur; v0.9.7 ilk güvenlik güncellemesi olarak aynı anahtarlarla ve yalnız kullanıcı onayıyla çıkar.

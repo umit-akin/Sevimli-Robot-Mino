@@ -1,10 +1,10 @@
 # Mino Android uygulaması
 
 <!-- MINO:APK:START -->
-<!-- MINO:APK-VERSION:v0.9.6 -->
-**[Mino Android v0.9.6 — APK indir](https://github.com/umit-akin/Sevimli-Robot-Mino/releases/download/v0.9.6/Mino-Apk-Android-v0.9.6.apk)**
+<!-- MINO:APK-VERSION:v0.9.7 -->
+**[Mino Android v0.9.7 — APK indir](https://github.com/umit-akin/Sevimli-Robot-Mino/releases/download/v0.9.7/Mino-Apk-Android-v0.9.7.apk)**
 
-Android 8 ve üzeri · Kalıcı imzalı ön sürüm · [Sürüm notları ve robot .mino dosyaları](https://github.com/umit-akin/Sevimli-Robot-Mino/releases/tag/v0.9.6) · [Tüm sürümler](https://github.com/umit-akin/Sevimli-Robot-Mino/releases)
+Android 8 ve üzeri · Kalıcı imzalı ön sürüm · [Sürüm notları ve robot .mino dosyaları](https://github.com/umit-akin/Sevimli-Robot-Mino/releases/tag/v0.9.7) · [Tüm sürümler](https://github.com/umit-akin/Sevimli-Robot-Mino/releases)
 
 > **Kurulum:** İlk kalıcı imzalı sürüm ve OTA uyumlu robot geçişi bir defalıktır. Sonraki aynı imzalı, uyumlu sürümler uygulama üzerinden kullanıcı onayıyla güncellenir. Eski test imzası farklıysa verilerini yedeklemeden uygulamayı kaldırma. [OTA rehberi](../belgeler/OTA.md). Fiziksel robot kabulü henüz tamamlanmadı.
 <!-- MINO:APK:END -->
