@@ -15,6 +15,8 @@ Kalıcı imza kurulumu tamamlanıp yayın doğrulanınca burada otomatik olarak 
 
 [<img src="belgeler/resimler/mino_guncel_indirme_qr.png" width="200" alt="Güncel Mino indirme sayfası karekodu">](https://github.com/umit-akin/Sevimli-Robot-Mino#android-uygulamas%C4%B1n%C4%B1-indir)
 
+[Karekodu görsel olarak kaydet](belgeler/resimler/mino_guncel_indirme_qr.png).
+
 Bu karekod her zaman ana sayfadaki en son doğrulanmış indirme alanını açar; sürüm değiştiğinde yeniden basılması gerekmez. APK'ya dokunarak Android'in kurulum onayını verin. Uyumlu gerçek robot için aynı sürümün .mino dosyasını uygulamadan onaylayın; ilk USB/OTA geçişi ayrıca gereklidir.
 
 
