@@ -288,7 +288,9 @@ jobs:
           for f in firmware/*.mino; do python3 araclar/ota_paket.py verify "$f" firmware/ota-public.pem; done
           test -f "apk/Mino-Apk-Android-$TAG.apk"
           if gh release view "$TAG" >/dev/null 2>&1; then echo "Sürüm zaten yayımlandı; değiştirilmedi."; exit 1; fi
-          python3 araclar/yayin_anasayfa.py --tag "$TAG" --prepare "$RUNNER_TEMP/mino-release-notes.md"
+          # Both current keys must agree with all earlier signed OTA releases.
+          gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/releases?per_page=100" > "$RUNNER_TEMP/mino-release-history.json"
+          python3 araclar/yayin_anasayfa.py --tag "$TAG" --prepare "$RUNNER_TEMP/mino-release-notes.md" --history-json "$RUNNER_TEMP/mino-release-history.json" --apk-cert "$APK_CERT" --ota-public-sha "$OTA_PUBLIC_SHA"
           gh release create "$TAG" --target "$GITHUB_SHA" --prerelease --title "Mino $TAG — İmzalı Güncellemeler" --notes-file "$RUNNER_TEMP/mino-release-notes.md" "apk/Mino-Apk-Android-$TAG.apk" firmware/*.mino
           gh release view "$TAG" --json tagName,isPrerelease,assets,url
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"

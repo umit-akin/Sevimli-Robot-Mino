@@ -10,6 +10,9 @@
 
 **Bağlantı sınırı:** Bu sürümde OTA indirmesini internet üzerinden Android yapar; doğrulanmış robot bağlantısına BLE üzerinden aktarır. Robot başından veya uygulamadan aynı onay verilir. Telefon olmadan doğrudan GitHub'dan kurulum henüz desteklenmez. Özel derleme sırasında gömülen MQTT/AI/GitHub CA yapılandırmaları taşınmadığı için stok OTA bu özel derlemelerde bilerek kapalıdır; özel imzalı yapı veya USB gerekir.
 
+## Güncel kurulum karekodu
+Ana sayfadaki sabit karekod güncel indirme bölümünü açar; sürüm değiştiğinde değişmez. APK ancak kalıcı imzalı yayın doğrulandıktan sonra burada görünür. Robotun uyumlu .mino dosyaları aynı etiketli Releases sayfasındadır. Eski test karekodları arşivdir. Yeni robotun ilk USB kurulumu aşağıdaki adımlarla aynı imzalı yayının Git etiketindeki kaynaktan (ör. v0.9.6) yapılır; main dalı daha yeni, henüz yayımlanmamış değişiklikler içerebilir.
+
 ## Bir defa: yayın anahtarlarını oluştur
 Kendi bilgisayarında Git, GitHub CLI (gh), Python 3, OpenSSL ve Java keytool kurulu olmalı. GitHub hesabına `gh auth login` ile giriş yap. GitHub deposunun güncel main dalını klonla, depo dizininde:
 ```bash
@@ -17,11 +20,17 @@ bash araclar/imza_kurulum.sh
 ```
 Betik GitHub Actions'a kalıcı APK keystore sırrını, şifresini, alias bilgisini ve ayrı robot P-256 özel anahtarını şifreli Actions secrets olarak yazar. Public keys ve sabit parmak izleri Actions variables olarak yazılır. Mevcut anahtarları değiştirmez. Özel anahtarları GitHub dosyalarına, sohbete veya rapora eklemez. Anahtar klasörünü şifreli çevrimdışı yedekle; anahtar kaybolursa aynı imza ile güncelleme yayınlanamaz. İlk kurulumun ortasında kesilirse yeniden anahtar oluşturma, aynı klasördeki anahtarlarla eksik sırları tamamla.
 
+**Yalnız yanlışlıkla eklenmiş bir APK imza yer tutucusu varsa:** Gerçek bir keystore hiç oluşturulmadıysa, kalıcı imzalı APK hiç dağıtılmadıysa ve yalnız `MINO_KEYSTORE_BASE64` gibi bir yer tutucu tanımlandıysa aşağıdaki komutla aynı ilk kurulum yapılabilir. Betik diğer gerekli imza sırları, doğrulama değişkenleri veya .mino yayını varsa durur; diğer sır adlarını değiştirmez.
+```bash
+bash araclar/imza_kurulum.sh --replace-placeholder
+```
+İstendiğinde yalnız bu koşulları doğruladıysan `YER-TUTUCU`, ardından `IMZA` yaz. Anahtar klasörünü şifreli çevrimdışı yedekle. Özel anahtarları veya şifreleri sohbetle paylaşma.
+
 İlk ve sonraki yayın:
 ```bash
 gh workflow run mino-release.yml -R umit-akin/Sevimli-Robot-Mino --ref main -f publish=true
 ```
-Önce sürüm kodunu, sürüm adını ve firmware kodunu tutarlı artır. Workflow altı donanım profili, Android emülatörü, iki taşıyıcı, imza ve paket denetimlerinden geçmeden yayın oluşturmaz. APK sertifikası ya da robot public key değişirse yayın reddedilir. Fiziksel donanım kabulü tamamlanıncaya kadar yayın ön sürüm olarak işaretlenir. Test dalı geçici anahtarla derlenebilir ama Releases'e yayınlanamaz.
+Önce sürüm kodunu, sürüm adını ve firmware kodunu tutarlı artır. Workflow altı donanım profili, Android emülatörü, iki taşıyıcı, imza ve paket denetimlerinden geçmeden yayın oluşturmaz. APK sertifikası ya da robot public key değişirse yayın reddedilir. Her imzalı OTA yayını önceki .mino yayınlarının iki public parmak izini de kontrol eder ve aynı parmak izlerini yeni sürüm notlarında saklar; uyumsuz veya okunamayan imza geçmişinde dağıtım durur. Fiziksel donanım kabulü tamamlanıncaya kadar yayın ön sürüm olarak işaretlenir. Test dalı geçici anahtarla derlenebilir ama Releases'e yayınlanamaz.
 
 Her sürümden önce aynı sürüm numarasıyla DEGISIKLIKLER.md dosyasına dolu bir bölüm ve README.md sonundaki tarihli kaynak duyurusu eklenir. Doğrulanan imzalı yayından sonra GitHub Actions, Releases notlarını sürüme özel değişikliklerden üretir ve ana sayfanın altına gerçek yayın duyurusunu otomatik ekler; Android indirme bağlantısını yeniler. Duyuru işi başarısız olursa başarılı yayın işini tekrar çalıştırmak yerine yalnız başarısız duyuru işini yeniden çalıştır. Yayımlanmamış veya test anahtarıyla oluşturulmuş dosyalar indirme bağlantısına alınmaz.
 
@@ -32,7 +41,7 @@ Kalıcı imza kurulumunda oluşan **public** robot anahtarı ile:
 ```bash
 python3 araclar/ota_paket.py header ~/.mino-release-keys/mino-ota-public.pem yazilim/MINO_C3/ota_public.h
 ```
-Arduino IDE'den MINO_C3 taslağını, gerçek servo kalibrasyonlarınla USB üzerinden bir kez yükle. Public key yoksa veya ikinci OTA bölümü yoksa uzaktan kurulum kapalıdır. Standart altı donanım profili yayımlanır; özel kalibrasyon varsa o profile özel imzalı bir dosya derlenmeli, stok firmware zorlanmamalı. İlk imzalı Android v0.9.6 eski debug imzalı APK ile aynı sertifikayı taşımayabilir; verileri yedeklemeden eski uygulamayı kaldırma.
+Karekoddan doğrulanmış APK sürümünü belirle ve aynı Git etiketini ayrı çalışma dizininde aç; yukarıdaki public key başlığını o dizinde oluştur. Arduino IDE'den MINO_C3 taslağını, gerçek servo kalibrasyonlarınla USB üzerinden bir kez yükle. Public key yoksa veya ikinci OTA bölümü yoksa uzaktan kurulum kapalıdır. Standart altı donanım profili yayımlanır; özel kalibrasyon varsa o profile özel imzalı bir dosya derlenmeli, stok firmware zorlanmamalı. İlk imzalı Android v0.9.6 eski debug imzalı APK ile aynı sertifikayı taşımayabilir; verileri yedeklemeden eski uygulamayı kaldırma.
 
 ## Test kapsamı ve sınırlar
 Doğrulanacaklar: fiziksel dokunma menüsü zamanlaması (3 sn, gürültü, uzun basma ve sayaç taşması), yeniden başlatılana kadar ret kilidi, imza/metadata ve imaj doğrulaması, aktarım kesintisi/iptal, bozuk blok, donanım yanlış eşleşmesi, Android GitHub seçimi, BLE/Wi-Fi regresyonu, gerçek ESP32 ve Android derlemesi. Masaüstü OTA alıcı testinde ESP flash ve kripto çağrıları taklit edilir; Python tarafında gerçek OpenSSL P-256 imzası ve bozuk veri testleri kullanılır. Fiziksel robotta ilk USB kurulumu, güç kesintisi, BLE hızı ve gerçek OTA aktarımı ayrıca kabul testine tabi. Başarısız yeni imajdan otomatik bootloader rollback, cihazın bootloader yapılandırmasına bağlıdır; garanti edilmez. USB kurtarma yolu saklanmalıdır.

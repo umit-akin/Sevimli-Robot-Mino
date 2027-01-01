@@ -7,6 +7,7 @@
 - Yayın varlıkları yalnız APK ve donanım profiline ait .mino güncelleme dosyaları. Kaynaklar ana dalda tutulur.
 - OTA kurulumu sırasında servo, titreşim ve ses durur, gelişim kaydedilir; imzalı cihaz imajı ayrı uygulama bölümünde doğrulanır.
 - Ana sayfa sonunda tarihli kaynak/yayın duyuruları; doğrulanmış kalıcı imzalı yayın sonrası sürüm notları ve indirme bağlantıları otomatik güncellenir.
+- Değişmeyen güncel indirme karekodu; sadece doğrulanmış kalıcı imzalı APK ve aynı sürüm robot dosyaları ana kurulum alanında gösterilir. Eski test karekodları arşivde tutulur; ilk USB kurulumu aynı yayın etiketiyle yapılır. Yer tutucu imza ayarını kurtaran tek seferlik betik, mevcut güven çıpası veya OTA yayını bulursa anahtar değişikliğini engeller. Yayın iş akışı her önceki OTA yayınının public APK/robot imza parmak izleriyle de eşleşme ister.
 - [OTA rehberi](belgeler/OTA.md).
 
 ## v0.9.5 — Kimliğe bağlı fiziksel eşleştirme

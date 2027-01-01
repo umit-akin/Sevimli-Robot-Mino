@@ -1,4 +1,4 @@
-import re, sys, unittest
+import os, re, subprocess, sys, tempfile, unittest
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "araclar"))
 import yayin_anasayfa as y
@@ -64,12 +64,92 @@ class DuyuruTest(unittest.TestCase):
             self.assertIn(current, real.split(y.NEWS_START, 1)[1])
             self.assertTrue(y.section((ROOT / "DEGISIKLIKLER.md").read_text(encoding="utf-8"), current))
 
+    def test_signing_identity_history(self):
+        a, b, c = "a" * 64, "b" * 64, "c" * 64
+        legacy = {"tag_name": "v0.9.4", "assets": [{"name": "old.apk"}], "body": None}
+        marker = y.signing_history([[legacy]], a, b)
+        self.assertIn(f"MINO:APK-CERT-SHA256:{a}", marker)
+        self.assertIn(f"MINO:OTA-PUBLIC-SHA256:{b}", marker)
+        signed = {"tag_name": "v0.9.6", "assets": [{"name": "Mino-ota.mino"}], "body": marker}
+        self.assertEqual(y.signing_history([[legacy], [signed]], a, b), marker)
+        for previous, apk, ota in (
+            ([[signed]], c, b), ([[signed]], a, c),
+            ([[dict(signed, body=None)]], a, b),
+            ([[dict(signed, body=marker + marker)]], a, b),
+            ([{}], a, b), ([[legacy]], "bad", b),
+        ):
+            with self.assertRaises(ValueError):
+                y.signing_history(previous, apk, ota)
+
+    def test_current_qr_survives_every_release(self):
+        asset = ROOT / "belgeler/resimler/mino_guncel_indirme_qr.png"
+        self.assertEqual(asset.read_bytes()[:8], bytes.fromhex("89504e470d0a1a0a"))
+        url = y.BASE + "#android-uygulamas%C4%B1n%C4%B1-indir"
+        for filename, android in (("README.md", False), ("android/README.md", True)):
+            page = (ROOT / filename).read_text(encoding="utf-8")
+            self.assertIn("mino_guncel_indirme_qr.png", page)
+            self.assertIn(url, page)
+            for tag in ("v0.9.6", "v0.10.0"):
+                updated = y.apk_block(page, tag, android)
+                self.assertIn(url, updated)
+                self.assertIn("mino_guncel_indirme_qr.png", updated)
+                block = updated.split(y.APK_START)[1].split(y.APK_END)[0]
+                self.assertIn(f"/download/{tag}/Mino-Apk-Android-{tag}.apk", block)
+                self.assertNotIn("v0.9.4.apk", block)
+
     def test_guard_and_preserved_guide(self):
         with self.assertRaises(ValueError):
             y.apk_block(self.readme.replace(y.APK_END, ""), "v0.9.6")
         with self.assertRaises(ValueError):
             y.announce(self.readme.replace(y.NEWS_END, ""), "v0.9.6", DATE, "- x")
         self.assertIn("../belgeler/OTA.md", y.apk_block(self.android, "v0.9.6", True))
+
+
+class ImzaKurulumTest(unittest.TestCase):
+    def test_placeholder_and_replacement_guards(self):
+        # Isolated fake GitHub CLI: record only setting names, not key values.
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            mock = tmp / "gh"
+            mock.write_text("""#!/usr/bin/env bash
+set -eu
+case "$1 $2" in
+"auth status") exit 0;;
+"secret list") printf '%s\\n' "${MOCK_SECRETS:-}";;
+"variable list") printf '%s\\n' "${MOCK_VARS:-}";;
+"api --paginate") test "${MOCK_API_FAIL:-0}" = 0 || exit 1; printf '%s' "${MOCK_RELEASE:-}";;
+"secret set"|"variable set") test -n "$(cat)"; printf '%s %s\\n' "$1" "$3" >> "$MOCK_LOG";;
+*) exit 4;;
+esac
+""")
+            mock.chmod(0o700)
+            script = str(ROOT / "araclar/imza_kurulum.sh")
+            env = dict(os.environ, PATH=str(tmp) + ":" + os.environ["PATH"],
+                       MOCK_LOG=str(tmp / "log"), MOCK_SECRETS="MINO_KEYSTORE_BASE64")
+            cases = [
+                ("default_protects", [], "", False, {}),
+                ("refused", ["--replace-placeholder"], "NO\n", False, {}),
+                ("pin", ["--replace-placeholder"], "YER-TUTUCU\nIMZA\n", False, {"MOCK_VARS": "MINO_OTA_PUBLIC_SHA256"}),
+                ("other_secret", ["--replace-placeholder"], "YER-TUTUCU\nIMZA\n", False, {"MOCK_SECRETS": "MINO_KEYSTORE_BASE64\nMINO_KEY_PASSWORD"}),
+                ("release", ["--replace-placeholder"], "YER-TUTUCU\nIMZA\n", False, {"MOCK_RELEASE": "v0.9.6"}),
+                ("release_normal", [], "IMZA\n", False, {"MOCK_RELEASE": "v0.9.6", "MOCK_SECRETS": ""}),
+                ("api_error", ["--replace-placeholder"], "YER-TUTUCU\nIMZA\n", False, {"MOCK_API_FAIL": "1"}),
+                ("missing_placeholder", ["--replace-placeholder"], "YER-TUTUCU\nIMZA\n", False, {"MOCK_SECRETS": ""}),
+                ("confirmed", ["--replace-placeholder"], "YER-TUTUCU\nIMZA\n", True, {}),
+            ]
+            for name, args, stdin, ok, overrides in cases:
+                with self.subTest(name=name):
+                    dest = tmp / name
+                    proc = subprocess.run(["bash", script, *args, str(dest)], text=True,
+                                          input=stdin, env={**env, **overrides}, capture_output=True)
+                    self.assertEqual(proc.returncode == 0, ok)
+                    self.assertEqual(dest.exists(), ok)
+            self.assertEqual(set((tmp / "log").read_text().splitlines()), {
+                "secret MINO_KEYSTORE_BASE64", "secret MINO_STORE_PASSWORD",
+                "secret MINO_KEY_PASSWORD", "secret MINO_KEY_ALIAS", "secret MINO_OTA_PRIVATE_KEY",
+                "variable MINO_APK_CERT_SHA256", "variable MINO_OTA_PUBLIC_KEY",
+                "variable MINO_OTA_PUBLIC_SHA256",
+            })
 
 
 if __name__ == "__main__":

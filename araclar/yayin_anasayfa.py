@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Sürüm notlarını hazırla; doğrulanmış yayın SONRASI ana sayfayı güncelle."""
 import argparse
+import json
 from datetime import datetime
 from pathlib import Path
 import re
@@ -53,6 +54,28 @@ Android 8 ve üzeri · Kalıcı imzalı ön sürüm · [Sürüm notları ve robo
 > **Kurulum:** İlk kalıcı imzalı sürüm ve OTA uyumlu robot geçişi bir defalıktır. Sonraki aynı imzalı, uyumlu sürümler uygulama üzerinden kullanıcı onayıyla güncellenir. Eski test imzası farklıysa verilerini yedeklemeden uygulamayı kaldırma. [OTA rehberi]({guide}). Fiziksel robot kabulü henüz tamamlanmadı.""")
 
 
+def signing_history(pages, apk_cert, ota_public_sha):
+    """Reject any change of signing identity after the first OTA distribution."""
+    pins = {"APK-CERT-SHA256": apk_cert, "OTA-PUBLIC-SHA256": ota_public_sha}
+    for value in pins.values():
+        if not isinstance(value, str) or not re.fullmatch(r"[0-9a-f]{64}", value):
+            raise ValueError("Geçersiz yayın imza parmak izi")
+    if not isinstance(pages, list) or not all(isinstance(page, list) for page in pages):
+        raise ValueError("GitHub sürüm geçmişi okunamadı")
+    for page in pages:
+        for release in page:
+            if not isinstance(release, dict) or not isinstance(release.get("assets"), list):
+                raise ValueError("Eksik yayın geçmişi")
+            if not any(a["name"].endswith(".mino") for a in release["assets"]):
+                continue
+            notes = release.get("body") or ""
+            for name, value in pins.items():
+                markers = re.findall(r"<!-- MINO:" + name + r":([^ ]+) -->", notes)
+                if markers != [value]:
+                    raise ValueError(f"Önceki OTA imzası uyuşmuyor veya doğrulanamıyor: {release.get('tag_name', '?')} / {name}")
+    return "\n".join(f"<!-- MINO:{name}:{value} -->" for name, value in pins.items())
+
+
 def release_notes(tag, body):
     # Release sayfasında bağıl repo belge yolları çalışmaz; sürüm etiketine sabitle.
     body = re.sub(r"\]\((?!https?://|#)([A-Za-z0-9_./-]+)\)", lambda m: f"]({BASE}/blob/{tag}/{m[1]})", body)
@@ -93,13 +116,23 @@ def main():
     parser.add_argument("--body-out", type=Path, help="Duyuru için değişiklik metnini sakla")
     parser.add_argument("--announce", type=Path, help="Onaylı yayın için hazırlanmış değişiklik metni")
     parser.add_argument("--published-at")
+    parser.add_argument("--history-json", type=Path, help="Yalnız gerçek yayın için GitHub geçmişi")
+    parser.add_argument("--apk-cert")
+    parser.add_argument("--ota-public-sha")
     args = parser.parse_args()
     version(args.tag)
     if bool(args.prepare) == bool(args.announce):
         parser.error("--prepare veya --announce seçeneklerinden biri gerekli")
     if args.prepare:
         body = section((args.root / "DEGISIKLIKLER.md").read_text(encoding="utf-8"), args.tag)
-        args.prepare.write_text(release_notes(args.tag, body), encoding="utf-8")
+        notes = release_notes(args.tag, body)
+        if any((args.history_json, args.apk_cert, args.ota_public_sha)):
+            if not all((args.history_json, args.apk_cert, args.ota_public_sha)):
+                parser.error("Yayın geçmişi ve iki parmak izi birlikte gerekli")
+            pins = signing_history(json.loads(args.history_json.read_text(encoding="utf-8")),
+                                   args.apk_cert, args.ota_public_sha)
+            notes += "\n" + pins + "\n"
+        args.prepare.write_text(notes, encoding="utf-8")
         if args.body_out:
             args.body_out.write_text(body + "\n", encoding="utf-8")
         return

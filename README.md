@@ -6,19 +6,24 @@
 
 <!-- MINO:APK:START -->
 <!-- MINO:APK-VERSION:v0.9.4 -->
-**[Mino Android v0.9.4 — arşiv test APK'sı](https://github.com/umit-akin/Sevimli-Robot-Mino/releases/download/v0.9.4/Mino-Apk-Android-v0.9.4.apk)**
+**Güncel imzalı Android APK + robot yazılımı: v0.9.6 yayını bekleniyor.**
 
-Android 8 ve üzeri · Önceki test yayınını gösterir. [Tüm yayımlanan sürümler](https://github.com/umit-akin/Sevimli-Robot-Mino/releases)
-
-> **Güncel durum:** v0.9.6 ana dalda ve derleme/simülasyon testlerinden geçti. Kalıcı imza kurulmadığı için henüz Releases'te imzalı v0.9.6 APK ve .mino dosyaları yok. Eski test APK'sını yeni sürüm olarak yükleme. [OTA ilk geçiş ve imza rehberi](belgeler/OTA.md).
+Kalıcı imza kurulumu tamamlanıp yayın doğrulanınca burada otomatik olarak en yeni APK ve uyumlu robot güncellemeleri gösterilir. Şu anda eski test APK'sını güncel yazılım olarak yüklemeyin. [OTA ilk geçiş ve imza rehberi](belgeler/OTA.md).
 <!-- MINO:APK:END -->
+
+**Güncel kurulum için karekod (değişmeyen bağlantı)**
+
+[<img src="belgeler/resimler/mino_guncel_indirme_qr.png" width="200" alt="Güncel Mino indirme sayfası karekodu">](https://github.com/umit-akin/Sevimli-Robot-Mino#android-uygulamas%C4%B1n%C4%B1-indir)
+
+Bu karekod her zaman ana sayfadaki en son doğrulanmış indirme alanını açar; sürüm değiştiğinde yeniden basılması gerekmez. APK'ya dokunarak Android'in kurulum onayını verin. Uyumlu gerçek robot için aynı sürümün .mino dosyasını uygulamadan onaylayın; ilk USB/OTA geçişi ayrıca gereklidir.
+
 
 <details>
 <summary>Arşiv: v0.9.4 test APK kare kodu</summary>
 
 [<img src="belgeler/resimler/mino_android_v0.9.4_qr.png" width="190" alt="Arşiv test APK QR">](belgeler/resimler/mino_android_v0.9.4_qr.png)
 
-Bu kare kod eski test imzasına aittir.
+Bu kare kod eski test imzasına aittir. [Arşiv test APK v0.9.4](https://github.com/umit-akin/Sevimli-Robot-Mino/releases/download/v0.9.4/Mino-Apk-Android-v0.9.4.apk).
 
 </details>
 
@@ -179,6 +184,10 @@ BLE simülasyonunda önceki v0.9.5 ile aynı iki OLED örneği farkı mevcut; bu
 Yeni duyurular burada, sayfanın sonunda en son eklenen kayıt üstte olacak şekilde tutulur. Kaynak güncellemesi ile indirilebilir imzalı yayın ayrı belirtilir; test yapısı yayımlanmış sürüm olarak duyurulmaz. [Tam değişiklik kaydı](DEGISIKLIKLER.md) · [GitHub Releases](https://github.com/umit-akin/Sevimli-Robot-Mino/releases)
 
 <!-- MINO:DUYURU:START -->
+### 01.01.2027 — Kalıcı güncel kurulum karekodu
+
+- Ana indirme alanı sabit karekod üzerinden açılır; yalnız doğrulanmış aynı sürüm APK ve robot dosyaları yayın sonrasında gösterilir. Eski test karekodları arşivde kaldı. Kalıcı imza kurulumu bekleniyor. Yeni yayınlar önceki imzalı OTA yayınlarıyla aynı APK ve robot anahtar parmak izlerini kullanmak zorunda.
+
 ### 01.01.2027 — v0.9.6: imzalı OTA altyapısı ana dalda
 
 - Gerçek robot ve Android uygulaması için ayrı güncelleme kontrolü, kullanıcı onayı ve güvenli aktarım.

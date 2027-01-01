@@ -2,17 +2,24 @@
 
 <!-- MINO:APK:START -->
 <!-- MINO:APK-VERSION:v0.9.4 -->
-**[Mino Android v0.9.4 — arşiv test APK'sı](https://github.com/umit-akin/Sevimli-Robot-Mino/releases/download/v0.9.4/Mino-Apk-Android-v0.9.4.apk)**
+**Güncel imzalı Android APK + robot yazılımı: v0.9.6 yayını bekleniyor.**
 
-Android 8 ve üzeri · [Tüm yayımlanan sürümler](https://github.com/umit-akin/Sevimli-Robot-Mino/releases)
-
-> **Güncel kaynak v0.9.6:** Android ve gerçek robot OTA testleri başarılıdır; kalıcı imzalı kurulum dosyaları henüz yayımlanmamıştır. Önceki test APK'larının imzaları farklı olabilir. Verileri yedeklemeden eski kurulumu kaldırma. [OTA geçiş kılavuzu](../belgeler/OTA.md).
+Kalıcı imza kurulumu tamamlanıp yayın doğrulanınca burada otomatik olarak en yeni APK ve uyumlu robot güncellemeleri gösterilir. Şu anda eski test APK'sını güncel yazılım olarak yüklemeyin. [OTA ilk geçiş ve imza rehberi](../belgeler/OTA.md).
 <!-- MINO:APK:END -->
+
+**Güncel kurulum için karekod (değişmeyen bağlantı)**
+
+[<img src="../belgeler/resimler/mino_guncel_indirme_qr.png" width="200" alt="Güncel Mino indirme sayfası karekodu">](https://github.com/umit-akin/Sevimli-Robot-Mino#android-uygulamas%C4%B1n%C4%B1-indir)
+
+Bu karekod her zaman ana sayfadaki en son doğrulanmış indirme alanını açar; sürüm değiştiğinde yeniden basılması gerekmez. APK'ya dokunarak Android'in kurulum onayını verin. Uyumlu gerçek robot için aynı sürümün .mino dosyasını uygulamadan onaylayın; ilk USB/OTA geçişi ayrıca gereklidir.
+
 
 <details>
 <summary>v0.9.4 ve v0.9.3 arşiv kare kodları</summary>
 
 [<img src="../belgeler/resimler/mino_android_v0.9.4_qr.png" width="228" alt="v0.9.4 arşiv APK QR">](../belgeler/resimler/mino_android_v0.9.4_qr.png) · [v0.9.3 arşiv QR kodu](../belgeler/resimler/mino_android_v0.9.3_qr.png)
+
+[Arşiv test APK v0.9.4](https://github.com/umit-akin/Sevimli-Robot-Mino/releases/download/v0.9.4/Mino-Apk-Android-v0.9.4.apk).
 
 </details>
 
