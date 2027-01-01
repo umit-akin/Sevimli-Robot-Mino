@@ -19,9 +19,12 @@ static std::string authFrame(const std::string& hello,const char* key){assert(he
 int main(){
   Pairing::Window w;uint32_t r=1234;auto random=[&](){return ++r;};
   uint32_t start=0xffff0000u;w.begin(start,random);assert(w.active()&&w.code()==1235&&w.codeSeconds(start)==30);
-  assert(w.matches("001235",start+29999));assert(!w.matches("001235",start+30000));w.tick(start+30000,random);assert(w.code()!=1235);assert(w.codeSeconds(start+30000)==30);
-  for(int i=0;i<5;i++)assert(!w.matches("999999",start+30000));
-  assert(!w.matches("001236",start+30001));w.tick(start+119999,random);assert(w.active());w.tick(start+120000,random);assert(!w.active());
+  assert(w.matches("001235",start+29999));assert(w.matches("001235",start+30000)); // tick gecikse de gecis payi
+  w.tick(start+30000,random);assert(w.code()!=1235);assert(w.codeSeconds(start+30000)==30);
+  assert(w.matches("001235",start+39999));assert(!w.matches("001235",start+40000));   // eski kod 10 sn gecerli, sonra hata
+  char fresh[7];snprintf(fresh,sizeof(fresh),"%06u",unsigned(w.code()));assert(w.matches(fresh,start+40000));
+  for(int i=0;i<4;i++)assert(!w.matches("999999",start+40000));                    // toplam 5 hata
+  assert(!w.matches(fresh,start+40001));                                              // kilitliw.tick(start+119999,random);assert(w.active());w.tick(start+120000,random);assert(!w.active());
   MinoNetwork n;n.begin();assert(!radio.on);assert(n.beginPair());assert(n.pairing()&&radio.on);
   connectPeer();const std::string hello=read("2206-");assert(hello.rfind("M1|123456789abc|",0)==0);
   assert(read("2203-").empty());write("2201-","feed");drain(n);
@@ -32,15 +35,22 @@ int main(){
   write("2201-","feed");NetCommand c;assert(n.pop(c)&&!strcmp(c.text,"feed"));drop();
   connectPeer();std::string replay=authFrame(read("2206-"),key1);write("2206-",replay);drain(n);assert(read("2206-").rfind("OK|",0)==0);drop();
   connectPeer();write("2206-",replay);drain(n);assert(read("2206-")=="ERR");write("2201-","off");drain(n);drop();
-  assert(n.beginPair());connectPeer();const std::string expired=currentCode(n);board.now+=30000;n.tick(STATE);assert(currentCode(n)!=expired);connectPeer();
+  assert(n.beginPair());connectPeer();const std::string expired=currentCode(n);board.now+=30000;n.tick(STATE);assert(currentCode(n)!=expired);board.now+=10000;n.tick(STATE);connectPeer();
   write("2206-",std::string("P|")+expired+"|"+key2+"|"+client);drain(n);assert(n.pairing()&&read("2206-")=="ERR");drop();
   connectPeer();write("2206-",std::string("P|")+currentCode(n)+"|"+key2+"|"+client);drain(n);assert(!n.pairing());drop();
   connectPeer();write("2206-",authFrame(read("2206-"),key1));drain(n);assert(read("2206-")=="ERR");drop();
   connectPeer();write("2206-",authFrame(read("2206-"),key2));drain(n);assert(read("2206-").rfind("OK|",0)==0);write("2201-","off");drop();drain(n);
+  // Yetkisiz baglanti eslestirme disinda 10 sn sonra kesilir; yetkili baglanti kalir.
+  connectPeer();board.now+=9999;n.tick(STATE);assert(radio.linked);board.now+=1;n.tick(STATE);assert(!radio.linked);
+  connectPeer();write("2206-",authFrame(read("2206-"),key2));drain(n);board.now+=60000;n.tick(STATE);assert(radio.linked);drop();
+  // Wi-Fi bagliyken koparsa hemen degil, 60 sn kopuk kaldiktan sonra yeniden baslatilir.
+  assert(n.join("test-network\nlong-secret")&&WiFi.sta);board.now+=3600000;n.tick(STATE);
+  WiFi.sta=false;board.now+=59999;n.tick(STATE);assert(!WiFi.sta);board.now+=1;n.tick(STATE);assert(WiFi.sta);
+  n.stopWifi();
   n.stopBLE();MinoNetwork reboot;reboot.begin();assert(radio.on);
   connectPeer();write("2206-",authFrame(read("2206-"),key2));drain(reboot);assert(read("2206-").rfind("OK|",0)==0);drop();
   assert(reboot.beginPair());board.now+=120000;reboot.tick(STATE);assert(!reboot.pairing()&&radio.on);
   reboot.resetNetwork();assert(!WiFi.sta);MinoNetwork reset;reset.begin();assert(!radio.on&&!board.flash.count("minonet/owner1"));
   assert(reset.beginPair());board.now+=120000;reset.tick(STATE);assert(!radio.on&&!reset.pairing());
-  std::cout<<"GECTI eslestirme: fiziksel pencere, 30/120 sn, tasma, sifir, deneme siniri, BLE sifre, kalici anahtar, kimlik, replay, yeniden eslestirme, reset\n";
+  std::cout<<"GECTI eslestirme: fiziksel pencere, 30/120 sn, tasma, sifir, deneme siniri, BLE sifre, kalici anahtar, kimlik, replay, kod gecis payi, yetkisiz 10 sn kesme, Wi-Fi 60 sn, yeniden eslestirme, reset\n";
 }

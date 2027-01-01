@@ -31,6 +31,7 @@
 #define MINO_PROFILE_UUID "ea2c2205-7816-437e-8bd8-e2f04c39c501"
 #define MINO_AUTH_UUID "ea2c2206-7816-437e-8bd8-e2f04c39c501"
 struct NetCommand{char text[128];bool viaBle;uint16_t handle;uint32_t generation;bool auth;};
+constexpr uint16_t MAX_COMMAND=sizeof(NetCommand::text)-1;
 class MinoNetwork {
   QueueHandle_t q=nullptr;
   Live::Sender* live=nullptr;Live::Link* link=nullptr;
@@ -262,12 +263,13 @@ class MinoNetwork {
     NimBLEDevice::setSecurityAuth(true,true,true);NimBLEDevice::setSecurityPasskey(passkey);NimBLEDevice::setSecurityIOCap(BLE_HS_IO_DISPLAY_ONLY);
     server=NimBLEDevice::createServer();server->setCallbacks(&callbacks,false);server->advertiseOnDisconnect(true);
     auto* svc=server->createService(MINO_SVC_UUID);
-    auto* cmd=svc->createCharacteristic(MINO_CMD_UUID,NIMBLE_PROPERTY::WRITE|NIMBLE_PROPERTY::WRITE_ENC|NIMBLE_PROPERTY::WRITE_AUTHEN,140);cmd->setCallbacks(&rx);
+    // En cok 127 bayt: NetCommand::text sonlandiriciyla 128. Uzun yazim BLE katmaninda hata ile reddedilir, sessizce dusmez.
+    auto* cmd=svc->createCharacteristic(MINO_CMD_UUID,NIMBLE_PROPERTY::WRITE|NIMBLE_PROPERTY::WRITE_ENC|NIMBLE_PROPERTY::WRITE_AUTHEN,MAX_COMMAND);cmd->setCallbacks(&rx);
     auto read=NIMBLE_PROPERTY::READ|NIMBLE_PROPERTY::READ_ENC|NIMBLE_PROPERTY::READ_AUTHEN;
     stateChar=svc->createCharacteristic(MINO_STA_UUID,read,24);
     cfgChar=svc->createCharacteristic(MINO_CFG_UUID,read,96);
     profileChar=svc->createCharacteristic(MINO_PROFILE_UUID,read,121);
-    authChar=svc->createCharacteristic(MINO_AUTH_UUID,read|NIMBLE_PROPERTY::WRITE|NIMBLE_PROPERTY::WRITE_ENC|NIMBLE_PROPERTY::WRITE_AUTHEN,140);
+    authChar=svc->createCharacteristic(MINO_AUTH_UUID,read|NIMBLE_PROPERTY::WRITE|NIMBLE_PROPERTY::WRITE_ENC|NIMBLE_PROPERTY::WRITE_AUTHEN,MAX_COMMAND);
     for(auto* c:{stateChar,cfgChar,profileChar,authChar})c->setCallbacks(&rx);
     liveChar=svc->createCharacteristic(MINO_LIVE_UUID,NIMBLE_PROPERTY::NOTIFY,Live::MAX_PACKET);
 #if defined(ARDUINO_ARCH_ESP32)
@@ -466,7 +468,9 @@ class MinoNetwork {
   }
   void tick(const char* s){
 #if MINO_ENABLE_WIFI
-    if(wifiRunning&&WiFi.status()!=WL_CONNECTED&&millis()-wifiAttempt>=60000u){stopStation();if(wifiEnabled)startStation();}
+    // Bagliyken sayac yenilenir: kopunca once otomatik yeniden baglanmaya 60 sn verilir, sonra tam yeniden baslatilir.
+    if(wifiRunning&&WiFi.status()==WL_CONNECTED)wifiAttempt=millis();
+    else if(wifiRunning&&millis()-wifiAttempt>=60000u){stopStation();if(wifiEnabled)startStation();}
 #endif
 #if MINO_ENABLE_WIFI && MINO_ONLINE_SERVICES && defined(ARDUINO_ARCH_ESP32)
     outbound.snapshot(s,wifiRunning&&WiFi.status()==WL_CONNECTED);
@@ -478,7 +482,8 @@ class MinoNetwork {
     strncpy(state,s,sizeof(state)-1);state[sizeof(state)-1]=0;
 #endif
 #if MINO_ENABLE_BLE
-    if(connected!=NONE&&authorized==NONE&&millis()-connectedAt.load()>=30000u)disconnect();
+    // Yetkisiz baglanti tek BLE yuvasini uzun tutmasin. Eslestirmede kodu yazmak icin 30 sn, normalde 10 sn.
+    if(connected!=NONE&&authorized==NONE&&millis()-connectedAt.load()>=(window.active()?30000u:10000u))disconnect();
     if(window.active()){
       const uint32_t old=window.code();window.tick(millis(),randomWord);
       if(!window.active()){disconnect();if(!owner[0])stopBLE();else{passkey=randomWord()%1000000u;NimBLEDevice::setSecurityPasskey(passkey);}}

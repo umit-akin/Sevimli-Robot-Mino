@@ -198,7 +198,7 @@ final class BleLink {
     }
     void write(int id, String text) {
         byte[] data = text.getBytes(StandardCharsets.UTF_8);
-        if (!isReady || data.length > Math.min(140, mtu - 3)) { out.written(id, false, -1); return; }
+        if (!isReady || data.length > Math.min(127, mtu - 3)) { out.written(id, false, -1); return; }   // robot komut siniri 127 bayt
         if(!run(() -> { writing = id; if (!put(data)) { writing = -1; out.written(id, false, -2); done(); } }))out.written(id,false,-3);
     }
     void read() {

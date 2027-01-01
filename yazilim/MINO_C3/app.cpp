@@ -880,8 +880,8 @@ void loop(){
       if(answer==MinoOTA::TouchDecision::YES||network.otaAppApproval())network.otaApprove(nvsOK&&!profileDirty&&!petDirty&&!brainDirty);
       else if(answer==MinoOTA::TouchDecision::NO)network.otaDecline();
     }
-    if(network.otaDeclined()){setMood(SADNESS,4500);face.setLinked(false);Expr::Opts o;face.draw(SADNESS,o);}
-    else {
+    {
+      // Reddedilince otaBusy() false olur; uzgun yuz asagidaki otaWas blogunda setMood ile gosterilir.
       Expr::Card c;c.eyes=network.otaWaiting()?CURIOUS:JOY;
       if(network.otaWaiting()){c.cap="GÜNCELLEME";c.word="Güncelleme Yükle";c.foot="(1) HAYIR - (2) EVET";if(decision.awaitingSecond())c.bar=decision.remaining(now);}
       else if(network.otaInstalling()){c.cap="LÜTFEN BEKLEYİNİZ";c.word="KURULUM";c.foot="YENİDEN BAŞLAYACAK";}

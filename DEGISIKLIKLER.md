@@ -6,6 +6,7 @@
 - Robot yeni OTA imajını başlatmadan önce kalıcı açılış niyetini doğrular; açılış sağlık denetimi bitene kadar hareket ve bağlantı kapalıdır. Başarısız denetimde hafıza korunarak güvenli durur; bootloader desteği varsa kendi geçerli bölümüne döner.
 - Düzeltme: Arduino çekirdeği yeni OTA imajını `setup()` öncesinde kendiliğinden onaylıyordu; `verifyRollbackLater()` eklendi, onay artık açılış sağlık denetiminden sonra verilir ve bootloader geri dönüşü çalışabilir. Masaüstü testi çekirdeğin bu davranışını taklit eder. Fiziksel robotta doğrulanmadı.
 - Düzeltme: NVS açılamazsa robot v0.9.6 gibi kalıcı kayıt olmadan çalışır. Kurulum hatasıyla durduğunda USB seri `stats`, `restart` ve `reset YES` bakım komutları çalışır.
+- Düzeltme: eşleştirme kodu değiştikten sonra eski kod 10 saniye daha geçerli; deneme sınırı aynı. Eşleşmemiş Bluetooth bağlantısı eşleştirme dışında 10 saniyede kesilir. Wi-Fi koptuğunda önce 60 saniye otomatik yeniden bağlanma beklenir. 127 bayttan uzun Bluetooth komutu sessizce atılmak yerine reddedilir. Kullanılmayan OTA ret çizimi kaldırıldı.
 - Android OTA son komut öncesi kimliğe bağlı kalıcı durum saklar; bağlantı kaybında yanlış başarı göstermez.
 - Sanal Mino taşınabilir profilinin parola korumalı, doğrulanabilir harici dosya yedeği ve onaylı geri yüklemesi. Ağ sırları/ses modeli dışarı aktarılmaz.
 - [Güvenlik, yedekleme, kurtarma ve fiziksel kabul](belgeler/GUVENLIK_V097.md).
