@@ -1,21 +1,24 @@
-# Mino Android uygulaması v0.9.4 (OLED eşitleme ve grafik akışı test sürümü)
+# Mino Android uygulaması
 
-**📱 [Mino Android uygulamasını indir — v0.9.4 (APK)](https://github.com/umit-akin/Sevimli-Robot-Mino/releases/download/v0.9.4/Mino-Apk-Android-v0.9.4.apk)**
+<!-- MINO:APK:START -->
+<!-- MINO:APK-VERSION:v0.9.4 -->
+**[Mino Android v0.9.4 — arşiv test APK'sı](https://github.com/umit-akin/Sevimli-Robot-Mino/releases/download/v0.9.4/Mino-Apk-Android-v0.9.4.apk)**
 
-Android 8 ve üzeri · Test sürümü · [Sürüm notları](https://github.com/umit-akin/Sevimli-Robot-Mino/releases/tag/v0.9.4) · [Tüm sürümler](https://github.com/umit-akin/Sevimli-Robot-Mino/releases)
+Android 8 ve üzeri · [Tüm yayımlanan sürümler](https://github.com/umit-akin/Sevimli-Robot-Mino/releases)
 
-<a href="https://github.com/umit-akin/Sevimli-Robot-Mino/releases/download/v0.9.4/Mino-Apk-Android-v0.9.4.apk"><img src="../belgeler/resimler/mino_android_v0.9.4_qr.png" width="228" alt="Mino Android v0.9.4 APK indirme QR kodu"></a>
+> **Güncel kaynak v0.9.6:** Android ve gerçek robot OTA testleri başarılıdır; kalıcı imzalı kurulum dosyaları henüz yayımlanmamıştır. Önceki test APK'larının imzaları farklı olabilir. Verileri yedeklemeden eski kurulumu kaldırma. [OTA geçiş kılavuzu](../belgeler/OTA.md).
+<!-- MINO:APK:END -->
 
-Telefonunun kamerasıyla QR kodunu okut veya indirme bağlantısına dokun. [QR kodunu ayrı aç](../belgeler/resimler/mino_android_v0.9.4_qr.png). Eski bir Mino kurulumu varsa aşağıdaki imzalama uyarısını oku.
+<details>
+<summary>v0.9.4 ve v0.9.3 arşiv kare kodları</summary>
 
+[<img src="../belgeler/resimler/mino_android_v0.9.4_qr.png" width="228" alt="v0.9.4 arşiv APK QR">](../belgeler/resimler/mino_android_v0.9.4_qr.png) · [v0.9.3 arşiv QR kodu](../belgeler/resimler/mino_android_v0.9.3_qr.png)
 
-**Önemli:** v0.9.4 test APK'sı önceki v0.9.3'ten farklı Android Debug imzasıyla üretildi. Yayımlanmış v0.9.3 APK kurulumunun üzerine kurulamaz; verilerini korumak için eski kurulumu kaldırma. Kalıcı imza anahtarıyla yükseltme desteği henüz hazır değil. Fiziksel robot/telefon kabul testi bekleniyor.
-
-[ESP32-C3 firmware ve kaynak paketleri](https://github.com/umit-akin/Sevimli-Robot-Mino/releases/tag/v0.9.4) · [v0.9.3 arşiv sürümü](https://github.com/umit-akin/Sevimli-Robot-Mino/releases/tag/v0.9.3) · [v0.9.3 QR kodu](../belgeler/resimler/mino_android_v0.9.3_qr.png)
+</details>
 
 **Uygulama görselleri — v0.9.4**
 
-Güncel APK'nın Android emülatörü ve sanal robot ile yapılan kabul testinden alınan gerçek ekran görüntüleri. Emülatör internete bağlanamadığı için bazı ekranlarda GitHub kontrol uyarısı görülebilir.
+v0.9.4 arşiv test APK'sının Android emülatörü ve sanal robot ile yapılan kabul testinden alınan gerçek ekran görüntüleri. Emülatör internete bağlanamadığı için bazı ekranlarda GitHub kontrol uyarısı görülebilir.
 
 | Sanal Mino | Yaşam ve eğitim | Aksesuarlar | Wi-Fi ekran eşitleme | Dans ve hareket |
 | --- | --- | --- | --- | --- |

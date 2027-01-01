@@ -17,6 +17,10 @@ Bu sayfa kaynak dizinleri, yeniden üretme ve test komutlarıyla önceki mekanik
 | `testler`, `araclar` | Otomatik denetimler; STL, görsel, ses ve eğitim araçları |
 | `android` | Telefon uygulaması ([kurulum](../android/README.md)) |
 
+## Kalıcı yayın düzeni
+
+Güncel kaynaklar main dalında. Her kod değişikliğinden önce uyumluluk, ilgili işlev testleri ve sürüm geçmişi değerlendirilir. Yeni sürüm için Android sürüm kodu/adı ve firmware sürümü birlikte artırılır; DEGISIKLIKLER.md içinde tek ve dolu sürüm bölümü, README.md sonunda tarihli duyuru bulunur. İmzaları değiştirme; başarıyla tamamlanmış [OTA yayın akışını](OTA.md) kullan. Gerçek donanım doğrulanmadıysa bunu duyuruda açıkça belirt. İmzalı yayın sonrasında README ve Android indirme bağlantısı otomatik güncellenir.
+
 ## Denetimleri kendin çalıştır
 
 ```powershell

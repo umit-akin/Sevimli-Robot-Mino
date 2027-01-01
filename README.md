@@ -1,18 +1,26 @@
 # Sevimli Robot Mino
 
-> **v0.9.6 — OTA:** İmzalı Android ve gerçek robot güncellemeleri, kullanıcı onayı ve ilk kurulum: [OTA rehberi](belgeler/OTA.md).
+**Güncel kaynaklar main dalında.** [Kurulum ve güncelleme rehberi](belgeler/OTA.md) · [Güncelleme duyuruları](#güncelleme-duyuruları)
 
 ## Android uygulamasını indir
 
-**📱 [Mino Android v0.9.4 — APK indir](https://github.com/umit-akin/Sevimli-Robot-Mino/releases/download/v0.9.4/Mino-Apk-Android-v0.9.4.apk)**
+<!-- MINO:APK:START -->
+<!-- MINO:APK-VERSION:v0.9.4 -->
+**[Mino Android v0.9.4 — arşiv test APK'sı](https://github.com/umit-akin/Sevimli-Robot-Mino/releases/download/v0.9.4/Mino-Apk-Android-v0.9.4.apk)**
 
-Android 8 ve üzeri · Ön/test sürümü · [Yayın notları](https://github.com/umit-akin/Sevimli-Robot-Mino/releases/tag/v0.9.4)
+Android 8 ve üzeri · Önceki test yayınını gösterir. [Tüm yayımlanan sürümler](https://github.com/umit-akin/Sevimli-Robot-Mino/releases)
 
-<a href="https://github.com/umit-akin/Sevimli-Robot-Mino/releases/download/v0.9.4/Mino-Apk-Android-v0.9.4.apk"><img src="belgeler/resimler/mino_android_v0.9.4_qr.png" width="190" alt="Mino Android APK indirme QR kodu"></a>
+> **Güncel durum:** v0.9.6 ana dalda ve derleme/simülasyon testlerinden geçti. Kalıcı imza kurulmadığı için henüz Releases'te imzalı v0.9.6 APK ve .mino dosyaları yok. Eski test APK'sını yeni sürüm olarak yükleme. [OTA ilk geçiş ve imza rehberi](belgeler/OTA.md).
+<!-- MINO:APK:END -->
 
-Telefonunla QR kodunu okut veya indirme bağlantısına dokun. [QR kodunu ayrı aç](belgeler/resimler/mino_android_v0.9.4_qr.png).
+<details>
+<summary>Arşiv: v0.9.4 test APK kare kodu</summary>
 
-> **Kurulum notu:** Önceki test APK'ları farklı Android Debug imzası taşıyabilir. Yerinde güncelleme gerçekleşmezse verilerini korumak için önceki kurulumu kaldırma; [uygulama kurulum kılavuzunu](android/README.md) oku. Güncel kaynak yamasının yeni özellikleri henüz bu yayımlanmış APK'ya ve firmware paketine dahil değildir.
+[<img src="belgeler/resimler/mino_android_v0.9.4_qr.png" width="190" alt="Arşiv test APK QR">](belgeler/resimler/mino_android_v0.9.4_qr.png)
+
+Bu kare kod eski test imzasına aittir.
+
+</details>
 
 ---
 
@@ -81,13 +89,16 @@ flowchart TB
 
 | Denetim | Doğrulanan sonuç |
 | --- | --- |
-| Yazılım davranışı | 26/26 test grubu başarılı |
-| ESP32-C3 derlemesi | 5/5 profil, kaynak kod uyarısı yok |
+| Yazılım davranışı ve OTA | **28/28** test grubu (yerel + GitHub Actions) |
+| ESP32-C3 derlemesi | **6/6** OTA profili; en büyük imaj 1.745.330 bayt (%88 slot) |
 | Mekanik / CAD | Stok ve geniş boyun, titreşim montajı başarılı |
-| Android | Debug APK ve WebAssembly denetimi başarılı |
+| Android | APK/WASM derlemesi ve **23/23** emülatör senaryosu |
+| BLE / Wi-Fi benzetimi | %99,95 / %100 eşitleme; yaşam protokolü ikisinde %100 |
 | Gerçek cihaz kabulü | Henüz tamamlanmadı |
 
-[Son kaynak yamasının denetim ve analiz özeti](belgeler/GUNCEL_DURUM.md) · [GitHub Actions sonuçları](https://github.com/umit-akin/Sevimli-Robot-Mino/actions/runs/52952504357)
+[Güncel denetim özeti](belgeler/GUNCEL_DURUM.md) · [OTA testleri](https://github.com/umit-akin/Sevimli-Robot-Mino/actions/runs/53054106376) · [Ana dal denetimi](https://github.com/umit-akin/Sevimli-Robot-Mino/actions/runs/53054812560)
+
+BLE simülasyonunda önceki v0.9.5 ile aynı iki OLED örneği farkı mevcut; bu bir yeni regresyon değildir. Fiziksel OTA, güç kesintisi ve gerçek telefon/robot kabulü henüz yapılmadı.
 
 > Robot animasyonları 3B modelden üretilmiştir. Gerçek cihazda servo kalibrasyonu, güç, montaj ve titreşim denetimleri tamamlanmadan yeni donanım seçeneklerini açma.
 
@@ -99,6 +110,7 @@ flowchart TB
 
 | Bağlantı | İçerik |
 | --- | --- |
+| **[v0.9.6 OTA güncelleme rehberi](belgeler/OTA.md)** | İlk geçiş, ayrı Android ve robot güncellemesi, kullanıcı onayı, kalıcı imza. |
 | **[31.12.2026 kaynak yaması](belgeler/YAMA_BOYUN_UYKU_TITRESIM.md)** | Geniş boyun, kapanış hareketi, uyku saati, MX1508 ile çift titreşim ve CAD/test sonuçları. |
 | [v0.9.4 yayın paketi](https://github.com/umit-akin/Sevimli-Robot-Mino/releases/tag/v0.9.4) | Android APK, ESP32-C3 firmware ve sürüm notları. |
 | [Değişiklik kaydı](DEGISIKLIKLER.md) | Yapılan düzeltmelerin teknik geçmişi. |
@@ -159,3 +171,29 @@ flowchart TB
 | Wi-Fi | [Ev ağı, TLS, Home Assistant MQTT, GitHub sürüm denetimi ve AI grafiği](belgeler/BAGLANTI_V095.md#2-wi-fi--dışa-dönük-servisler) |
 | Güncelleme | [APK imzası, sürüm kontrolü ve güvenli firmware yükleme sınırı](belgeler/BAGLANTI_V095.md#3-yayın-ve-güncelleme) |
 | Denetim | [Güvenlik ve gerçek cihaz kabul planı](belgeler/AG_VE_ANDROID.md) |
+
+---
+
+## Güncelleme duyuruları
+
+Yeni duyurular burada, sayfanın sonunda en son eklenen kayıt üstte olacak şekilde tutulur. Kaynak güncellemesi ile indirilebilir imzalı yayın ayrı belirtilir; test yapısı yayımlanmış sürüm olarak duyurulmaz. [Tam değişiklik kaydı](DEGISIKLIKLER.md) · [GitHub Releases](https://github.com/umit-akin/Sevimli-Robot-Mino/releases)
+
+<!-- MINO:DUYURU:START -->
+### 01.01.2027 — v0.9.6: imzalı OTA altyapısı ana dalda
+
+- Gerçek robot ve Android uygulaması için ayrı güncelleme kontrolü, kullanıcı onayı ve güvenli aktarım.
+- Robotun başında veya uygulamada 3 saniyelik tek/çift dokunuş kararı; reddetme kilidi, ilerleme, kurulum ve yeniden uyanış.
+- 28/28 yazılım grubu, 23/23 Android senaryosu, 6/6 ESP32 profili; üç bağımsız inceleme; BLE/Wi-Fi simülasyonları geçti.
+- İmzalı yayın için bir defalık kalıcı anahtar kurulumu ve robot OTA bölümüne USB geçişi bekleniyor. Sonraki uyumlu güncellemelerde yeniden temiz kurulum gerekmez. Telefon, gerçek robot için internet/Bluetooth köprüsüdür.
+- Güncel yayın düzeni: sadece imzalı APK ve donanıma uygun .mino dosyaları; yeni sürüm notları ve doğrulanmış yayın otomatik duyurulacak.
+
+[OTA rehberi](belgeler/OTA.md) · [Test raporları](https://github.com/umit-akin/Sevimli-Robot-Mino/actions/runs/53054106376) · [Ana dal denetimi](https://github.com/umit-akin/Sevimli-Robot-Mino/actions/runs/53054812560)
+
+### 31.12.2026 — v0.9.5: güvenli bağlantı kaynak güncellemesi
+
+Fiziksel eşleştirme, tek yetkili telefon, HMAC ile kimlik doğrulama, ev ağına güvenli bağlantı ve erişim sınırları. [Bağlantı kılavuzu](belgeler/BAGLANTI_V095.md).
+
+### v0.9.4 — önceki test yayını
+
+OLED eşitleme ve grafik akışı. [Arşiv yayın notları](https://github.com/umit-akin/Sevimli-Robot-Mino/releases/tag/v0.9.4).
+<!-- MINO:DUYURU:END -->

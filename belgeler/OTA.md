@@ -23,6 +23,8 @@ gh workflow run mino-release.yml -R umit-akin/Sevimli-Robot-Mino --ref main -f p
 ```
 Önce sürüm kodunu, sürüm adını ve firmware kodunu tutarlı artır. Workflow altı donanım profili, Android emülatörü, iki taşıyıcı, imza ve paket denetimlerinden geçmeden yayın oluşturmaz. APK sertifikası ya da robot public key değişirse yayın reddedilir. Fiziksel donanım kabulü tamamlanıncaya kadar yayın ön sürüm olarak işaretlenir. Test dalı geçici anahtarla derlenebilir ama Releases'e yayınlanamaz.
 
+Her sürümden önce aynı sürüm numarasıyla DEGISIKLIKLER.md dosyasına dolu bir bölüm ve README.md sonundaki tarihli kaynak duyurusu eklenir. Doğrulanan imzalı yayından sonra GitHub Actions, Releases notlarını sürüme özel değişikliklerden üretir ve ana sayfanın altına gerçek yayın duyurusunu otomatik ekler; Android indirme bağlantısını yeniler. Duyuru işi başarısız olursa başarılı yayın işini tekrar çalıştırmak yerine yalnız başarısız duyuru işini yeniden çalıştır. Yayımlanmamış veya test anahtarıyla oluşturulmuş dosyalar indirme bağlantısına alınmaz.
+
 ## Bir defa: gerçek robotu OTA'ya geçir
 Eski Huge APP, OTA için ikinci uygulama bölümü içermez. ESP32-C3 Super Mini 4MB için Arduino IDE'de **Minimal SPIFFS** (iki OTA bölümü), USB CDC On Boot Enabled ve doğru OLED/servo ayarları seçilir. Eski fiziksel robotun kişisel net_secrets.h dosyasını sakla; kartın NVS yedeğini ve telefon profilini al. "Erase All Flash Before Sketch Upload" kapalı olmalı. Eski bölüm düzeninden geçişte NVS'nin korunması ayrıca denetlenmeli; USB üzerinden yanlış bölümler yazılırsa yeniden kurulum gerekebilir. OTA bölüm düzenini değiştirme yeteneği OTA'dan beklenmemeli.
 

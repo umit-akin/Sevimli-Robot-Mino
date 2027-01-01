@@ -6,6 +6,7 @@
 - Android için kalıcı APK imza parmak izi; robot için sabit P-256 doğrulama anahtarı; yayın iş akışı sırlar eksikse durur.
 - Yayın varlıkları yalnız APK ve donanım profiline ait .mino güncelleme dosyaları. Kaynaklar ana dalda tutulur.
 - OTA kurulumu sırasında servo, titreşim ve ses durur, gelişim kaydedilir; imzalı cihaz imajı ayrı uygulama bölümünde doğrulanır.
+- Ana sayfa sonunda tarihli kaynak/yayın duyuruları; doğrulanmış kalıcı imzalı yayın sonrası sürüm notları ve indirme bağlantıları otomatik güncellenir.
 - [OTA rehberi](belgeler/OTA.md).
 
 ## v0.9.5 — Kimliğe bağlı fiziksel eşleştirme

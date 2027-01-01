@@ -2,7 +2,16 @@
 
 [← Proje ana sayfası](../README.md) · [Sistem mimarisi](MIMARI.md)
 
-## Yeni kaynak: v0.9.5 fiziksel eşleştirme
+## Güncel kaynak — v0.9.6 OTA (01.01.2027)
+
+- [OTA yayın öncesi GitHub Actions](https://github.com/umit-akin/Sevimli-Robot-Mino/actions/runs/53054106376): Android APK, emülatör, yazılım/Java denetimi ve ESP32-C3 firmware işleri başarılı. Yayın işi bilinçli olarak atlandı (test çalışması).
+- [Ana dal denetimi](https://github.com/umit-akin/Sevimli-Robot-Mino/actions/runs/53054812560): yazılım/belgeler, mekanik, Android ve ESP32-C3 işleri 4/4 başarılı.
+- 28/28 yazılım grubu, 23/23 Android emülatör senaryosu, altı donanım profili. BLE eşitleme %99,95 (v0.9.5 ile aynı iki ekran örneği farkı), Wi-Fi %100; yaşam protokolleri iki benzetimde %100.
+- 3 saniye karar sınırı, yanlış imza/donanım, geri sürüm, bağlantı kesintisi, ret kilidi, yeniden bağlantı ve yeni sürüm doğrulaması denetlendi.
+- Kalıcı imzalı Releases varlıkları henüz yok; ilk USB geçişi, gerçek OTA aktarımı ve güç kesintisi kabulü bekleniyor. Telefon GitHub'dan indirip yetkili BLE bağlantısıyla robota aktarır.
+- [OTA ve bir defalık imza kurulum kılavuzu](OTA.md) · [Duyurular](../README.md#güncelleme-duyuruları).
+
+## Geçmiş: v0.9.5 fiziksel eşleştirme
 
 [Kullanım, protokol ve kabul denemesi](AG_VE_ANDROID.md) · [Bluetooth/Wi-Fi mimarisi, ayrı grafikler ve yayın denetimi](BAGLANTI_V095.md).
 
