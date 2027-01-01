@@ -23,7 +23,7 @@ struct Board {
   std::function<void()> onFrame;                             // her karede cagrilir (sanal Mino hepsini kaydeder)
   std::string out,in;size_t inPos=0;                         // seri port
   std::map<std::string,std::string> flash;int flashWrites=0;std::string flashFailKey, flashTornKey;bool flashFailNext=false,flashTornNext=false;
-  bool flashOpenFail=false,oledFail=false;
+  bool flashOpenFail=false,oledFail=false;int restarts=0;
   bool rx=false,tx=false;double heard=0;long loud=0;          // I2S: heard = mikrofona verilen ses (Hz), loud = hoparlore giden ses
   uint32_t heardFrom=0,heardTo=0;double phase=0;long txFrames=0;
 };
@@ -53,5 +53,5 @@ struct SerialMock {
   __attribute__((format(printf,2,3))) void printf(const char* f,...){char b[600];va_list a;va_start(a,f);vsnprintf(b,sizeof(b),f,a);va_end(a);board.out+=b;}
 };
 inline SerialMock Serial;
-struct EspMock{uint64_t getEfuseMac(){return 0x123456789abcULL;}uint32_t getFreeHeap(){return 200000;}uint32_t getMinFreeHeap(){return 180000;}};
+struct EspMock{uint64_t getEfuseMac(){return 0x123456789abcULL;}uint32_t getFreeHeap(){return 200000;}uint32_t getMinFreeHeap(){return 180000;}void restart(){board.restarts++;}};
 inline EspMock ESP;

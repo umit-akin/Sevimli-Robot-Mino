@@ -4,6 +4,8 @@
 #include <cstdio>
 using namespace MinoBoot;
 int main(){
+  // Cekirdek acilisi yeni imaji kendiliginden onaylamamali; yoksa geri donus hic mumkun olmaz.
+  mockArduinoInit();assert(pending()&&mockState==ESP_OTA_IMG_PENDING_VERIFY&&!mockConfirmCalls);
   Trial t;t.begin(false,0);assert(t.tick(9000,false)==NORMAL);
   t.begin(true,0);assert(t.tick(0,true)==CHECKING);assert(t.tick(1999,true)==CHECKING);assert(t.tick(2000,true)==READY);
   t.begin(true,100);assert(t.tick(100,true)==CHECKING);assert(t.tick(1800,false)==CHECKING);assert(t.tick(2000,true)==CHECKING);assert(t.tick(3999,true)==CHECKING);assert(t.tick(4000,true)==READY);
@@ -17,5 +19,5 @@ int main(){
   mockRollbackAvailable=true;mockMarkInvalid=false;assert(!rollback()&&mockRollbackCalls==1&&!mockRestarts);
   mockMarkInvalid=true;assert(rollback()&&mockRollbackCalls==2&&mockRestarts==1);
   assert(!rollback()&&mockRollbackCalls==2); // cannot repeat rollback on invalid image
-  puts("GECTI OTA acilis: kesintisiz saglik, zaman asimi/tasma, onay hatasi, destekli bootloader geri donusu ve destek yokken guvenli durus (mock)");
+  puts("GECTI OTA acilis: cekirdek onayi ertelendi, kesintisiz saglik, zaman asimi/tasma, onay hatasi, destekli bootloader geri donusu ve destek yokken guvenli durus (mock)");
 }

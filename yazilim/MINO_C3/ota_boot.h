@@ -6,6 +6,13 @@
 // New firmware must pass a bounded, continuously healthy probation before
 // responding to peers or moving. Only the ESP bootloader may choose a rollback
 // image; no application-managed downgrade or signature bypass exists.
+#if defined(ARDUINO_ARCH_ESP32)
+// Arduino-ESP32 (CONFIG_APP_ROLLBACK_ENABLE=y) marks a PENDING_VERIFY image as
+// valid in initArduino(), before setup(), unless this weak C hook returns true.
+// Without it pending() is never true, the bootloader can never roll back and
+// confirm()/rollback() below do nothing. This header is included only by app.cpp.
+extern "C" bool verifyRollbackLater(){return true;}
+#endif
 namespace MinoBoot {
 enum Result { NORMAL, CHECKING, READY, FAILED };
 class Trial {

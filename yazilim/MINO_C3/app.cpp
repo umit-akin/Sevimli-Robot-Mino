@@ -47,6 +47,7 @@ Scene::Player scene;Learn::Brain brain;Learn::GrowthClock growth;Learn::Ask ask;
 bool updatedBoot=false;
 MinoBoot::Trial bootTrial;
 bool bootPending=false,bootHasIntent=false,bootIntentValid=false,bootFaceOK=false,bootBlocked=false;
+const char* bootWhy="-";
 bool off=false,brainDirty=false,growthDirty=false,lessonEvidence=false;             // off: yumusak kapanis; dongu calisir, geri kalan susar
 int dance=-1,danceWait=-1,nextDance=-1,lastDance=-1,tour=-1;
 uint32_t danceAt=0,danceSeed=0,likeUntil=0,tourAt=0,yawnUntil=0,pokeAt=0;uint8_t pokes=0;
@@ -636,11 +637,12 @@ void phoneCommand(const char* s,bool authorizedSettings){
     }
   }
 }
+void maintenanceCommand(char* s);
 void pollSerial(){
   while(Serial.available()){
     char ch=Serial.read();
     if(ch=='\r')continue;
-    if(ch=='\n'){if(!inputOverflow&&inputLen){input[inputLen]=0;command(input);}inputLen=0;inputOverflow=false;}
+    if(ch=='\n'){if(!inputOverflow&&inputLen){input[inputLen]=0;if(bootBlocked)maintenanceCommand(input);else command(input);}inputLen=0;inputOverflow=false;}
     else if(inputLen<sizeof(input)-1&&!inputOverflow)input[inputLen++]=ch;
     else inputOverflow=true;
   }
@@ -657,11 +659,27 @@ void startNormalBoot(){
   scene.begin(Scene::HELLO,millis());                         // gozlerini acar, goz kirpar, merhaba der
 }
 void bootFault(const char* why){
-  bootBlocked=true;
+  bootBlocked=true;bootWhy=why;
   Serial.printf("MINO KURULUM HATASI: %s. NVS korunuyor; USB bakim gerekli.\n",why);
   // Leave the existing journal and intent available for diagnosis. If the
   // bootloader supports rollback, it alone selects its known-valid image.
   if(!MinoBoot::rollback())Serial.println("Otomatik geri donus bu durumda kullanilamiyor");
+}
+// Kurulum hatasinda robot durur ama USB seri bakim komutlari calisir. Ag, servo ve
+// normal komutlar acilmaz; kayitlar yalniz "reset YES" ile bilerek silinir.
+void maintenanceCommand(char* s){
+  if(!strcmp(s,"stats")||!strcmp(s,"help")){
+    Serial.printf("Bakim: neden=%s surum=%s nvs=%s kayit=%s ota_niyeti=%s bekleyen_imaj=%s\n",bootWhy,MINO_FW_VERSION,
+      nvsOK?"acik":"acilamadi",profileJournal.corrupt()?"okunamiyor":profileJournal.loaded()?"tamam":"yok",
+      bootHasIntent?(bootIntentValid?"var":"gecersiz"):"yok",MinoBoot::pending()?"evet":"hayir");
+    Serial.println("Bakim komutlari: stats | restart | reset YES (profil, ogretilenler, eslesme ve Wi-Fi silinir)");
+  }
+  else if(!strcmp(s,"restart")){Serial.println("Yeniden baslatiliyor");ESP.restart();}
+  else if(!strcmp(s,"reset YES")){
+    if(!nvsOK||!prefs.clear()){Serial.println("NVS silinemedi; karti tamamen silip USB ile yeniden yukle");return;}
+    network.resetNetwork();Serial.println("Fabrika ayarlarina donuldu; yeniden baslatiliyor");ESP.restart();
+  }
+  else Serial.println("Kurulum hatasi: yalniz stats | restart | reset YES");
 }
 void bootCard(bool failed){
   Expr::Card c;c.eyes=failed?SADNESS:CURIOUS;c.cap=failed?"KURULUM HATASI":"KURULUM KONTROL";
@@ -697,14 +715,16 @@ void setup(){
   if(!audio.begin())Serial.println("I2S mikrofon acilamadi; 5 sn arayla yeniden denenecek");
   audio.setVolume(profile.volume);
   bootTrial.begin(bootHasIntent||bootPending,millis());
-  if(!nvsOK)bootFault("NVS acilamadi");
-  else if(profileJournal.corrupt())bootFault("NVS iki kayit da okunamiyor");
+  // NVS acilamazsa v0.9.6 gibi kalici kayit olmadan calisir. Bekleyen OTA imajinda
+  // saglik kontrolu NVS ister; basarisiz olursa bootloader eski imaja doner.
+  if(!nvsOK&&bootTrial.result()==MinoBoot::NORMAL)Serial.println("UYARI: NVS acilamadi; Mino kalici kayit olmadan calisiyor.");
+  if(nvsOK&&profileJournal.corrupt())bootFault("NVS iki kayit da okunamiyor");
   else if(bootHasIntent&&!bootIntentValid)bootFault("OTA niyeti okunamiyor veya uyumsuz");
   else if(bootTrial.result()==MinoBoot::CHECKING)bootCard(false);
   else startNormalBoot();
 }
 bool validateBoot(uint32_t now){
-  if(bootBlocked){bootCard(true);delay(10);return false;}
+  if(bootBlocked){pollSerial();bootCard(true);delay(10);return false;}
   if(bootTrial.result()!=MinoBoot::CHECKING)return true;
   audio.retryRx(now);
   const bool healthy=nvsOK&&profileJournal.loaded()&&bootFaceOK&&(!Config::ENABLE_MIC||audio.listening());

@@ -24,3 +24,6 @@ inline int esp_ota_get_state_partition(const esp_partition_t*,esp_ota_img_states
 inline int esp_ota_mark_app_valid_cancel_rollback(){mockConfirmCalls++;if(!mockMarkValid)return -1;mockState=ESP_OTA_IMG_VALID;return ESP_OK;}
 inline bool esp_ota_check_rollback_is_possible(){return mockRollbackAvailable;}
 inline int esp_ota_mark_app_invalid_rollback_and_reboot(){mockRollbackCalls++;if(!mockMarkInvalid)return -1;mockState=ESP_OTA_IMG_INVALID;mockRestarts++;return ESP_OK;}
+// Arduino-ESP32 core init, emulated in arduino_core.cpp (weak hook defaults to false).
+extern "C" bool verifyRollbackLater();
+void mockArduinoInit();
